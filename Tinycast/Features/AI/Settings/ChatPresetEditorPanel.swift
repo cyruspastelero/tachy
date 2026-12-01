@@ -14,7 +14,6 @@ struct ChatPresetEditorPanel: View {
     @State private var iconSymbol: String?
     @State private var instructions: String
     @State private var model: AIModelSelection?
-    @State private var toolScope: ChatToolScope
     @State private var failure: String?
     @State private var showingIconPicker = false
 
@@ -35,14 +34,13 @@ struct ChatPresetEditorPanel: View {
         _iconSymbol = State(initialValue: request.preset?.iconSymbol)
         _instructions = State(initialValue: request.preset?.instructions ?? "")
         _model = State(initialValue: request.preset?.model)
-        _toolScope = State(initialValue: request.preset?.toolScope ?? ChatToolScope())
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.xl) {
             SettingsEditorHeader(
                 title: existing == nil ? "New Chat Preset" : "Edit \(existing?.name ?? "")",
-                subtitle: "Chats started from this preset use its instructions, model and tools.")
+                subtitle: "Chats started from this preset use its instructions and model.")
 
             HStack(alignment: .bottom, spacing: Theme.Spacing.lg) {
                 nameField
@@ -158,7 +156,7 @@ struct ChatPresetEditorPanel: View {
     private func save() {
         let draft = ChatPreset(
             id: existing?.id ?? UUID(), name: name, iconSymbol: iconSymbol,
-            instructions: instructions, model: model, toolScope: toolScope,
+            instructions: instructions, model: model,
             createdAt: existing?.createdAt ?? Date())
         do {
             if existing == nil {

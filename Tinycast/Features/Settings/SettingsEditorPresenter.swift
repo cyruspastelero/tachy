@@ -396,8 +396,6 @@ extension View {
             .environment(core.customQuickActions)
             .environment(core.chatPresets)
             .environment(core.aiChatCoordinator)
-            .environment(core.chatGPTSubscription)
-            .environment(core.installedAI)
             .scrollContentBackground(.hidden)
             .motionScope()
     }

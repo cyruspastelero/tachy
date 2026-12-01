@@ -158,7 +158,7 @@ private struct AIChatView: View {
     var body: some View {
         Group {
             if chat.session.messages.isEmpty {
-                // Read in the body, so a CLI signing in or a provider switched on is seen at once.
+                // Read in the body, so a key added or a provider switched on is seen at once.
                 let unavailability = availability()
                 AIEmptyState(
                     message: chat.notice ?? unavailability,

@@ -293,10 +293,9 @@ final class AppSettings {
         case .quickActionsEnabled: adopt(\.quickActionsEnabled, from: stored)
         case .settingsFileEnabled: adopt(\.settingsFileEnabled, from: stored)
         // Read by the AI and Quick Actions stores, which reload themselves.
-        case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
-            .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
-            .aiSystemPromptEnabled, .aiRetention, .aiOpensTo, .aiNewChatAfter, .aiToolRounds,
-            .aiShownModels, .aiDisabledRoutes, .aiInstalledOverrides,
+        case .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices, .aiExpandsReasoning,
+            .aiSystemPrompt, .aiSystemPromptEnabled, .aiRetention, .aiOpensTo, .aiNewChatAfter,
+            .aiShownModels, .aiDisabledRoutes,
             .quickActionModel, .quickActionModelOverrides, .quickActionPreviews,
             .quickActionInstructions, .quickActionLanguage:
             break

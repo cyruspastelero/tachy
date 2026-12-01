@@ -28,8 +28,6 @@ enum Theme {
         static let chatLine: CGFloat = 4
         /// Space above every header but the first, reading as the previous section's close.
         static let sectionSpacing: CGFloat = 12
-        static let planUsageRow: CGFloat = 16
-        static let planUsageSectionBottom: CGFloat = 16
     }
 
     enum Radius {
@@ -194,15 +192,6 @@ enum Theme {
         /// What the system leaves either side of a segment's label once the control has settled.
         static let segmentLabelInset: CGFloat = 13
         static let aiVariableName: CGFloat = 170
-        /// A Codex usage window's meter, beside its "72% left" readout.
-        static let aiUsageBar: CGFloat = 110
-        static let planUsageMenuWidth: CGFloat = 320
-        static let planUsageMenuInset: CGFloat = 16
-        static let planUsageMeter: CGFloat = 4
-        static let planUsagePaceMark = CGSize(width: 2, height: 8)
-        static let planUsageGauge: CGFloat = 18
-        static let planUsageGaugeLine: CGFloat = 2
-        static let planUsageGaugeGlyph: CGFloat = 10
         /// Settings editor modals (Snippets): fixed width, intrinsic height.
         static let editorSheetWidth: CGFloat = 480
         /// The multi-line box inside those modals; it scrolls rather than grows the panel.

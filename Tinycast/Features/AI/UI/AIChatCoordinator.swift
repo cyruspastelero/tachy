@@ -30,11 +30,7 @@ final class AIChatCoordinator {
             title: String(localized: "AI Chat"), contentSize: Theme.Size.aiChatWindow,
             minimumSize: Theme.Size.aiChatWindowMinimum, resizable: true,
             autosaveName: "AIChatWindow", activation: core.activationPolicy, closesOnEscape: true)
-        chats.onReplyFinished = { [weak self] chat in
-            guard let self else { return }
-            nameIfNeeded(chat)
-            core.planUsageCoordinator.replyFinished(on: model(for: chat))
-        }
+        chats.onReplyFinished = { [weak self] chat in self?.nameIfNeeded(chat) }
     }
 
     func applyEnabled() {
@@ -45,12 +41,10 @@ final class AIChatCoordinator {
             // Before the handle closes: cancelling an open reply saves the conversation it ends.
             chats.reset()
             window.close()
-            core.applyInstalledAILifecycle()
             core.chatHistory.close()
             core.quickAICoordinator.leave()
             return
         }
-        core.applyInstalledAILifecycle()
         core.chatPresets.load()
         // Deferred off the launch path like the clipboard's own read; history fills in behind it.
         Task {
@@ -208,7 +202,6 @@ final class AIChatCoordinator {
                 message: String(localized: "“\(title)” will be removed. This can't be undone."),
                 symbol: "trash", confirmTitle: String(localized: "Delete"))
         else { return }
-        core.chatGPTSubscription.turns.discardConversation(id: id)
         chats.delete(id: id)
     }
 
@@ -222,9 +215,6 @@ final class AIChatCoordinator {
                         """),
                 symbol: "trash", confirmTitle: String(localized: "Delete All"))
         else { return }
-        for conversation in core.chatHistory.conversations where !conversation.isPinned {
-            core.chatGPTSubscription.turns.discardConversation(id: conversation.id)
-        }
         chats.deleteAll()
     }
 
@@ -268,7 +258,7 @@ final class AIChatCoordinator {
         else { return }
         let selection = model(for: chat)
         naming[session.id] = Task {
-            let title = await self.title(describing: description, with: selection, servers: nil)
+            let title = await self.title(describing: description, with: selection)
             // Whoever cancelled already cleared the entry, which may now be a newer request's.
             guard !Task.isCancelled else { return }
             naming[session.id] = nil
@@ -276,19 +266,12 @@ final class AIChatCoordinator {
         }
     }
 
-    /// Claude's CLI names sessions itself; every other route is asked once, in a side request.
+    /// Asked once, in a side request to the chat's own route.
     private func title(
-        describing description: String, with selection: AIModelSelection?,
-        servers: AIToolServerSession?
+        describing description: String, with selection: AIModelSelection?
     ) async -> String? {
-        if case .claude? = selection, let title = await core.installedAI.claudeTitle(for: description) {
-            return title
-        }
         guard let selection,
-            let provider = try? AIProviderFactory.make(
-                selection: selection, settings: core.aiSettings,
-                subscription: core.chatGPTSubscription, installedAI: core.installedAI,
-                toolServers: servers)
+            let provider = try? AIProviderFactory.make(selection: selection, settings: core.aiSettings)
         else { return nil }
         let request = AIRequest(
             instructions: ChatTitle.instructions,
@@ -369,15 +352,6 @@ final class AIChatCoordinator {
     func capabilities(for chat: AIChatState) -> AIModelCapabilities {
         switch model(for: chat) {
         case .appleIntelligence?: return .appleIntelligence
-        case .codex?: return .codex
-        case .claude?: return .claudeCommand
-        case .openCode(let model, _)?:
-            let entry = core.installedAI.status(for: .openCode).models.first { $0.id == model }
-            return AIModelCapabilities(
-                images: entry?.acceptsImages == true, documents: false, webSearch: false,
-                tools: entry?.supportsTools == true)
-        case .grok?, .cursor?:
-            return .none
         case .api(let connection, let model, _)?:
             return core.aiSettings.connection(id: connection)?.capabilities(for: model)
                 ?? AIModelCapabilities.none
@@ -405,8 +379,7 @@ final class AIChatCoordinator {
             stagedBytes: chat.pendingAttachments.reduce(0) { $0 + $1.payload.byteCount },
             usage: chat.usage,
             systemPrompt: session.preset != nil || core.aiSettings.systemPromptEnabled,
-            webSearch: core.aiSettings.webSearchEnabled && can.webSearch,
-            toolServers: 0)
+            webSearch: core.aiSettings.webSearchEnabled && can.webSearch)
     }
 
     // MARK: - Attachments
@@ -521,20 +494,8 @@ final class AIChatCoordinator {
         modelGroups.flatMap(\.options)
     }
 
-    var isModelCatalogLoading: Bool {
-        core.aiSettings.enabledInstalledProviders.contains { kind in
-            switch kind {
-            case .codex: core.chatGPTSubscription.phase == .starting
-            case .claude, .grok, .openCode, .cursor:
-                core.installedAI.status(for: kind).phase == .checking
-            }
-        }
-    }
-
     var modelGroups: [AIModelOptionGroup] {
-        AIModelOption.availableGroups(
-            settings: core.aiSettings, subscription: core.chatGPTSubscription,
-            installedAI: core.installedAI)
+        AIModelOption.availableGroups(settings: core.aiSettings)
     }
 
     /// The chat's own model while it is still reachable; otherwise the default a new chat takes.
@@ -550,24 +511,14 @@ final class AIChatCoordinator {
             return true
         case .api(let connection, let model, _):
             return core.aiSettings.connection(id: connection)?.models.contains(model) == true
-        case .codex, .claude, .grok, .openCode, .cursor:
-            return selection.source.installedKind.map {
-                core.aiSettings.enabledInstalledProviders.contains($0)
-            } ?? false
         }
     }
 
-    private func provider(
-        for chat: AIChatState, toolServers: AIToolServerSession? = nil,
-        toolSession: AIToolSession? = nil
-    ) throws -> any AIProvider {
+    private func provider(for chat: AIChatState) throws -> any AIProvider {
         guard let selection = model(for: chat) else {
             throw AIProviderError.unavailable(String(localized: "Choose a default AI model in Settings."))
         }
-        return try AIProviderFactory.make(
-            selection: selection, settings: core.aiSettings,
-            subscription: core.chatGPTSubscription, installedAI: core.installedAI,
-            toolServers: toolServers, toolSession: toolSession)
+        return try AIProviderFactory.make(selection: selection, settings: core.aiSettings)
     }
 
     func selectedModelTitle(for chat: AIChatState) -> String {
@@ -593,11 +544,6 @@ final class AIChatCoordinator {
     func modelIcon(of selected: AIModelSelection?) -> PopoverMenuIcon {
         switch selected {
         case .appleIntelligence?: return AIModelOption.appleIntelligenceIcon
-        case .codex?: return .asset(AIBrand.openAI.assetName)
-        case .claude?: return .asset(AIBrand.claude.assetName)
-        case .grok?: return .asset(AIBrand.grok.assetName)
-        case .cursor?: return AIModelOption.cursorIcon
-        case .openCode(let model, _)?: return AIModelOption.icon(AIBrand.resolve(model: model))
         case .api(let connection, let model, _)?:
             return AIModelOption.icon(
                 core.aiSettings.connection(id: connection).flatMap {
@@ -607,34 +553,20 @@ final class AIChatCoordinator {
         }
     }
 
+    /// A default resolves without a trip to Settings; every route is already settled on disk.
     func prepareForChat() {
-        warmUpModelList()
-    }
-
-    /// Fetches the list so the title is a name, and a default can resolve without Settings.
-    func warmUpModelList() {
-        guard let stored = core.aiSettings.defaultModel else {
-            prepareModelSwitcher()
-            core.aiSettings.resolveDefaultModel()
-            return
-        }
-        // Only an installed route needs checking; every other one is already settled on disk.
-        if stored.source.installedKind != nil { prepareModelSwitcher() }
+        core.aiSettings.resolveDefaultModel()
     }
 
     /// The chat keeps the pick; the default follows it, so the next new chat starts there too.
     func selectModel(_ option: AIModelOption, in chat: AIChatState) {
-        let selection = AIModelOption.withDefaultEffort(
-            option.selection, settings: core.aiSettings,
-            subscription: core.chatGPTSubscription, installedAI: core.installedAI)
+        let selection = AIModelOption.withDefaultEffort(option.selection, settings: core.aiSettings)
         chat.setModel(selection)
         core.aiSettings.select(selection)
     }
 
-    func reasoningEfforts(for chat: AIChatState) -> [ChatGPTSubscription.Effort] {
-        AIModelOption.efforts(
-            for: model(for: chat), settings: core.aiSettings,
-            subscription: core.chatGPTSubscription, installedAI: core.installedAI)
+    func reasoningEfforts(for chat: AIChatState) -> [AIReasoningEffort] {
+        AIModelOption.efforts(for: model(for: chat), settings: core.aiSettings)
     }
 
     func selectedReasoningTitle(for chat: AIChatState) -> String {
@@ -644,15 +576,10 @@ final class AIChatCoordinator {
         return effort.title
     }
 
-    func selectReasoningEffort(_ effort: ChatGPTSubscription.Effort, in chat: AIChatState) {
+    func selectReasoningEffort(_ effort: AIReasoningEffort, in chat: AIChatState) {
         guard let selection = model(for: chat)?.withEffort(effort.id) else { return }
         chat.setModel(selection)
         core.aiSettings.select(selection)
-    }
-
-    @discardableResult
-    func prepareModelSwitcher() -> Task<Void, Never> {
-        core.applyInstalledAILifecycle()
     }
 
     func showSettings() {
@@ -690,7 +617,6 @@ struct ChatContextReport: Equatable {
     let usage: AIUsage?
     let systemPrompt: Bool
     let webSearch: Bool
-    let toolServers: Int
 
     /// The model's own window when the route reported one; otherwise Tinycast's history budget.
     var fill: Double {

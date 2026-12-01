@@ -118,9 +118,7 @@ clipboard's downscaled image copies, so a full-size decode stays out of the app 
 
 `TinycastLaunch` (`@main`) pins the interface language, then runs `TinycastApp`, which declares
 one `MenuBarExtra` scene, Tinycast's own item; everything else visible is
-driven imperatively from AppKit. The AI usage gauge is an `NSStatusItem` its
-coordinator adds and removes (`PlanUsageCoordinator`), since a gauge drawn per
-read and a menu of hosted rows are AppKit's to own.
+driven imperatively from AppKit.
 
 - **Command palette**: a borderless floating `NSPanel` (`Palette/PalettePanel.swift`) hosting SwiftUI
   via `NSHostingView`, managed by `PaletteWindowController`. It toggles between a compact bar and the

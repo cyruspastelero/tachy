@@ -18,8 +18,8 @@ struct AIConnectionEditorPanel: View {
     @State private var headers: [HeaderDraft]
     @FocusState private var focusedHeader: UUID?
     @State private var modelQuery = ""
-    @State private var discovery: ModelDiscoveryState = .waitingForKey
-    @State private var discoveryRevision = 0
+    @State private var discovery: ModelDiscoveryState = .notLoaded
+    @State private var discoveryTask: Task<Void, Never>?
     @State private var error: String?
 
     private let modelDiscovery = AIModelDiscoveryService()
@@ -123,8 +123,8 @@ struct AIConnectionEditorPanel: View {
                 } footer: {
                     Text(
                         """
-                        Search the models available to this key and add one or more. Exact model \
-                        IDs remain available when discovery is unsupported.
+                        Enter a model ID, or load the models available to this key and add one or \
+                        more. Nothing is sent to the endpoint until you load them.
                         """
                     )
                     .font(.caption)
@@ -147,17 +147,13 @@ struct AIConnectionEditorPanel: View {
         }
         .frame(width: 620, height: 540)
         .settingsEditorPanelSurface()
-        .task(id: discoveryRevision) {
-            try? await Task.sleep(for: .milliseconds(450))
-            guard !Task.isCancelled else { return }
-            await discoverModels()
-        }
-        .onChange(of: key) { discoveryRevision += 1 }
-        .onChange(of: headers) { discoveryRevision += 1 }
+        .onDisappear { discoveryTask?.cancel() }
+        .onChange(of: key) { resetDiscovery() }
+        .onChange(of: headers) { resetDiscovery() }
         .onChange(of: connection.baseURL) {
             connection.dropDeclaredLevels()
             connection.outputLimits = nil
-            discoveryRevision += 1
+            resetDiscovery()
         }
         .onChange(of: connection.provider) { oldProvider, newProvider in
             if connection.baseURL.isEmpty || connection.baseURL == oldProvider.defaultBaseURL {
@@ -165,7 +161,7 @@ struct AIConnectionEditorPanel: View {
             }
             connection.reasoningOptions = nil
             connection.outputLimits = nil
-            discoveryRevision += 1
+            resetDiscovery()
         }
     }
 
@@ -209,15 +205,15 @@ struct AIConnectionEditorPanel: View {
     @ViewBuilder
     private var modelDiscoveryContent: some View {
         switch discovery {
-        case .waitingForKey:
+        case .notLoaded:
             ForEach(connection.models, id: \.self) { model in selectedModelRow(model) }
-            if AIEndpointPolicy.isLoopback(connection.baseURL) {
-                Label("Checking this local endpoint for models…", systemImage: "network")
-                    .foregroundStyle(.secondary)
-            } else {
-                Label("Enter an API key to search its available models.", systemImage: "key")
-                    .foregroundStyle(.secondary)
+            LabeledContent {
+                Button("Load Models", action: loadModels)
+            } label: {
+                Text("Available models")
+                Text("Asks this endpoint which models the key can use.")
             }
+            manualModelField
         case .loading:
             ForEach(connection.models, id: \.self) { model in selectedModelRow(model) }
             HStack(spacing: Theme.Spacing.md) {
@@ -243,7 +239,7 @@ struct AIConnectionEditorPanel: View {
             }
         case .failed(let message, let allowsManualEntry):
             LabeledContent {
-                Button("Try Again") { discoveryRevision += 1 }
+                Button("Try Again", action: loadModels)
             } label: {
                 Label(message, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
@@ -338,7 +334,7 @@ struct AIConnectionEditorPanel: View {
         return Menu {
             ForEach(connection.declarableLevels, id: \.self) { level in
                 Toggle(
-                    ChatGPTSubscription.Effort(id: level, detail: nil).title,
+                    AIReasoningEffort(id: level).title,
                     isOn: Binding(
                         get: { declared.contains(level) },
                         set: { isOn in
@@ -411,6 +407,18 @@ struct AIConnectionEditorPanel: View {
         connection.outputLimits?[model] = nil
     }
 
+    /// The only way a model list is fetched: never on open, on typing, or on Save.
+    private func loadModels() {
+        discoveryTask?.cancel()
+        discoveryTask = Task { await discoverModels() }
+    }
+
+    private func resetDiscovery() {
+        discoveryTask?.cancel()
+        discoveryTask = nil
+        discovery = .notLoaded
+    }
+
     private func discoverModels() async {
         let requestHeaders: [String: String]
         do {
@@ -435,7 +443,8 @@ struct AIConnectionEditorPanel: View {
         } else if AIEndpointPolicy.isLoopback(connection.baseURL) || !requestHeaders.isEmpty {
             apiKey = ""
         } else {
-            discovery = .waitingForKey
+            discovery = .failed(
+                String(localized: "Enter an API key to load its models."), allowsManualEntry: true)
             return
         }
 
@@ -527,7 +536,7 @@ struct AIConnectionEditorPanel: View {
 }
 
 private enum ModelDiscoveryState: Equatable {
-    case waitingForKey
+    case notLoaded
     case loading
     case loaded([AIModelDiscovery.Model])
     case failed(String, allowsManualEntry: Bool)

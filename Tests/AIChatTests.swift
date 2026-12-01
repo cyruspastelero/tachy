@@ -41,15 +41,9 @@ struct AIChatTests {
         consecutiveToolCallsMerge()
         searchesSeparateToolRuns()
         arrivalOrderBreaksOffsetTies()
-        await arrivalOrderSurvivesTheReplyAndReload()
         textSeparatesToolRuns()
         singleToolCallsStaySingle()
         toolRunsDescribeTheirState()
-        await theToolLoopRunsUntilTheModelStopsAsking()
-        await theToolLoopRefusesToRunForever()
-        await anUnlimitedToolLoopRunsPastEveryStep()
-        await anUnlimitedToolLoopStopsWhenItsHistoryIsFull()
-        await toolOutputIsBoundedBeforeItIsBilled()
         toolUsesPersistAndSettleOnReload()
         renamesAndPinsSurviveSavesAndSpareRetention()
         transcriptsExportAndDropOnlyATrailingReply()
@@ -69,7 +63,6 @@ struct AIChatTests {
         findWalksMatchesAndWraps()
         chatStepsFollowTheSidebarAndWrap()
         citationsCloseTheSentenceThatCitedThem()
-        toolScopeSwitchesServersPerChat()
         await usageIsKeptWithTheReplyThatReportedIt()
 
         print("\(passes) passed, \(failures) failed")
@@ -163,58 +156,6 @@ struct AIChatTests {
             "at one offset a call, a search and a call keep the order they came in")
     }
 
-    static func arrivalOrderSurvivesTheReplyAndReload() async {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tinycast-ai-order-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-
-        let chat = AIChatState(history: ChatHistoryStore(directory: directory))
-        let provider = ScriptedProvider(rounds: [
-            [
-                .toolCall(id: "a", origin: "Files", title: "read"),
-                .toolResult(id: "a", isError: false),
-                .searching("news"),
-                .searched("news"),
-                .toolCall(id: "b", origin: "Files", title: "list"),
-                .toolResult(id: "b", isError: false),
-                .text("Done."),
-                .finished
-            ]
-        ])
-        expect(chat.send("go", using: provider), "the turn starts")
-        var waited = 0
-        while chat.isStreaming, waited < 400 {
-            try? await Task.sleep(for: .milliseconds(5))
-            waited += 1
-        }
-        let expected = ["tools a", "search news", "tools b", "text Done."]
-        expect(
-            shape(chat.session.messages.last?.segments) == expected,
-            "a search between two calls parts them, live, before any text has arrived")
-
-        let database = directory.appendingPathComponent("ai-chats.sqlite3")
-        let reloaded = ChatHistoryStore(directory: directory).session(id: chat.session.id)
-        expect(
-            shape(reloaded?.messages.last?.segments) == expected,
-            "and still parts them once the chat is reopened from history")
-        expect(
-            count(database, "SELECT position FROM message_searches") == 1,
-            "a search's position is its place among the reply's searches and calls")
-
-        expect(
-            tamper(
-                database,
-                """
-                UPDATE message_searches SET position = 0;
-                UPDATE message_tools SET position = 1 WHERE call_id = 'b';
-                """),
-            "the harness can store positions the way they were stored before")
-        let older = ChatHistoryStore(directory: directory).session(id: chat.session.id)
-        expect(
-            shape(older?.messages.last?.segments) == ["search news", "tools a,b", "text Done."],
-            "a chat stored with each table's own positions loads, a tie going to the search")
-    }
-
     static func shape(_ segments: [ChatSegment]?) -> [String] {
         (segments ?? []).map {
             switch $0 {
@@ -280,114 +221,6 @@ struct AIChatTests {
         expect(uses.completedLabel == "Called 3 tools", "successful summaries omit failures")
     }
 
-    static func theToolLoopRunsUntilTheModelStopsAsking() async {
-        let base = ScriptedProvider(rounds: [
-            [.toolCallRequested(AIToolCall(id: "c1", name: "fs__read", arguments: "{}"))],
-            [.text("done"), .finished]
-        ])
-        let invoker = RecordingInvoker(result: "file contents")
-        let events = await collect(loop(base, invoker))
-
-        expect(base.requests.count == 2, "the loop re-streams the turn once per round of calls")
-        expect(
-            base.requests.first?.tools.map(\.name) == ["fs__read"],
-            "and arms every round with the tools it wraps, which the turn itself never carried")
-        expect(invoker.calls.map(\.name) == ["fs__read"], "and runs exactly what was asked for")
-        expect(
-            events.contains(.toolCall(id: "c1", origin: "Files", title: "read")),
-            "the transcript is told which tool ran, in words a row can show")
-        expect(
-            events.contains(.toolResult(id: "c1", isError: false)),
-            "and told when it came back")
-        expect(
-            !events.contains(where: {
-                if case .toolCallRequested = $0 { return true }; return false
-            }),
-            "the transport's own request event never reaches the transcript")
-        expect(events.last == .finished, "the turn ends once, when the model stops asking")
-
-        let second = base.requests[1]
-        expect(
-            second.messages.last?.toolResult?.content == "file contents",
-            "the result is fed back as the tool turn the next round reads")
-        expect(
-            second.messages.dropLast().last?.toolCalls.first?.id == "c1",
-            "paired with the assistant turn that asked for it, which no provider accepts orphaned")
-    }
-
-    /// A model that only ever calls has stopped answering, and the turn has to end saying so.
-    static func theToolLoopRefusesToRunForever() async {
-        let round: [AIStreamEvent] = [
-            .toolCallRequested(AIToolCall(id: "c", name: "fs__read", arguments: "{}"))
-        ]
-        let base = ScriptedProvider(rounds: Array(repeating: round, count: 40))
-        let invoker = RecordingInvoker(result: "again")
-        var failure: String?
-        do {
-            for try await _ in loop(base, invoker, maxRounds: 3).stream(Self.turn) {}
-        } catch {
-            failure = error.localizedDescription
-        }
-        expect(
-            base.requests.count == 3,
-            "the loop stops at the cap it was given rather than billing another round")
-        expect(
-            failure?.contains("3 rounds") == true,
-            "and the turn fails with a sentence naming the cap it stopped at")
-    }
-
-    /// Unlimited has no cap to hit, so only the model's own last answer ends the turn.
-    static func anUnlimitedToolLoopRunsPastEveryStep() async {
-        let round: [AIStreamEvent] = [
-            .toolCallRequested(AIToolCall(id: "c", name: "fs__read", arguments: "{}"))
-        ]
-        let base = ScriptedProvider(
-            rounds: Array(repeating: round, count: 120) + [[.text("done"), .finished]])
-        let invoker = RecordingInvoker(result: "again")
-        let events = await collect(loop(base, invoker, maxRounds: nil))
-        expect(
-            base.requests.count == 121,
-            "the loop keeps going past 100 rounds when it has no cap")
-        expect(events.last == .finished, "and finishes on the model's answer instead of failing")
-    }
-
-    /// Every round resends the turn, so Unlimited still ends before its history grows without bound.
-    static func anUnlimitedToolLoopStopsWhenItsHistoryIsFull() async {
-        let arguments = String(repeating: "x", count: AIToolLoopProvider.maxTurnHistoryBytes / 16)
-        let round: [AIStreamEvent] = [
-            .toolCallRequested(AIToolCall(id: "c", name: "fs__read", arguments: arguments))
-        ]
-        let base = ScriptedProvider(rounds: Array(repeating: round, count: 40))
-        let invoker = RecordingInvoker(result: "again")
-        var failure: String?
-        do {
-            for try await _ in loop(base, invoker, maxRounds: nil).stream(Self.turn) {}
-        } catch {
-            failure = error.localizedDescription
-        }
-        expect(
-            base.requests.count == 16,
-            "the loop stops on the round whose calls and results fill the turn's history")
-        expect(
-            failure == String(localized: "Stopped because this turn's tool history is too large."),
-            "and the turn names the history-size limit that stopped it")
-    }
-
-    static func toolOutputIsBoundedBeforeItIsBilled() async {
-        let base = ScriptedProvider(rounds: [
-            [.toolCallRequested(AIToolCall(id: "c1", name: "fs__read", arguments: "{}"))],
-            [.finished]
-        ])
-        let invoker = RecordingInvoker(
-            result: String(repeating: "x", count: AIToolLoopProvider.maxResultBytes * 2))
-        _ = await collect(loop(base, invoker))
-        let fed = base.requests[1].messages.last?.toolResult?.content ?? ""
-        expect(
-            fed.utf8.count <= AIToolLoopProvider.maxResultBytes + 32,
-            "a huge result is cut to the per-call ceiling before it enters the context")
-        expect(fed.hasSuffix("truncated."), "and says it was cut rather than pretending it was all")
-    }
-
     static func toolUsesPersistAndSettleOnReload() {
         let directory = FileManager.default.temporaryDirectory
             .appending(path: "ai-tools-\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -425,30 +258,6 @@ struct AIChatTests {
     }
 
     private static let turn = AIRequest(messages: [AIMessage(role: .user, text: "go")])
-
-    private static func loop(
-        _ base: ScriptedProvider, _ invoker: RecordingInvoker, maxRounds: Int? = 10
-    ) -> AIToolLoopProvider {
-        AIToolLoopProvider(
-            base: base,
-            tools: [
-                AITool(
-                    name: "fs__read", description: "", parameters: .object([:]), origin: "Files",
-                    title: "read")
-            ],
-            maxRounds: maxRounds,
-            invoke: { call in await invoker.invoke(call) })
-    }
-
-    private static func collect(_ provider: AIToolLoopProvider) async -> [AIStreamEvent] {
-        var events: [AIStreamEvent] = []
-        do {
-            for try await event in provider.stream(turn) { events.append(event) }
-        } catch {
-            events.append(.text("ERROR: \(error.localizedDescription)"))
-        }
-        return events
-    }
 
     static func sessionSummariesAndRequests() {
         let now = Date(timeIntervalSince1970: 100)
@@ -1362,8 +1171,6 @@ extension AIChatTests {
         expect(
             provider.requests.map(\.conversationID) == [firstID, firstID],
             "follow-ups identify the same conversation")
-        let continued = provider.requests[0].continuing(with: provider.requests[0].messages, tools: [])
-        expect(continued.conversationID == firstID, "tool rounds keep the conversation identity")
         chat.startNewChat()
         chat.send("Start again", using: provider)
         await settle(chat)
@@ -1562,7 +1369,8 @@ extension AIChatTests {
     static func chatsKeepTheirOwnModel() {
         let (store, directory) = temporaryStore("model")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let opus = AIModelSelection.claude(model: "opus", effort: "high")
+        let connection = UUID()
+        let opus = AIModelSelection.api(connection: connection, model: "opus", effort: "high")
         let chat = AIChatState(history: store)
         chat.setModel(opus)
         expect(chat.session.model == opus, "a new chat holds its pick before its first message")
@@ -1570,7 +1378,7 @@ extension AIChatTests {
         expect(
             ChatHistoryStore(directory: directory).session(id: chat.session.id)?.model == opus,
             "the first save records the chat's model")
-        let sonnet = AIModelSelection.claude(model: "sonnet", effort: nil)
+        let sonnet = AIModelSelection.api(connection: connection, model: "sonnet", effort: nil)
         chat.setModel(sonnet)
         let reopened = AIChatState(history: ChatHistoryStore(directory: directory))
         expect(reopened.open(id: chat.session.id), "the chat reopens")
@@ -1580,23 +1388,17 @@ extension AIChatTests {
     static func presetsAreStampedOnTheChatTheyStart() {
         let (store, directory) = temporaryStore("preset")
         defer { try? FileManager.default.removeItem(at: directory) }
-        let opus = AIModelSelection.claude(model: "opus", effort: nil)
-        var tools = ChatToolScope()
-        tools.toggle("files")
-        let preset = ChatPreset(
-            name: "SEO", instructions: "Review for SEO.", model: opus, toolScope: tools)
+        let opus = AIModelSelection.api(connection: UUID(), model: "opus", effort: nil)
+        let preset = ChatPreset(name: "SEO", instructions: "Review for SEO.", model: opus)
         let chat = AIChatState(history: store)
         expect(chat.usePreset(preset), "an empty chat takes a preset")
-        expect(
-            chat.session.model == opus && !chat.toolScope.allows("files"),
-            "the preset's model and tools come with it")
+        expect(chat.session.model == opus, "the preset's model comes with it")
         var edited = preset
         edited.instructions = "Review for tone."
         chat.followPreset(id: preset.id, to: edited)
         expect(
             chat.session.preset?.instructions == "Review for tone.",
             "an empty chat follows an edit to its preset")
-        chat.toolScope.toggle("files")
         chat.send("Hi", using: ScriptedProvider(rounds: []), model: opus)
         expect(!chat.usePreset(nil), "a chat that has begun keeps its preset")
         chat.followPreset(id: preset.id, to: nil)
@@ -1607,11 +1409,8 @@ extension AIChatTests {
             reopened.session.preset?.instructions == "Review for tone."
                 && reopened.session.preset?.presetID == preset.id,
             "the chat keeps the instructions it was first sent with")
-        expect(reopened.toolScope.allows("files"), "reopening restores the tools it last sent with")
         reopened.startNewChat()
-        expect(
-            reopened.session.preset == nil && reopened.toolScope.allows("files"),
-            "the next chat starts plain, with every server on")
+        expect(reopened.session.preset == nil, "the next chat starts plain")
     }
 
     static func anEmptyWindowChatKeepsItsPresetUntilAskedForANewOne() {
@@ -1776,16 +1575,6 @@ extension AIChatTests {
             "a reply with no sources gets no numbers")
     }
 
-    static func toolScopeSwitchesServersPerChat() {
-        var scope = ChatToolScope()
-        expect(scope.allows("files"), "a new chat may call every connected server")
-        scope.toggle("files")
-        expect(!scope.allows("files") && scope.allows("web"), "one server switches off alone")
-        scope.toggle("files")
-        scope.isEnabled = false
-        expect(!scope.allows("web"), "switching tools off stops every server")
-    }
-
     static func choicesComeOutOfTheirFence() {
         let reply = "Which one?\n\n```choices\n- Summarise it\n2. Translate it\n\n```\nThanks."
         let split = ChatChoices.split(reply)
@@ -1921,25 +1710,5 @@ final class ScriptedProvider: AIProvider, @unchecked Sendable {
             for event in events { continuation.yield(event) }
             continuation.finish()
         }
-    }
-}
-
-/// Stands in for a tool runner: it records what it was asked and answers the same way.
-final class RecordingInvoker: @unchecked Sendable {
-    private let lock = NSLock()
-    private let result: String
-    private var received: [AIToolCall] = []
-
-    init(result: String) {
-        self.result = result
-    }
-
-    var calls: [AIToolCall] {
-        lock.withLock { received }
-    }
-
-    func invoke(_ call: AIToolCall) async -> AIToolResult {
-        lock.withLock { received.append(call) }
-        return AIToolResult(callID: call.id, content: result, isError: false)
     }
 }

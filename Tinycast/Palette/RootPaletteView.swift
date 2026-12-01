@@ -855,14 +855,7 @@ struct RootPaletteView: View {
             closeMenus()
             return
         }
-        let refreshTask = core.aiChatCoordinator.prepareModelSwitcher()
         open(.aiModel, highlighting: aiModelHighlight)
-        Task { @MainActor in
-            await refreshTask.value
-            guard openMenu == .aiModel else { return }
-            menuSelection = aiModelHighlight
-            syncMenuPanel(presenting: false)
-        }
     }
 
     private var quickAI: AIChatState { core.aiChats.quickAI }

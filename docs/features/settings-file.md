@@ -121,7 +121,6 @@ Where a number has a special case, the case is a word:
 | `clipboard.retentionDays`               | 1, 7, 30, 90, 180, 365, `"forever"`                                         |
 | `ai.retentionDays`                      | 7, 30, 90, `"forever"`                                                      |
 | `ai.newChatAfterMinutes`                | 2, 5, 10, 30, `"never"`                                                     |
-| `ai.toolRounds`                         | 10, 25, 50, 100, `"unlimited"`                                              |
 | `ai.opensTo`                            | `"recent"`, `"newConversation"`                                             |
 | `snippets.folder`                       | an absolute or `~/` path, or `null` for Application Support                 |
 

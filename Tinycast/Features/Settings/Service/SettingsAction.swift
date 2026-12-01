@@ -9,8 +9,6 @@ enum SettingsAction: Codable, Sendable {
     case deleteCustomQuickAction(UUID)
     case setShortcut(HotKeyAction, HotKeyBinding?)
     case clearClipboardHistory
-    case refreshInstalledAI(InstalledAIKind)
-    case installedAILaunchChanged(InstalledAIKind)
     case setSettingsFile(SettingsFileChange)
     case showOnboarding
 

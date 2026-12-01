@@ -2,11 +2,8 @@ import AppKit
 import SwiftUI
 
 struct AISettingsView: View {
-    @Environment(AppCore.self) private var core
     @Environment(AISettingsStore.self) private var settings
     @Environment(AppSettings.self) private var appSettings
-    @Environment(ChatGPTSubscriptionManager.self) private var subscription
-    @Environment(InstalledAIManager.self) private var installedAI
 
     @State private var providersPresented = false
 
@@ -35,7 +32,6 @@ struct AISettingsView: View {
             Group {
                 defaultModelSection
                 chatSection
-                usageSection
                 conversationsSection
                 systemPromptSection
                 ChatPresetsSection()
@@ -47,18 +43,6 @@ struct AISettingsView: View {
         .settingsEditorPanel(isPresented: $providersPresented) {
             AIProvidersPanel(onDone: { providersPresented = false })
         }
-        .onAppear {
-            core.applyInstalledAILifecycle()
-        }
-        // Switched on with the pane already open, provider status would otherwise stay empty.
-        .onChange(of: appSettings.aiEnabled) { core.applyInstalledAILifecycle() }
-        .onChange(of: settings.enabledInstalledProviders) {
-            core.applyInstalledAILifecycle()
-            syncSelection()
-        }
-        .onChange(of: subscription.models) { syncSelection() }
-        .onChange(of: subscription.phase) { syncSelection() }
-        .onChange(of: installedAI.statuses) { syncSelection() }
     }
 
     private var defaultModelSection: some View {
@@ -109,22 +93,10 @@ struct AISettingsView: View {
     }
 
     private var providerSummary: String {
-        var providers: [String] = []
-        if subscription.isConnected { providers.append("Codex") }
-        for kind in InstalledAIKind.managedCLIKinds
-        where installedAI.status(for: kind).isReady {
-            providers.append(kind.title)
-        }
-        if !settings.connections.isEmpty {
-            let count = settings.connections.count
-            providers.append(String(localized: "\(count) API connections"))
-        }
-        return providers.isEmpty
-            ? String(localized: "No external providers ready") : providers.joined(separator: ", ")
-    }
-
-    private func syncSelection() {
-        settings.reconcile(subscription: subscription, installedAI: installedAI)
+        let count = settings.connections.count
+        return count == 0
+            ? String(localized: "No external providers ready")
+            : String(localized: "\(count) API connections")
     }
 
     private var chatSection: some View {
@@ -132,7 +104,7 @@ struct AISettingsView: View {
         return Section {
             Toggle(isOn: $settings.webSearchEnabled) {
                 SettingsRowTitle(.aiChat, "Web search")
-                Text("Codex and OpenRouter only. Prompts go to a search engine.")
+                Text("OpenAI, Anthropic and OpenRouter only. Prompts go to a search engine.")
             }
             Toggle(isOn: $settings.choicesEnabled) {
                 SettingsRowTitle(.aiChat, "Suggested replies")
@@ -142,35 +114,8 @@ struct AISettingsView: View {
                 SettingsRowTitle(.aiChat, "Expand thinking")
                 Text("Thinking blocks start expanded instead of collapsed.")
             }
-            Picker(selection: $settings.toolRounds) {
-                ForEach(AIToolRounds.allCases) { Text($0.title).tag($0) }
-            } label: {
-                SettingsRowTitle(.aiChat, "Tool call rounds")
-                Text(
-                    """
-                    A reply stops after this many; Unlimited runs until Stop. API connections, Codex \
-                    and Claude.
-                    """)
-            }
         } header: {
             SettingsSectionHeader(.aiChat)
-        }
-    }
-
-    private var usageSection: some View {
-        @Bindable var settings = settings
-        return Section {
-            Toggle(isOn: $settings.usageMenuBarEnabled) {
-                SettingsRowTitle(.aiUsage, "Show usage in menu bar")
-                Text("Claude and Codex plan limits, read from the commands signed in on this Mac.")
-            }
-            Toggle(isOn: $settings.usageAlertsEnabled) {
-                SettingsRowTitle(.aiUsage, "Usage alerts")
-                Text("A notice when a limit reaches 80 or 95 percent, and when a nearly spent one resets.")
-            }
-            .settingsEnabled(settings.usageMenuBarEnabled)
-        } header: {
-            SettingsSectionHeader(.aiUsage)
         }
     }
 

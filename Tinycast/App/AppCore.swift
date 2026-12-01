@@ -38,15 +38,10 @@ final class AppCore {
     let chatHistory: ChatHistoryStore
     let aiChats: AIChatSurfacesState
     let aiSettings = AISettingsStore(
-        environmentStore: .keychain,
         isAppleIntelligenceAvailable: { AppleIntelligenceProvider.status().isAvailable })
     let quickActionSettings = QuickActionSettingsStore()
     let customQuickActions = CustomQuickActionStore()
     let chatPresets = ChatPresetStore()
-    let chatGPTSubscription = ChatGPTSubscriptionManager()
-    let installedAI = InstalledAIManager()
-    let planUsage = PlanUsageMonitor()
-    @ObservationIgnored private var appliedLaunchRevisions: [InstalledAIKind: Int] = [:]
 
     /// Settings' own process only: its line to the main app, which panes read and ask through.
     @ObservationIgnored private(set) var mainApp: MainAppLink?
@@ -91,9 +86,6 @@ final class AppCore {
         chats: aiChats, settings: settings, appIndex: appIndex,
         paletteCoordinator: paletteCoordinator, settingsCoordinator: settingsCoordinator,
         core: self)
-    @ObservationIgnored private(set) lazy var planUsageCoordinator = PlanUsageCoordinator(
-        monitor: planUsage, settings: settings, aiSettings: aiSettings, installedAI: installedAI,
-        subscription: chatGPTSubscription, core: self)
     @ObservationIgnored private(set) lazy var quickAICoordinator = QuickAICoordinator(
         chats: aiChats, settings: settings, palette: palette,
         paletteCoordinator: paletteCoordinator, core: self)
@@ -142,7 +134,6 @@ final class AppCore {
             loadHotKeys()
             clipboardCoordinator.applyEnabled()
             aiChatCoordinator.applyEnabled()
-            planUsageCoordinator.applyEnabled()
             customQuickActions.onChange = { [weak self] _ in
                 self?.quickActionCoordinator.applyCustomQuickActionsPresence()
             }
@@ -225,8 +216,6 @@ final class AppCore {
     /// Stops only what Settings' process started for its panes; the main app's engines are its own.
     func prepareSettingsForTermination() {
         snippetsStore.stop()
-        chatGPTSubscription.stop()
-        installedAI.stop()
     }
 
     /// Both roles: preferences applied and stores loaded; nothing here registers, taps or polls.
@@ -239,8 +228,6 @@ final class AppCore {
         observeEffectiveAppearance()
         appIndex.start(settings: settings)
         Task { await appIndex.refresh() }
-        installedAI.launchSettings = { [aiSettings] in aiSettings.launch(for: $0) }
-        chatGPTSubscription.launchSettings = { [aiSettings] in aiSettings.launch(for: .codex) }
         // Before `hotKeys.load` even when off: the prune reads it.
         customQuickActions.load()
         hotKeys.displayName = { [weak self] action in self?.hotKeyDisplayName(for: action) }
@@ -344,45 +331,7 @@ final class AppCore {
         snippetListener.stop()
         snippetsStore.stop()
         aiChats.reset()
-        chatGPTSubscription.stop()
-        installedAI.stop()
         if relaunchRequested { RelaunchRunner.relaunchAfterExit(Bundle.main.bundleURL) }
-    }
-
-    /// Only the tool whose own path or variables changed is checked again; the rest keep running.
-    private func applyInstalledLaunches() {
-        let revisions = aiSettings.launchRevisions
-        let enabled =
-            settings.aiEnabled || settings.quickActionsEnabled
-            ? aiSettings.enabledInstalledProviders : []
-        for kind in InstalledAIKind.allCases where appliedLaunchRevisions[kind] != revisions[kind] {
-            guard enabled.contains(kind) else { continue }
-            if kind == .codex {
-                chatGPTSubscription.stop()
-                chatGPTSubscription.refresh()
-            } else {
-                installedAI.refresh(kind: kind)
-            }
-        }
-        appliedLaunchRevisions = revisions
-    }
-
-    @discardableResult
-    func applyInstalledAILifecycle() -> Task<Void, Never> {
-        let enabledKinds =
-            settings.aiEnabled || settings.quickActionsEnabled
-            ? aiSettings.enabledInstalledProviders : []
-        var tasks: [Task<Void, Never>] = []
-        if enabledKinds.contains(.codex) {
-            tasks.append(
-                chatGPTSubscription.phase == .idle
-                    ? chatGPTSubscription.refresh()
-                    : chatGPTSubscription.currentRefreshTask())
-        } else {
-            chatGPTSubscription.stop()
-        }
-        tasks.append(installedAI.ensure(enabledKinds: enabledKinds))
-        return Task { for task in tasks { await task.value } }
     }
 
     /// Permissive guardrails: the text transformed is the reader's own, which `.default` refuses.
@@ -395,9 +344,7 @@ final class AppCore {
                 String(localized: "Choose a model in Settings \u{2192} Quick Actions."))
         }
         return try AIProviderFactory.make(
-            selection: selection, settings: aiSettings, subscription: chatGPTSubscription,
-            installedAI: installedAI,
-            guardrails: .permissiveContentTransformations)
+            selection: selection, settings: aiSettings, guardrails: .permissiveContentTransformations)
     }
 
     // MARK: - Feature switches
@@ -416,10 +363,6 @@ final class AppCore {
         track(
             { _ = $0.clipboardTextSearchEnabled }, reproject: { $0.applyClipboardTextSearch() })
         track({ _ = $0.aiEnabled }, reproject: { $0.aiChatCoordinator.applyEnabled() })
-        track({ _ = $0.aiEnabled }, reproject: { $0.planUsageCoordinator.applyEnabled() })
-        track(
-            aiSettings, { _ = $0.usageMenuBarEnabled },
-            reproject: { $0.planUsageCoordinator.applyEnabled() })
         track(
             { _ = $0.quickActionsEnabled },
             reproject: { $0.quickActionCoordinator.applyEnabled() })
@@ -436,16 +379,6 @@ final class AppCore {
             { _ = $0.clipboardRetention },
             reproject: { $0.clipboardCoordinator.applyRetention($0.settings.clipboardRetention) })
         track(aiSettings, { _ = $0.retention }, reproject: { $0.aiChatCoordinator.applyRetention() })
-        track(aiSettings, { _ = $0.launchRevisions }, reproject: { $0.applyInstalledLaunches() })
-        // Settings' process flips these, so the tools they start must follow here, not in a pane.
-        track(
-            {
-                _ = $0.aiEnabled
-                _ = $0.quickActionsEnabled
-            }, reproject: { _ = $0.applyInstalledAILifecycle() })
-        track(
-            aiSettings, { _ = $0.enabledInstalledProviders },
-            reproject: { _ = $0.applyInstalledAILifecycle() })
     }
 
     /// `.system` resolves to `nil`, so AppKit follows macOS with nothing polling.

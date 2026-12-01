@@ -12,8 +12,6 @@ final class AIChatState {
     private(set) var pendingAttachments: [ChatAttachment] = []
     /// The window's unsent text; Quick AI's lives in the palette query instead.
     var draft = ""
-    /// This chat's tools menu; a new chat starts with every connected server on.
-    var toolScope = ChatToolScope()
 
     /// Every path that consumes or drops the staged images moves this on, so a late decode knows
     @ObservationIgnored private(set) var stagingGeneration = 0
@@ -41,7 +39,7 @@ final class AIChatState {
     func send(
         _ input: String, using provider: any AIProvider, model: AIModelSelection? = nil,
         webSearch: Bool = false, instructions: String? = nil,
-        contextBudget: Int = ChatSession.defaultTextBudget, toolScope: String? = nil
+        contextBudget: Int = ChatSession.defaultTextBudget
     ) -> Bool {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty || !pendingAttachments.isEmpty, !isStreaming else { return false }
@@ -49,7 +47,7 @@ final class AIChatState {
         session.append(
             ChatMessage(
                 role: .user, text: text, images: pendingAttachments.compactMap(\.image),
-                documents: pendingAttachments.compactMap(\.document), toolScope: toolScope))
+                documents: pendingAttachments.compactMap(\.document)))
         clearStaging()
         if let model { session.model = model }
         startReply(
@@ -64,13 +62,12 @@ final class AIChatState {
         history.setModel(model, id: session.id)
     }
 
-    /// Only an empty chat takes one; nil hands the chat back to the default model and every tool.
+    /// Only an empty chat takes one; nil hands the chat back to the default model.
     @discardableResult
     func usePreset(_ preset: ChatPreset?) -> Bool {
         guard session.messages.isEmpty, !isStreaming else { return false }
         session.preset = preset?.stamp
         session.model = preset?.model
-        toolScope = preset?.toolScope ?? ChatToolScope()
         return true
     }
 
@@ -103,7 +100,6 @@ final class AIChatState {
             messages: session.requestMessages(textBudget: contextBudget), webSearch: webSearch,
             conversationID: session.id)
         session.append(ChatMessage(role: .assistant, text: "", state: .streaming))
-        session.preset?.toolScope = toolScope
         isStreaming = true
         isThinking = false
         reasoningStartedAt = nil
@@ -188,9 +184,7 @@ final class AIChatState {
         clearSession()
     }
 
-    /// A preset's tools belong to its chat, so the plain chat after it starts with every server on.
     private func clearSession() {
-        if session.preset != nil { toolScope = ChatToolScope() }
         session = ChatSession()
         notice = nil
         clearStaging()
@@ -201,14 +195,8 @@ final class AIChatState {
     func open(id: UUID) -> Bool {
         if session.id == id, !session.messages.isEmpty { return true }
         guard let loaded = history.session(id: id) else { return false }
-        let leavesPreset = session.preset != nil
         cancel()
         session = loaded
-        if let preset = loaded.preset {
-            toolScope = preset.toolScope
-        } else if leavesPreset {
-            toolScope = ChatToolScope()
-        }
         notice = nil
         clearStaging()
         return true
@@ -270,22 +258,6 @@ final class AIChatState {
             }
             message.searches = message.searches.map { Self.completed($0) }
             session.replaceLast(with: message)
-        case .toolCall(let id, let origin, let title):
-            flushPendingText()
-            guard var message = session.messages.last, message.role == .assistant else { return }
-            isThinking = false
-            message.toolUses.append(
-                ChatToolUse(
-                    callID: id, origin: origin, title: title, state: .running,
-                    textOffset: message.text.count, sequence: message.nextSequence))
-            session.replaceLast(with: message)
-        case .toolResult(let id, let isError):
-            guard var message = session.messages.last, message.role == .assistant else { return }
-            guard let index = message.toolUses.lastIndex(where: { $0.callID == id }) else { return }
-            message.toolUses[index].state = isError ? .failed : .completed
-            session.replaceLast(with: message)
-        case .toolCallRequested, .responseOutput:
-            break
         case .usage(let usage):
             guard var message = session.messages.last, message.role == .assistant else { return }
             message.usage = usage

@@ -67,14 +67,11 @@ enum SettingsFileSchema {
         case .aiWebSearch: return bind(ai, \.webSearchEnabled)
         case .aiChoices: return bind(ai, \.choicesEnabled)
         case .aiExpandsReasoning: return bind(ai, \.expandsReasoning)
-        case .aiUsageMenuBar: return bind(ai, \.usageMenuBarEnabled)
-        case .aiUsageAlerts: return bind(ai, \.usageAlertsEnabled)
         case .aiSystemPrompt: return bind(ai, \.systemPrompt)
         case .aiSystemPromptEnabled: return bind(ai, \.systemPromptEnabled)
         case .aiRetention: return bind(ai, \.retention)
         case .aiOpensTo: return bind(ai, \.opensTo)
         case .aiNewChatAfter: return bind(ai, \.newChatAfter)
-        case .aiToolRounds: return bind(ai, \.toolRounds)
         case .aiCommands: return launcher.commandsBinding(for: key, owner: .ai)
         case .quickActionLanguage: return bind(quickActions, \.settings.targetLanguage)
         case .quickActionCommands: return launcher.commandsBinding(for: key, owner: .quickActions)
@@ -153,18 +150,6 @@ extension AINewChatAfter: SettingsFileToken {
         case .tenMinutes: 10
         case .thirtyMinutes: 30
         case .never: "never"
-        }
-    }
-}
-
-extension AIToolRounds: SettingsFileToken {
-    var settingsToken: SettingsFileJSON {
-        switch self {
-        case .ten: 10
-        case .twentyFive: 25
-        case .fifty: 50
-        case .hundred: 100
-        case .unlimited: "unlimited"
         }
     }
 }

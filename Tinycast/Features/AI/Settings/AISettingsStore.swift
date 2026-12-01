@@ -25,12 +25,6 @@ final class AISettingsStore {
             defaults.set(expandsReasoning, forKey: AppSettingsKey.aiExpandsReasoning.rawValue)
         }
     }
-    var usageMenuBarEnabled: Bool {
-        didSet { defaults.set(usageMenuBarEnabled, forKey: AppSettingsKey.aiUsageMenuBar.rawValue) }
-    }
-    var usageAlertsEnabled: Bool {
-        didSet { defaults.set(usageAlertsEnabled, forKey: AppSettingsKey.aiUsageAlerts.rawValue) }
-    }
     /// Appended to `AIInstructions.preamble` on every turn, so it is billed on every turn.
     var systemPrompt: String {
         didSet { defaults.set(systemPrompt, forKey: AppSettingsKey.aiSystemPrompt.rawValue) }
@@ -53,9 +47,6 @@ final class AISettingsStore {
             defaults.set(newChatAfter.rawValue, forKey: AppSettingsKey.aiNewChatAfter.rawValue)
         }
     }
-    var toolRounds: AIToolRounds {
-        didSet { defaults.set(toolRounds.rawValue, forKey: AppSettingsKey.aiToolRounds.rawValue) }
-    }
     /// Per route, the models its picker lists; no entry lists all it offers, later ones too.
     private(set) var shownModels: [String: [String]] {
         didSet { defaults.set(shownModels, forKey: AppSettingsKey.aiShownModels.rawValue) }
@@ -66,38 +57,15 @@ final class AISettingsStore {
             defaults.set(disabledRoutes.sorted(), forKey: AppSettingsKey.aiDisabledRoutes.rawValue)
         }
     }
-    var enabledInstalledProviders: Set<InstalledAIKind> {
-        didSet {
-            guard
-                let data = try? JSONEncoder().encode(
-                    enabledInstalledProviders.sorted(by: {
-                        $0.rawValue < $1.rawValue
-                    }))
-            else { return }
-            defaults.set(data, forKey: AppSettingsKey.aiInstalledProviders.rawValue)
-        }
-    }
-    /// Per installed tool, a command path and variable names; a tool left alone has no entry.
-    private(set) var installedOverrides: [InstalledAIKind: InstalledAIOverride] {
-        didSet { persistInstalledOverrides() }
-    }
-    /// Bumped by every edit to a tool's launch, a changed value included, which no name shows.
-    private(set) var launchRevisions: [InstalledAIKind: Int] = [:]
-
     /// Asked each time: the model lands mid-session, and a flag read at launch would never notice.
     @ObservationIgnored let isAppleIntelligenceAvailable: @Sendable () -> Bool
-    @ObservationIgnored private let environmentStore: InstalledAIEnvironmentStore
 
     init(
         defaults: UserDefaults = .standard,
-        environmentStore: InstalledAIEnvironmentStore = .none,
         isAppleIntelligenceAvailable: @escaping @Sendable () -> Bool = { false }
     ) {
         self.defaults = defaults
-        self.environmentStore = environmentStore
         self.isAppleIntelligenceAvailable = isAppleIntelligenceAvailable
-        installedOverrides = Self.decodeInstalledOverrides(
-            defaults.data(forKey: AppSettingsKey.aiInstalledOverrides.rawValue))
         connections = Self.decodeConnections(
             defaults.data(forKey: AppSettingsKey.aiConnections.rawValue))
         defaultModel = Self.decodeDefaultModel(
@@ -108,9 +76,6 @@ final class AISettingsStore {
             defaults.object(forKey: AppSettingsKey.aiChoices.rawValue) as? Bool ?? true
         expandsReasoning =
             defaults.object(forKey: AppSettingsKey.aiExpandsReasoning.rawValue) as? Bool ?? false
-        usageMenuBarEnabled = defaults.bool(forKey: AppSettingsKey.aiUsageMenuBar.rawValue)
-        usageAlertsEnabled =
-            defaults.object(forKey: AppSettingsKey.aiUsageAlerts.rawValue) as? Bool ?? true
         systemPrompt = defaults.string(forKey: AppSettingsKey.aiSystemPrompt.rawValue) ?? ""
         systemPromptEnabled =
             defaults.object(forKey: AppSettingsKey.aiSystemPromptEnabled.rawValue) as? Bool ?? true
@@ -125,22 +90,17 @@ final class AISettingsStore {
             AINewChatAfter(
                 rawValue: defaults.integer(forKey: AppSettingsKey.aiNewChatAfter.rawValue))
             ?? .fiveMinutes
-        toolRounds =
-            AIToolRounds(rawValue: defaults.integer(forKey: AppSettingsKey.aiToolRounds.rawValue))
-            ?? .twentyFive
         shownModels =
             defaults.dictionary(forKey: AppSettingsKey.aiShownModels.rawValue) as? [String: [String]]
             ?? [:]
         disabledRoutes = Set(
             defaults.stringArray(forKey: AppSettingsKey.aiDisabledRoutes.rawValue) ?? [])
-        enabledInstalledProviders = Self.decodeEnabledInstalledProviders(
-            defaults.data(forKey: AppSettingsKey.aiInstalledProviders.rawValue))
         if case .api(let connection, let model, _) = defaultModel,
             !connections.contains(where: { $0.id == connection && $0.models.contains(model) })
         {
             defaultModel = firstAvailableSelection()
         }
-        if let source = defaultModel?.source, !isRouteEnabled(source), source.installedKind == nil {
+        if let source = defaultModel?.source, !isRouteEnabled(source) {
             defaultModel = firstAvailableSelection()
         }
         if defaultModel == nil {
@@ -148,36 +108,22 @@ final class AISettingsStore {
         }
     }
 
-    /// Adopts what another process stored; a tool whose launch moved is checked again.
+    /// Adopts what another process stored.
     func reload() {
         let stored = AISettingsStore(
-            defaults: defaults, environmentStore: environmentStore,
-            isAppleIntelligenceAvailable: isAppleIntelligenceAvailable)
-        for kind in InstalledAIKind.allCases where stored.override(for: kind) != override(for: kind) {
-            noteLaunchChanged(for: kind)
-        }
-        adopt(\.installedOverrides, from: stored)
+            defaults: defaults, isAppleIntelligenceAvailable: isAppleIntelligenceAvailable)
         adopt(\.connections, from: stored)
         adopt(\.defaultModel, from: stored)
         adopt(\.webSearchEnabled, from: stored)
         adopt(\.choicesEnabled, from: stored)
         adopt(\.expandsReasoning, from: stored)
-        adopt(\.usageMenuBarEnabled, from: stored)
-        adopt(\.usageAlertsEnabled, from: stored)
         adopt(\.systemPrompt, from: stored)
         adopt(\.systemPromptEnabled, from: stored)
         adopt(\.retention, from: stored)
         adopt(\.opensTo, from: stored)
         adopt(\.newChatAfter, from: stored)
-        adopt(\.toolRounds, from: stored)
         adopt(\.shownModels, from: stored)
         adopt(\.disabledRoutes, from: stored)
-        adopt(\.enabledInstalledProviders, from: stored)
-    }
-
-    /// A Keychain variable can change while every stored name stays the same.
-    func noteLaunchChanged(for kind: InstalledAIKind) {
-        launchRevisions[kind, default: 0] += 1
     }
 
     private func adopt<Value: Equatable>(
@@ -233,62 +179,6 @@ final class AISettingsStore {
         defaultModel = firstAvailableSelection()
     }
 
-    func reconcile(codexModels models: [ChatGPTSubscription.Model], isUnavailable: Bool) {
-        guard case .codex(let model, let effort) = defaultModel else { return }
-        if isUnavailable {
-            defaultModel = firstAvailableSelection()
-            return
-        }
-        guard !models.isEmpty else { return }
-        if let match = models.first(where: { $0.id == model }) {
-            let resolved = match.resolvedEffort(effort)
-            if resolved != effort { defaultModel = .codex(model: model, effort: resolved) }
-            return
-        }
-        guard let replacement = models.first(where: \.isDefault) ?? models.first else { return }
-        defaultModel = .codex(
-            model: replacement.id, effort: replacement.resolvedEffort(nil))
-    }
-
-    func reconcile(
-        installed kind: InstalledAIKind, models: [InstalledAIModel], isUnavailable: Bool
-    ) {
-        let selectedModel: String
-        switch (kind, defaultModel) {
-        case (.claude, .claude(let model, _)), (.grok, .grok(let model, _)),
-            (.openCode, .openCode(let model, _)), (.cursor, .cursor(let model, _)):
-            selectedModel = model
-        default:
-            return
-        }
-        if isUnavailable {
-            defaultModel = firstAvailableSelection()
-            return
-        }
-        guard !models.isEmpty else { return }
-        if let match = models.first(where: { $0.id == selectedModel }) {
-            let resolved = match.resolvedEffort(defaultModel?.effort)
-            if resolved != defaultModel?.effort { defaultModel = defaultModel?.withEffort(resolved) }
-            return
-        }
-        guard let replacement = models.first else { return }
-        switch kind {
-        case .claude:
-            defaultModel = .claude(
-                model: replacement.id, effort: replacement.resolvedEffort(nil))
-        case .grok:
-            defaultModel = .grok(
-                model: replacement.id, effort: replacement.resolvedEffort(nil))
-        case .openCode:
-            defaultModel = .openCode(
-                model: replacement.id, effort: replacement.resolvedEffort(nil))
-        case .cursor:
-            defaultModel = .cursor(
-                model: replacement.id, effort: replacement.resolvedEffort(nil))
-        case .codex: break
-        }
-    }
-
     /// Nothing chosen yet takes the route that needs no account, leaving a real stored selection.
     func resolveDefaultModel() {
         guard defaultModel == nil, let selection = firstAvailableSelection() else { return }
@@ -296,16 +186,11 @@ final class AISettingsStore {
     }
 
     func isRouteEnabled(_ source: AIModelSource) -> Bool {
-        if let kind = source.installedKind { return enabledInstalledProviders.contains(kind) }
-        return !disabledRoutes.contains(source.storageKey)
+        !disabledRoutes.contains(source.storageKey)
     }
 
-    /// An installed route keeps its own switch; the others move the default off when switched off.
+    /// Switching a route off moves the default off it too.
     func setRoute(_ source: AIModelSource, enabled: Bool) {
-        if let kind = source.installedKind {
-            setInstalledProviderEnabled(enabled, for: kind)
-            return
-        }
         if enabled {
             disabledRoutes.remove(source.storageKey)
         } else {
@@ -342,63 +227,6 @@ final class AISettingsStore {
         shownModels[source.storageKey] = kept
     }
 
-    func setInstalledProviderEnabled(_ enabled: Bool, for kind: InstalledAIKind) {
-        var providers = enabledInstalledProviders
-        if enabled {
-            providers.insert(kind)
-        } else {
-            providers.remove(kind)
-        }
-        enabledInstalledProviders = providers
-    }
-
-    func override(for kind: InstalledAIKind) -> InstalledAIOverride {
-        installedOverrides[kind] ?? InstalledAIOverride()
-    }
-
-    func setCommandPath(_ path: String, for kind: InstalledAIKind) {
-        var override = override(for: kind)
-        override.commandPath = path.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard override != self.override(for: kind) else { return }
-        installedOverrides[kind] = override.isEmpty ? nil : override
-        noteLaunchChanged(for: kind)
-    }
-
-    func environment(for kind: InstalledAIKind) throws -> [InstalledAIVariable] {
-        let values = try environmentStore.values(kind)
-        return override(for: kind).environmentNames.map {
-            InstalledAIVariable(name: $0, value: values[$0] ?? "")
-        }
-    }
-
-    /// Values are saved first: names without their values would launch the tool half configured.
-    func setEnvironment(_ variables: [InstalledAIVariable], for kind: InstalledAIKind) throws {
-        var seen = Set<String>()
-        let kept = variables.filter {
-            InstalledAILaunch.isVariableName($0.name) && seen.insert($0.name).inserted
-        }
-        guard try kept != environment(for: kind) else { return }
-        try environmentStore.save(
-            Dictionary(uniqueKeysWithValues: kept.map { ($0.name, $0.value) }), kind)
-        var override = override(for: kind)
-        override.environmentNames = kept.map(\.name)
-        installedOverrides[kind] = override.isEmpty ? nil : override
-        noteLaunchChanged(for: kind)
-    }
-
-    /// Reads the Keychain only for a tool that has variables, so most launches never touch it.
-    func launch(for kind: InstalledAIKind) -> InstalledAILaunch {
-        let override = override(for: kind)
-        guard !override.environmentNames.isEmpty else {
-            return InstalledAILaunch(commandPath: override.commandPath)
-        }
-        let names = Set(override.environmentNames)
-        let values = (try? environmentStore.values(kind)) ?? [:]
-        return InstalledAILaunch(
-            commandPath: override.commandPath,
-            environment: values.filter { names.contains($0.key) })
-    }
-
     /// The on-device model leads: free, private, always configured, so never a surprising landing.
     private func firstAvailableSelection() -> AIModelSelection? {
         if isAppleIntelligenceAvailable(), isRouteEnabled(.appleIntelligence) {
@@ -417,28 +245,6 @@ final class AISettingsStore {
     private func persistConnections() {
         guard let data = try? JSONEncoder().encode(connections) else { return }
         defaults.set(data, forKey: AppSettingsKey.aiConnections.rawValue)
-    }
-
-    private func persistInstalledOverrides() {
-        let keyed = Dictionary(
-            uniqueKeysWithValues: installedOverrides.map { ($0.key.rawValue, $0.value) })
-        guard !keyed.isEmpty, let data = try? JSONEncoder().encode(keyed) else {
-            defaults.removeObject(forKey: AppSettingsKey.aiInstalledOverrides.rawValue)
-            return
-        }
-        defaults.set(data, forKey: AppSettingsKey.aiInstalledOverrides.rawValue)
-    }
-
-    private static func decodeInstalledOverrides(
-        _ data: Data?
-    ) -> [InstalledAIKind: InstalledAIOverride] {
-        guard let data,
-            let keyed = try? JSONDecoder().decode([String: InstalledAIOverride].self, from: data)
-        else { return [:] }
-        return Dictionary(
-            uniqueKeysWithValues: keyed.compactMap { key, value in
-                InstalledAIKind(rawValue: key).map { ($0, value) }
-            })
     }
 
     private func persistDefaultModel() {
@@ -479,12 +285,5 @@ final class AISettingsStore {
     private static func decodeDefaultModel(_ data: Data?) -> AIModelSelection? {
         guard let data else { return nil }
         return try? JSONDecoder().decode(AIModelSelection.self, from: data)
-    }
-
-    private static func decodeEnabledInstalledProviders(_ data: Data?) -> Set<InstalledAIKind> {
-        guard let data,
-            let providers = try? JSONDecoder().decode([InstalledAIKind].self, from: data)
-        else { return [] }
-        return Set(providers)
     }
 }

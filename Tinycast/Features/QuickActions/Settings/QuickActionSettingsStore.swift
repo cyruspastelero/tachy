@@ -80,23 +80,6 @@ final class QuickActionSettingsStore {
         updateOverrides { Self.reaches($0, through: connections) ? $0 : nil }
     }
 
-    /// A dead override is dropped rather than rerouted, so its action follows `model` again.
-    func repairInstalledModel(
-        available: [AIModelSelection], unavailableSources: Set<AIModelSource>,
-        fallback: AIModelSelection?
-    ) {
-        if let model {
-            let repaired = Self.repaired(
-                model, available: available, unavailableSources: unavailableSources,
-                fallback: fallback)
-            if repaired != model { self.model = repaired }
-        }
-        updateOverrides {
-            Self.repaired(
-                $0, available: available, unavailableSources: unavailableSources, fallback: nil)
-        }
-    }
-
     private func updateOverrides(_ transform: (AIModelSelection) -> AIModelSelection?) {
         let updated = modelOverrides.compactMapValues(transform)
         if updated != modelOverrides { modelOverrides = updated }
@@ -107,20 +90,6 @@ final class QuickActionSettingsStore {
     ) -> Bool {
         guard case .api(let id, let name, _) = selection else { return true }
         return connections.contains { $0.id == id && $0.models.contains(name) }
-    }
-
-    private static func repaired(
-        _ selection: AIModelSelection, available: [AIModelSelection],
-        unavailableSources: Set<AIModelSource>, fallback: AIModelSelection?
-    ) -> AIModelSelection? {
-        guard selection.source.installedKind != nil else { return selection }
-        let sourceModels = available.filter { $0.source == selection.source }
-        if sourceModels.contains(where: { $0.model == selection.model }) { return selection }
-        if let replacement = sourceModels.first { return replacement }
-        guard unavailableSources.contains(selection.source) else { return selection }
-        guard let fallback, !unavailableSources.contains(fallback.source), fallback != selection
-        else { return nil }
-        return fallback
     }
 
     private func persistSettings() {

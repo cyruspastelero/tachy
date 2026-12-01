@@ -108,7 +108,6 @@ struct LanguageTests {
             ("system-actions-empty", "Nothing here yet.", ["fr": "Aucune action système à afficher."]),
             ("commands-empty", "Nothing here yet.", ["fr": "Aucune commande à afficher."]),
             ("snippets-use-default-folder", "Use Default", ["fr": "Utiliser le dossier par défaut"]),
-            ("ai-installed-tools", "Installed", ["fr": "Outils installés"]),
             ("unit-category-time", "Time", ["fr": "Durée"]),
             ("window-position-center", "Center", ["fr": "Centre"]),
             ("ai-pinned-conversations", "Pinned", ["fr": "Épinglées"]),

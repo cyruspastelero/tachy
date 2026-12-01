@@ -5,8 +5,7 @@ enum AIModelMenu {
     /// Every model configured for chat; selecting one moves this chat and the default with it.
     static func models(coordinator: AIChatCoordinator, chat: AIChatState) -> PopoverMenuContent {
         let groups = coordinator.modelGroups
-        let loading = coordinator.isModelCatalogLoading
-        var items = groups.flatMap { group in
+        let items = groups.flatMap { group in
             group.options.enumerated().map { index, option in
                 PopoverMenuItem(
                     title: option.title, icon: option.menuIcon,
@@ -15,12 +14,6 @@ enum AIModelMenu {
                     coordinator.selectModel(option, in: chat)
                 }
             }
-        }
-        if loading {
-            items.insert(
-                PopoverMenuItem(
-                    title: String(localized: "Loading models…"), icon: .blank, isLoading: true
-                ) {}, at: 0)
         }
         guard !items.isEmpty else {
             return PopoverMenuContent(items: [
@@ -70,14 +63,9 @@ enum AIModelMenu {
 
     static func modelHighlight(coordinator: AIChatCoordinator, chat: AIChatState) -> Int {
         let options = coordinator.modelOptions
-        // With nothing to choose yet, the loading row is the only row the menu has.
-        guard !options.isEmpty else { return 0 }
-        let offset = coordinator.isModelCatalogLoading ? 1 : 0
-        let selectedIndex =
-            coordinator.model(for: chat).flatMap { selected in
-                options.firstIndex(where: { $0.matches(selected) })
-            } ?? 0
-        return offset + selectedIndex
+        return coordinator.model(for: chat).flatMap { selected in
+            options.firstIndex(where: { $0.matches(selected) })
+        } ?? 0
     }
 
     static func reasoningHighlight(coordinator: AIChatCoordinator, chat: AIChatState) -> Int {

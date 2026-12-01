@@ -238,25 +238,20 @@ enum SettingsSearchCatalog {
 
     private static let ai: [SettingsSearchEntry] = [
         .init(
-            pane: .ai, keywords: ["chat", "quick ai", "llm", "model", "openai", "anthropic"]),
+            pane: .ai,
+            keywords: ["chat", "quick ai", "llm", "model", "openai", "anthropic", "litellm"]),
         .init(.aiAI, "Enable AI", keywords: ["chat", "llm"]),
         .init(
             .aiProviders, "Providers",
             keywords: [
-                "sign in", "connect", "codex", "claude", "grok", "xai", "opencode", "cursor", "agent",
-                "api key", "connection", "base url", "openai", "anthropic", "ollama", "models",
-                "hide models"
+                "connect", "api key", "connection", "base url", "openai", "anthropic", "ollama",
+                "litellm", "openai compatible", "models", "hide models"
             ]),
-        .init(.aiDefault, "Default model", keywords: ["llm", "gpt", "claude", "grok"]),
+        .init(.aiDefault, "Default model", keywords: ["llm", "gpt", "claude"]),
         .init(.aiDefault, "Reasoning effort", keywords: ["thinking", "effort", "deepseek"]),
         .init(.aiChat, "Web search", keywords: ["browse", "internet"]),
         .init(.aiChat, "Suggested replies", keywords: ["choices", "chips", "follow-up", "buttons"]),
         .init(.aiChat, "Expand thinking", keywords: ["reasoning", "thoughts", "collapse", "fold", "unfold"]),
-        .init(.aiChat, "Tool call rounds", keywords: ["tools", "limit", "loop", "agent", "unlimited"]),
-        .init(
-            .aiUsage, "Show usage in menu bar",
-            keywords: ["limits", "rate limit", "quota", "claude", "chatgpt", "codex", "status item"]),
-        .init(.aiUsage, "Usage alerts", keywords: ["limits", "notify", "warning", "reset"]),
         .init(
             .aiConversations, "Opens to",
             keywords: ["new chat", "last", "summon", "resume", "window", "quick ai"]),

@@ -73,7 +73,7 @@ struct AIChatDetailView: View {
 
     @ViewBuilder private var content: some View {
         if chat.session.messages.isEmpty {
-            // Read in the body, so a CLI signing in or a provider switched on is seen at once.
+            // Read in the body, so a key added or a provider switched on is seen at once.
             let unavailability = coordinator.availability(for: chat)
             AIEmptyState(
                 message: chat.notice ?? unavailability,
@@ -447,9 +447,6 @@ private struct AIModelPicker: View {
     var body: some View {
         let groups = coordinator.modelGroups
         Menu {
-            if coordinator.isModelCatalogLoading {
-                Text("Loading models…")
-            }
             ForEach(groups) { group in
                 Section(group.title) {
                     ForEach(group.options) { option in
@@ -467,7 +464,7 @@ private struct AIModelPicker: View {
                     }
                 }
             }
-            if groups.isEmpty, !coordinator.isModelCatalogLoading {
+            if groups.isEmpty {
                 Button("Configure AI…", action: coordinator.showSettings)
             }
         } label: {

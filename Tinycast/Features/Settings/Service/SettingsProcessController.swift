@@ -143,14 +143,6 @@ final class SettingsProcessController {
             core.hotKeys.setBinding(binding, for: action)
         case .clearClipboardHistory:
             core.clipboardCoordinator.clearHistory()
-        case .refreshInstalledAI(let kind):
-            if kind == .codex {
-                core.chatGPTSubscription.refresh()
-            } else {
-                core.installedAI.refresh(kind: kind)
-            }
-        case .installedAILaunchChanged(let kind):
-            core.aiSettings.noteLaunchChanged(for: kind)
         case .setSettingsFile(.stop):
             core.stopSettingsFile()
         case .setSettingsFile(.start(let importing)):
