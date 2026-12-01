@@ -11,7 +11,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         self = tab
     }
 
-    /// `tinycast://settings/<slug>`; spelled out, so renaming a case never breaks a saved link.
+    /// Spelled out, so renaming a case never breaks a saved value.
     var slug: String {
         switch self {
         case .general: "general"
@@ -146,7 +146,7 @@ enum SettingsSection: CaseIterable, Identifiable {
     }
 }
 
-/// By slug, the spelling saved links use, so a renamed case still decodes.
+/// By slug, so a renamed case still decodes.
 extension SettingsTab: Codable {
     init(from decoder: any Decoder) throws {
         let slug = try decoder.singleValueContainer().decode(String.self)

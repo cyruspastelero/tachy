@@ -688,11 +688,6 @@ final class AppSettings {
         didSet { defaults.set(settingsFileEnabled, forKey: Key.settingsFileEnabled.rawValue) }
     }
 
-    /// Rows a link from outside may run without asking; only `DeepLinkCoordinator` adds to it.
-    var allowedDeepLinks: [String] {
-        didSet { defaults.set(allowedDeepLinks, forKey: Key.allowedDeepLinks.rawValue) }
-    }
-
     /// Adopts what another process stored, through each property, so its observers run here too.
     func reload() {
         let stored = AppSettings()
@@ -807,7 +802,6 @@ final class AppSettings {
         case .dictationLanguage: adopt(\.dictationLanguage, from: stored)
         case .supportReminders: adopt(\.supportRemindersEnabled, from: stored)
         case .settingsFileEnabled: adopt(\.settingsFileEnabled, from: stored)
-        case .allowedDeepLinks: adopt(\.allowedDeepLinks, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
@@ -1074,6 +1068,5 @@ final class AppSettings {
             defaults.object(forKey: Key.supportReminders.rawValue) == nil
             || defaults.bool(forKey: Key.supportReminders.rawValue)
         settingsFileEnabled = defaults.bool(forKey: Key.settingsFileEnabled.rawValue)
-        allowedDeepLinks = defaults.stringArray(forKey: Key.allowedDeepLinks.rawValue) ?? []
     }
 }

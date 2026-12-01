@@ -175,8 +175,7 @@ instead, so one enter never shows both.
 - **`HotKeyAction.windowRoom(id:)`**, persisted under `hotkey.windowRoom.<uuid>` with a
   `boundWindowRoomIDs` index, dispatched to `enterRoom(id:)`.
 - **Commands**: Switch Room, Create Room, Switch to Previous Room and Tidy Current Room, owned by
-  `SettingsTab.windowManagement` and gated with the feature. The last two move windows, so a deeplink
-  to one asks first.
+  `SettingsTab.windowManagement` and gated with the feature.
 - **Settings**: `windowRoomsShowInLauncher` (on), which also dims each room row's alias field.
   The [settings file](settings-file.md) carries rooms without their window numbers or entry times, and
   an edit made there keeps both through `Room.keepingRuntime(of:)`.

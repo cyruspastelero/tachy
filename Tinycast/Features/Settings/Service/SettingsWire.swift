@@ -18,8 +18,6 @@ enum SettingsWire {
         case perform(SettingsAction)
         case call(UUID, Call)
         case cancelCall(UUID)
-        /// LaunchServices may hand either instance a link; only the main app acts on one.
-        case openURL(URL)
         /// The window is up; macOS lets only the app the user just addressed bring it forward.
         case activate(UUID)
         case closing

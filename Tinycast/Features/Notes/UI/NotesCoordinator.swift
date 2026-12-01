@@ -165,10 +165,6 @@ final class NotesCoordinator {
         request(.note(id))
     }
 
-    func copyDeepLink(to id: NoteID) {
-        core.deepLinkCoordinator.copyLink(toNote: id)
-    }
-
     func openSwitcher() {
         guard settings.notesEnabled, store.isLoaded else { return }
         closeHeadingMenu()

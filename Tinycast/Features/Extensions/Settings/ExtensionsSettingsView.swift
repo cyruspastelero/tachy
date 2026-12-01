@@ -73,11 +73,6 @@ struct ExtensionsSettingsView: View {
                 (expanded, filter) = (name, "")
             }
         }
-        .onChange(of: core.pendingExtensionStoreInstall, initial: true) { _, request in
-            guard let request else { return }
-            storeInstall = request
-            core.pendingExtensionStoreInstall = nil
-        }
         .onChange(of: library.installed.count) { Task { await measureReclaimable() } }
         .onChange(of: library.catalogRevision) { Task { await library.rescan() } }
         .task {

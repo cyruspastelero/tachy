@@ -173,10 +173,6 @@ final class AIChatCoordinator {
         core.chatHistory.conversation(id: chat.session.id)?.displayTitle ?? chat.session.title
     }
 
-    func copyDeepLink(toChat id: UUID) {
-        core.deepLinkCoordinator.copyLink(toChat: id)
-    }
-
     func copyChat(id: UUID) {
         guard let markdown = markdownTranscript(of: id) else { return }
         Paster.copyPlainText(markdown.text)

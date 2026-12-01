@@ -188,8 +188,6 @@ final class AppCore {
         if stage == "second" { NSApp.terminate(nil) }
     }
 
-    func handleOpenURL(_ url: URL) {}
-
     private func record(_ event: String) {
         let file = root.appendingPathComponent("events")
         if !FileManager.default.fileExists(atPath: file.path) {

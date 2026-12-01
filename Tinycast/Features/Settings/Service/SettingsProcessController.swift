@@ -88,7 +88,6 @@ final class SettingsProcessController {
         case .call(let id, let call): start(call, id: id)
         case .cancelCall(let id):
             calls.removeValue(forKey: id)?.cancel()
-        case .openURL(let url): core.handleOpenURL(url)
         case .activate(let id):
             hasShown = true
             if pendingShow?.id == id { pendingShow = nil }

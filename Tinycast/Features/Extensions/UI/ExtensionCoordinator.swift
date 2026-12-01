@@ -81,42 +81,7 @@ final class ExtensionCoordinator {
         runExtensionCommand(entry)
     }
 
-    /// The link Copy Deeplink gives an extension row; extensions alone know their URL shape.
-    func deepLink(forEntryID entryID: String, arguments: [String: String]) -> URL? {
-        guard let ref = ExtensionCommandRef(entryID: entryID) else { return nil }
-        return ExtensionDeepLink.url(
-            extensionName: ref.extensionName, commandName: ref.commandName, arguments: arguments,
-            scheme: AppURLScheme.current)
-    }
-
-    /// A `raycast://extensions/…` link: the same command the launcher would run, by slug.
-    func runDeepLink(_ link: ExtensionDeepLink) {
-        guard settings.extensionsEnabled else {
-            core.showMessage(
-                String(localized: "Extensions are disabled — enable them in Settings"), tone: .danger)
-            return
-        }
-        guard let (owner, command) = extensions.resolve(link) else {
-            core.showMessage(
-                String(localized: "No installed extension provides '\(link.commandName)'"), tone: .danger)
-            return
-        }
-        run(
-            owner, command: command, arguments: link.arguments, fallbackText: link.fallbackText,
-            launchType: link.launchType, launchContext: link.launchContext)
-    }
-
     // MARK: - Managing one extension from the launcher
-
-    func showStoreInstall(_ install: ExtensionDeepLink.StoreInstall) {
-        paletteCoordinator.hidePalette(restoreFocus: false)
-        if settings.extensionsEnabled { core.pendingExtensionStoreInstall = install }
-        settingsCoordinator.showSettings(tab: .extensions)
-        if !settings.extensionsEnabled {
-            core.showMessage(
-                String(localized: "Extensions are disabled — enable them in Settings"), tone: .danger)
-        }
-    }
 
     func showExtensionSettings(for app: AppEntry) {
         guard let (owner, _) = extensions.resolve(app) else { return }

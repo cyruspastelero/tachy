@@ -122,10 +122,6 @@ final class MainAppLink {
         }
     }
 
-    func open(_ url: URL) {
-        link.send(.openURL(url))
-    }
-
     func beginClosing() {
         guard case .open = closeState else { return }
         closeState = .waiting(nil)

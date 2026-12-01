@@ -88,7 +88,6 @@ final class AppCore {
 
     /// Set when a layout editor should open with Settings; the pane consumes it.
     var pendingWindowLayoutEdit: WindowLayoutEditRequest?
-    var pendingExtensionStoreInstall: ExtensionDeepLink.StoreInstall?
 
     @ObservationIgnored private(set) lazy var snippetCoordinator = SnippetCoordinator(
         store: snippetsStore, listener: snippetListener, injector: textInjector,
@@ -247,10 +246,6 @@ final class AppCore {
     @ObservationIgnored private(set) lazy var quickAICoordinator = QuickAICoordinator(
         chats: aiChats, settings: settings, palette: palette,
         paletteCoordinator: paletteCoordinator, core: self)
-    @ObservationIgnored private(set) lazy var deepLinkCoordinator = DeepLinkCoordinator(
-        scheme: AppURLScheme.current, settings: settings, hotKeys: hotKeys,
-        paletteCoordinator: paletteCoordinator, settingsCoordinator: settingsCoordinator,
-        core: self)
 
     @ObservationIgnored private lazy var windowController = PaletteWindowController(core: self)
     /// Every pill shares this panel, so a later one replaces the earlier rather than stacking.
@@ -260,8 +255,6 @@ final class AppCore {
     @ObservationIgnored private lazy var messageHUD = MessageHUDController(
         settings: settings, presenter: pillPresenter)
     private(set) var isShowingDialog = false
-    /// A link that launched the app can arrive before `start` wires anything; it waits, then runs.
-    @ObservationIgnored private var pendingURLs: [URL]? = []
     var isDimmingPaletteForDialog: Bool { isShowingDialog && windowController.isVisible }
     @ObservationIgnored private lazy var dialogs = DialogController(
         settings: settings,
@@ -450,7 +443,6 @@ final class AppCore {
             }
             reportInstall(updateChecker.takeInstallReport())
         }
-        openPendingURLs()
     }
 
     /// Settings' own process: the main app's state, loaded and kept in step, no engine started.
@@ -530,12 +522,6 @@ final class AppCore {
         }
     }
 
-    private func openPendingURLs() {
-        let waiting = pendingURLs ?? []
-        pendingURLs = nil
-        waiting.forEach(handleOpenURL)
-    }
-
     func handleReopen() {
         if settingsCoordinator.focusExisting() { return }
         if aiChatCoordinator.focusExisting() { return }
@@ -543,28 +529,6 @@ final class AppCore {
         if supportCoordinator.focusExisting() { return }
         if customCommandCoordinator.focusOutputWindow() { return }
         paletteCoordinator.showPalette(mode: .launcher, restoreAnyMode: true)
-    }
-
-    func handleOpenURL(_ url: URL) {
-        if pendingURLs != nil {
-            pendingURLs?.append(url)
-            return
-        }
-        if deepLinkCoordinator.handles(url) {
-            deepLinkCoordinator.open(url)
-            return
-        }
-        guard ExtensionDeepLink.claims(url) else { return }
-        guard let route = ExtensionDeepLink.route(url: url) else {
-            paletteCoordinator.showPalette(mode: .launcher, restoreAnyMode: true)
-            return
-        }
-        switch route {
-        case .command(let link):
-            extensionCoordinator.runDeepLink(link)
-        case .storeInstall(let install):
-            extensionCoordinator.showStoreInstall(install)
-        }
     }
 
     func allowsHotKeyAction(_ action: HotKeyAction) -> Bool {

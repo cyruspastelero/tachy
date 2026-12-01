@@ -1084,7 +1084,7 @@ Settings → AI → **Chat Presets** lists them; the pencil opens `ChatPresetEdi
 asks through a `confirmationDialog` first. Chats a deleted preset started keep their stamp.
 
 A preset is picked only from the composer's preset menu, beside `+`, while the chat has no message,
-never from the launcher, a shortcut or a deep link. The menu offers No Preset, every preset and
+never from the launcher or a shortcut. The menu offers No Preset, every preset and
 Manage Presets…; with none saved it offers only Add Chat Preset…, which reveals the Settings section.
 Once the first message is sent the menu becomes a plain label naming the chat's preset. Neither
 shows while the chat's route is Apple Intelligence.

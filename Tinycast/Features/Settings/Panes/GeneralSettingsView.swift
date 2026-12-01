@@ -155,8 +155,6 @@ struct GeneralSettingsView: View {
                 SettingsSectionHeader(.generalSearch)
             }
 
-            AllowedDeepLinksSection()
-
             Section {
                 Toggle(isOn: settingsFileSync) {
                     SettingsRowTitle(.generalSettingsFile, "Sync settings file")
