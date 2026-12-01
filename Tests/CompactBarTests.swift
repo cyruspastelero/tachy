@@ -17,9 +17,9 @@ struct CompactBarTests {
     static func main() throws {
         let defaults = CommandID.defaultCompactBarCommands
         check(
-            defaults == [.clipboardHistory, .searchFiles],
+            defaults == [.clipboardHistory],
             "the always-on commands lead the default")
-        check(CommandID.compactBarOptions.count == 4, "four supported destinations")
+        check(CommandID.compactBarOptions.count == 3, "three supported destinations")
         for count in 0...CommandID.compactBarLimit {
             let commands = Array(defaults.prefix(count))
             var selection = CompactBarSelection()
@@ -35,9 +35,9 @@ struct CompactBarTests {
             check(selection.command == nil, "Left returns to Search")
         }
 
-        var selection = CompactBarSelection(command: .searchFiles)
-        selection.reconcile(commands: [.searchFiles, .clipboardHistory])
-        check(selection.command == .searchFiles, "reordering preserves the selected command")
+        var selection = CompactBarSelection(command: .quickAI)
+        selection.reconcile(commands: [.quickAI, .clipboardHistory])
+        check(selection.command == .quickAI, "reordering preserves the selected command")
         selection.reconcile(commands: [.clipboardHistory])
         check(selection.command == nil, "removing or disabling the selected command returns to Search")
         selection.command = .searchSnippets
@@ -51,7 +51,7 @@ struct CompactBarTests {
             "all additional destinations retain their order")
         for invalid in [
             ["unknown"], [CommandID.quit.rawValue],
-            [CommandID.searchFiles.rawValue, CommandID.searchFiles.rawValue]
+            [CommandID.quickAI.rawValue, CommandID.quickAI.rawValue]
         ] {
             check(
                 CommandID.compactBarCommands(from: invalid) == nil,

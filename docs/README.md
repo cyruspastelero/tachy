@@ -28,7 +28,6 @@ open with an `## Invariants` section; read it before changing anything in that a
 [quick actions](features/quick-actions.md) ·
 [clipboard](features/clipboard.md) ·
 [calculator](features/calculator.md) ·
-[file search](features/file-search.md) ·
 [snippets](features/snippets.md) ·
 [hotkeys](features/hotkeys.md) ·
 [custom commands](features/custom-commands.md) ·

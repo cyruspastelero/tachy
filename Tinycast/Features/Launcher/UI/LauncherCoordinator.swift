@@ -10,7 +10,6 @@ final class LauncherCoordinator {
     private let customCommandCoordinator: CustomCommandCoordinator
     private let systemActionCoordinator: SystemActionCoordinator
     private let snippetCoordinator: SnippetCoordinator
-    private let fileSearchCoordinator: FileSearchCoordinator
     private let extensionCoordinator: ExtensionCoordinator
     private unowned let core: AppCore
 
@@ -22,7 +21,6 @@ final class LauncherCoordinator {
         customCommandCoordinator: CustomCommandCoordinator,
         systemActionCoordinator: SystemActionCoordinator,
         snippetCoordinator: SnippetCoordinator,
-        fileSearchCoordinator: FileSearchCoordinator,
         extensionCoordinator: ExtensionCoordinator,
         core: AppCore
     ) {
@@ -33,7 +31,6 @@ final class LauncherCoordinator {
         self.customCommandCoordinator = customCommandCoordinator
         self.systemActionCoordinator = systemActionCoordinator
         self.snippetCoordinator = snippetCoordinator
-        self.fileSearchCoordinator = fileSearchCoordinator
         self.extensionCoordinator = extensionCoordinator
         self.core = core
     }
@@ -124,8 +121,6 @@ final class LauncherCoordinator {
             paletteCoordinator.togglePalette(mode: .clipboard)
         case .pasteSequentially:
             core.clipboardCoordinator.pasteNextInSequence()
-        case .searchFiles:
-            fileSearchCoordinator.show()
         case .openInBrowser, .runShellCommand:
             break  // Query-driven: each runs where the typed text is, never through this funnel.
         case .searchSnippets:

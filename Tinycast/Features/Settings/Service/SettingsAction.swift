@@ -11,8 +11,6 @@ enum SettingsAction: Codable, Sendable {
     case deleteCustomQuickAction(UUID)
     case setShortcut(HotKeyAction, HotKeyBinding?)
     case clearClipboardHistory
-    case rebuildFileIndex
-    case refreshFileAccess
     case downloadDictationModel(DictationModel)
     case removeDictationModel(DictationModel)
     case cancelDictationDownload

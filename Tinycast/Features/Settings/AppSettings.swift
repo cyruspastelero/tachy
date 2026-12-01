@@ -210,48 +210,6 @@ final class AppSettings {
     }
 
     // Feature switches, off out of the box, and off means fully off.
-    var fileSearchEnabled: Bool {
-        didSet { defaults.set(fileSearchEnabled, forKey: Key.fileSearchEnabled.rawValue) }
-    }
-
-    /// Tilde-abbreviated, so a settings file from one machine still points somewhere on another.
-    var fileSearchScopes: [String] {
-        didSet { defaults.set(fileSearchScopes, forKey: Key.fileSearchScopes.rawValue) }
-    }
-
-    /// Only what the user added; the shipped rules are compiled into `FileSearchIgnoreList`.
-    var fileSearchIgnorePatterns: [String] {
-        didSet {
-            defaults.set(fileSearchIgnorePatterns, forKey: Key.fileSearchIgnorePatterns.rawValue)
-        }
-    }
-
-    var fileSearchRemovedDefaultPatterns: [String] {
-        didSet {
-            defaults.set(
-                fileSearchRemovedDefaultPatterns,
-                forKey: Key.fileSearchRemovedDefaultPatterns.rawValue)
-        }
-    }
-
-    var fileSearchEffectiveIgnorePatterns: [String] {
-        FileSearchIgnoreList.patterns(
-            added: fileSearchIgnorePatterns, removedDefaults: fileSearchRemovedDefaultPatterns)
-    }
-
-    var fileSearchShowInLauncher: Bool {
-        didSet {
-            defaults.set(fileSearchShowInLauncher, forKey: Key.fileSearchShowInLauncher.rawValue)
-        }
-    }
-
-    var fileSearchIncludesHiddenFiles: Bool {
-        didSet {
-            defaults.set(
-                fileSearchIncludesHiddenFiles, forKey: Key.fileSearchIncludesHiddenFiles.rawValue)
-        }
-    }
-
     var dictationEnabled: Bool {
         didSet { defaults.set(dictationEnabled, forKey: Key.dictationEnabled.rawValue) }
     }
@@ -414,12 +372,6 @@ final class AppSettings {
         case .iconStyle: adopt(\.iconStyle, from: stored)
         case .palettePosition: adopt(\.palettePositions, from: stored)
         case .paletteExpandedCenterDisplays: adopt(\.paletteExpandedCenterDisplays, from: stored)
-        case .fileSearchEnabled: adopt(\.fileSearchEnabled, from: stored)
-        case .fileSearchScopes: adopt(\.fileSearchScopes, from: stored)
-        case .fileSearchIgnorePatterns: adopt(\.fileSearchIgnorePatterns, from: stored)
-        case .fileSearchRemovedDefaultPatterns: adopt(\.fileSearchRemovedDefaultPatterns, from: stored)
-        case .fileSearchShowInLauncher: adopt(\.fileSearchShowInLauncher, from: stored)
-        case .fileSearchIncludesHiddenFiles: adopt(\.fileSearchIncludesHiddenFiles, from: stored)
         case .customCommandsEnabled: adopt(\.customCommandsEnabled, from: stored)
         case .customCommandsShowInLauncher: adopt(\.customCommandsShowInLauncher, from: stored)
         case .snippetsEnabled: adopt(\.snippetsEnabled, from: stored)
@@ -553,18 +505,6 @@ final class AppSettings {
             as? [String: [Double]] ?? [:]
         paletteExpandedCenterDisplays =
             Set(defaults.stringArray(forKey: Key.paletteExpandedCenterDisplays.rawValue) ?? [])
-        fileSearchEnabled = defaults.bool(forKey: Key.fileSearchEnabled.rawValue)
-        // Unset seeds home; a stored empty array is a cleared list that searches nothing.
-        fileSearchScopes =
-            defaults.stringArray(forKey: Key.fileSearchScopes.rawValue)
-            ?? FileSearchScope.defaultScopes
-        fileSearchIgnorePatterns =
-            defaults.stringArray(forKey: Key.fileSearchIgnorePatterns.rawValue) ?? []
-        fileSearchRemovedDefaultPatterns =
-            defaults.stringArray(forKey: Key.fileSearchRemovedDefaultPatterns.rawValue) ?? []
-        fileSearchShowInLauncher = defaults.bool(forKey: Key.fileSearchShowInLauncher.rawValue)
-        fileSearchIncludesHiddenFiles = defaults.bool(
-            forKey: Key.fileSearchIncludesHiddenFiles.rawValue)
         dictationEnabled = defaults.bool(forKey: Key.dictationEnabled.rawValue)
         dictationMode =
             defaults.string(forKey: Key.dictationMode.rawValue)

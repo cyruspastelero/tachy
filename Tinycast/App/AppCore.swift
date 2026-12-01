@@ -40,8 +40,6 @@ final class AppCore {
     let regionNumberFormat = RegionNumberFormatMonitor()
     let runningApps = RunningAppsMonitor()
     let palette = PaletteState()
-    let fileIndexer = FileIndexer()
-    @ObservationIgnored private(set) lazy var fileSearch = FileSearchSession(index: fileIndexer.index)
     let activationPolicy = ActivationPolicy()
     /// Lazy, so Settings' own process never builds the extension runtime.
     @ObservationIgnored private(set) lazy var extensions = ExtensionManager(clipboardStore: clipboardStore)
@@ -88,7 +86,6 @@ final class AppCore {
 
     @ObservationIgnored private(set) lazy var paletteCoordinator = PaletteCoordinator(
         palette: palette, settings: settings, appIndex: appIndex,
-        fileSearch: fileSearch,
         windowController: windowController)
     /// Its own window and lifecycle: neither coordinator shows or closes the other's surface.
     @ObservationIgnored private(set) lazy var settingsCoordinator = SettingsCoordinator(core: self)
@@ -110,7 +107,7 @@ final class AppCore {
         settingsCoordinator: settingsCoordinator,
         customCommandCoordinator: customCommandCoordinator,
         systemActionCoordinator: systemActionCoordinator,
-        snippetCoordinator: snippetCoordinator, fileSearchCoordinator: fileSearchCoordinator,
+        snippetCoordinator: snippetCoordinator,
         extensionCoordinator: extensionCoordinator,
         core: self)
     @ObservationIgnored private(set) lazy var fallbackCoordinator = FallbackCoordinator(
@@ -121,10 +118,6 @@ final class AppCore {
         paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var calculatorCoordinator = CalculatorCoordinator(
         calcHistory: calcHistory, paletteCoordinator: paletteCoordinator, core: self)
-    @ObservationIgnored private(set) lazy var fileSearchCoordinator = FileSearchCoordinator(
-        settings: settings, appIndex: appIndex, session: fileSearch, indexer: fileIndexer,
-        palette: palette, paletteCoordinator: paletteCoordinator,
-        windowController: windowController, core: self)
     @ObservationIgnored private(set) lazy var quickActionCoordinator = QuickActionCoordinator(
         settings: settings, store: quickActionSettings, customActions: customQuickActions,
         injector: textInjector, appIndex: appIndex, hotKeys: hotKeys, favorites: favorites,
@@ -190,8 +183,6 @@ final class AppCore {
             clipboardCoordinator.applyEnabled()
             extensions.start(appIndex: appIndex, coordinator: extensionCoordinator)
             extensionCoordinator.applyEnabled()
-            fileSearchCoordinator.applyEnabled()
-            fileSearchCoordinator.applyPolicy()
             aiChatCoordinator.applyEnabled()
             planUsageCoordinator.applyEnabled()
             mcpCoordinator.applyEnabled()
@@ -520,10 +511,6 @@ final class AppCore {
             { _ = $0.clipboardEnabled }, reproject: { $0.clipboardCoordinator.applyEnabled() })
         track(
             { _ = $0.clipboardTextSearchEnabled }, reproject: { $0.applyClipboardTextSearch() })
-        track({ _ = $0.fileSearchEnabled }, reproject: { $0.fileSearchCoordinator.applyEnabled() })
-        track(
-            { _ = $0.fileSearchShowInLauncher },
-            reproject: { $0.fileSearchCoordinator.applyLauncherFiles() })
         track({ _ = $0.aiEnabled }, reproject: { $0.aiChatCoordinator.applyEnabled() })
         track({ _ = $0.aiEnabled }, reproject: { $0.planUsageCoordinator.applyEnabled() })
         track(
@@ -542,13 +529,6 @@ final class AppCore {
         track(
             { _ = $0.quickActionsEnabled },
             reproject: { $0.quickActionCoordinator.applyEnabled() })
-        track(
-            {
-                _ = $0.fileSearchScopes
-                _ = $0.fileSearchIncludesHiddenFiles
-                _ = $0.fileSearchIgnorePatterns
-                _ = $0.fileSearchRemovedDefaultPatterns
-            }, reproject: { $0.fileSearchCoordinator.applyPolicy() })
         track({ _ = $0.snippetsEnabled }, reproject: { $0.snippetCoordinator.applySnippetsEnabled() })
         // Not a feature switch, but the same re-projection: a combo has the chord's ⇧ bit baked in.
         track({ _ = $0.hyperKeyIncludesShift }, reproject: { $0.applyHyperChord() })

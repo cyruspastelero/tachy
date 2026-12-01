@@ -11,7 +11,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case calculatorHistory = "command:calculator-history"
     case clipboardHistory = "command:clipboard-history"
     case pasteSequentially = "command:paste-sequentially"
-    case searchFiles = "command:search-files"
     case openInBrowser = "command:open-in-browser"
     case runShellCommand = "command:run-shell-command"
     case createCustomCommand = "command:create-custom-command"
@@ -22,9 +21,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case about = "command:about"
     case quit = "command:quit"
 
-    static let defaultCompactBarCommands: [CommandID] = [
-        .clipboardHistory, .searchFiles
-    ]
+    static let defaultCompactBarCommands: [CommandID] = [.clipboardHistory]
 
     static let compactBarOptions: [CommandID] =
         defaultCompactBarCommands + [
@@ -59,7 +56,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .calculatorHistory: return "Calculator History"
         case .clipboardHistory: return "Clipboard History"
         case .pasteSequentially: return "Paste Sequentially"
-        case .searchFiles: return "Search Files"
         case .openInBrowser: return "Open in Browser"
         case .runShellCommand: return "Run Shell Command"
         case .createCustomCommand: return "Create Custom Command"
@@ -83,7 +79,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .calculatorHistory: return "plus.forwardslash.minus"
         case .clipboardHistory: return "list.clipboard.fill"
         case .pasteSequentially: return "arrow.right.doc.on.clipboard"
-        case .searchFiles: return "doc.text.magnifyingglass"
         case .openInBrowser: return "globe"
         case .runShellCommand, .createCustomCommand, .searchCustomCommands: return "terminal.fill"
         case .searchSnippets: return "curlybraces"
@@ -100,7 +95,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .fixGrammar, .rewrite, .translate, .summarize, .clipboardHistory, .pasteSequentially:
             return .indigo
         case .calculatorHistory: return .green
-        case .searchFiles, .openInBrowser:
+        case .openInBrowser:
             return .blue
         case .runShellCommand,
             .createCustomCommand, .searchCustomCommands:
@@ -144,7 +139,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     var suggestionPriority: Int? {
         switch self {
         case .clipboardHistory: 80
-        case .searchFiles: 70
         case .createSnippet: 30
         default: nil
         }

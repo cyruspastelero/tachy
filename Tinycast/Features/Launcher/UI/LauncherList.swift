@@ -21,7 +21,6 @@ struct LauncherList: View {
     let onActivateFavorite: (Int) -> Void
     let onFavoriteActions: (Int) -> Void
     let onDropped: () -> Void
-    var files: FileSection?
     /// The `Use "…" with` section, always last; nil when nothing is typed.
     var fallbacks: FallbackSection?
     @Environment(RunningAppsMonitor.self) private var runningApps
@@ -33,12 +32,6 @@ struct LauncherList: View {
         let onActivate: (Int) -> Void
         let onActions: (Int) -> Void
         let onConfigure: () -> Void
-    }
-
-    struct FileSection {
-        let results: [FileSearchResult]
-        let onActivate: (Int) -> Void
-        let onActions: (Int) -> Void
     }
 
     /// Calc answers a typed query and the card an empty one, so only one ever leads.
@@ -68,7 +61,6 @@ struct LauncherList: View {
         case card(LeadCard)
         case app(AppEntry)
         case favorite(FavoritesStore.Item, index: Int)
-        case file(FileSearchResult, index: Int)
         case fallback(AppEntry, index: Int)
         var id: String {
             switch self {
@@ -77,7 +69,6 @@ struct LauncherList: View {
             case .card(let card): return card.rowID
             case .app(let app): return app.id
             case .favorite(let favorite, _): return favorite.id
-            case .file(let result, _): return "file-" + result.id
             case .fallback(let app, _): return "fallback-" + app.id
             }
         }
@@ -86,12 +77,6 @@ struct LauncherList: View {
     private var firstRowSelected: Bool {
         if card != nil { return cardSelected }
         return selectedRowID != nil && selectedRowID == (favorites.first?.id ?? results.first?.id)
-    }
-
-    private var fileRows: [Row] {
-        guard let files else { return [] }
-        return [.header(String(localized: "Files"))]
-            + files.results.enumerated().map { Row.file($1, index: $0) }
     }
 
     /// Every row the fallback section contributes, always after the results.
@@ -139,13 +124,13 @@ struct LauncherList: View {
             grouped.keys.allSatisfy(kinds.contains),
             "kind missing from the launcher's section order: "
                 + grouped.keys.filter { !kinds.contains($0) }.map(\.rawValue).joined(separator: ", "))
-        return rows + fileRows + fallbackRows
+        return rows + fallbackRows
     }
 
     var body: some View {
         let rows = rows
         return Group {
-            if results.isEmpty && favorites.isEmpty && card == nil && files == nil && fallbacks == nil {
+            if results.isEmpty && favorites.isEmpty && card == nil && fallbacks == nil {
                 EmptyResults(text: String(localized: "No apps found"))
             } else {
                 ScrollViewReader { proxy in
@@ -184,17 +169,6 @@ struct LauncherList: View {
                                         .onRowTap(drag: drag(for: favorite)) { onActivateFavorite(index) }
                                         .onRightClick { onFavoriteActions(index) }
                                         .selectionFrame(favorite.id == selectedRowID)
-                                case .file(let result, let index):
-                                    FileSearchRow(
-                                        result: result, selected: row.id == selectedRowID,
-                                        showsLocation: true
-                                    )
-                                    .contentShape(Rectangle())
-                                    .onRowTap(drag: result.rowDrag(dropped: onDropped)) {
-                                        files?.onActivate(index)
-                                    }
-                                    .onRightClick { files?.onActions(index) }
-                                    .selectionFrame(row.id == selectedRowID)
                                 case .fallback(let app, let index):
                                     AppRow(
                                         app: app, selected: row.id == selectedRowID, running: false,
@@ -231,17 +205,12 @@ struct LauncherList: View {
             AppRow(
                 app: entry, selected: favorite.id == selectedRowID,
                 running: runningApps.isRunning(entry), slot: slot)
-        case .file(let file):
-            FileSearchRow(
-                result: file, selected: favorite.id == selectedRowID,
-                showsLocation: true, slot: slot)
         }
     }
 
     private func drag(for favorite: FavoritesStore.Item) -> RowDrag? {
         switch favorite {
         case .entry(let entry): drag(for: entry)
-        case .file(let file): file.rowDrag(dropped: onDropped)
         }
     }
 

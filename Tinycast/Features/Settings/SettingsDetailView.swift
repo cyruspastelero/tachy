@@ -16,7 +16,6 @@ struct SettingsDetailView: View {
             case .ai: AISettingsView()
             case .quickActions: QuickActionsSettingsView()
             case .dictation: DictationSettingsView()
-            case .fileSearch: FileSearchSettingsView()
             case .snippets: SnippetsSettingsView()
             case .clipboard: ClipboardSettingsView()
             case .extensions: ExtensionsSettingsView()

@@ -16,7 +16,6 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │                                                                            │
 │ SearchRelevance · LauncherMatch · EntryNaming · ScriptRomanization ·       │
 │ LauncherOrder · LauncherSuggestions · LauncherRankingStore · SearchScopes · │
-│ FileSearch{Query,Result,Scope} ·                                           │
 │ Calculator/* · SystemAction ·                                              │
 │ VolumeLevel ·                                                              │
 │ PaletteRowIndex ·                                                          │
@@ -30,7 +29,7 @@ Independently of the folder tree, every mature subsystem has converged on the sa
                                    │ consumed by
 ┌─ EFFECT ─────────────────────────▼─────────────────────────────────────────┐
 │ All platform I/O, one folder per feature.                                  │
-│ AppIndex · FileIndexer · SettingsPaneScanner ·                             │
+│ AppIndex · SettingsPaneScanner ·                                           │
 │ IconCache ·                                                                │
 │ SystemActionRunner · TextInjector ·                                        │
 │ SnippetKeywordListener · CurrencyRateStore · Paster ·                      │
@@ -83,7 +82,7 @@ app: the stores (`AppIndex`, `ClipboardStore`, `SnippetsStore`, `CustomCommandSt
 `SettingsBindingSet`,
 `HotKeyManager`, `HyperKeyManager`, `RunningAppsMonitor`,
 `SnippetKeywordListener`), the shared state
-(`AppSettings`, `PaletteState`, `FileSearchSession`),
+(`AppSettings`, `PaletteState`),
 `NotesStore`, the twenty-two feature coordinators and the
 window controllers.
 
@@ -179,7 +178,6 @@ Tinycast is the main app and the processes it starts, and each of those links to
 | Main app              | every engine and every long-lived store                           | launch to quit                         |
 | Settings              | this executable again, `--role=settings`                          | while its window is open               |
 | `ClipboardTextHelper` | text recognition and the thumbnail for one clipboard item         | one item                               |
-| `FileIndexHelper`     | the File Search crawl                                             | one crawl                              |
 | Tinycast Dictation    | the dictation model adapters, as a helper app with its own bundle | until the idle delay or a model switch |
 
 Three rules decide where new work runs:
@@ -314,7 +312,7 @@ Tinycast/
   Migrations/       one-shot repairs, each deleted after one stable release (migrations.md)
   Features/
     PaletteRowIndex.swift   the flat selection index, palette-owned, so it sits at the top
-    Launcher/ Clipboard/ Calculator/ FileSearch/
+    Launcher/ Clipboard/ Calculator/
     Snippets/ SystemActions/ CustomCommands/ HotKeys/
     Onboarding/ AI/ Settings/
     Extensions/

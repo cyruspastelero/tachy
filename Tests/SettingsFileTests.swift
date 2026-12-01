@@ -46,7 +46,7 @@ struct SettingsFileTests {
             SettingsFileKey.sections == [
                 "general", "appearance", "hyperKey", "calculator", "search", "applications",
                 "systemSettings", "systemActions", "commands", "ai",
-                "quickActions", "dictation", "fileSearch", "snippets",
+                "quickActions", "dictation", "snippets",
                 "clipboard", "extensions"
             ])
 
@@ -114,7 +114,7 @@ struct SettingsFileTests {
             .searchScopes: .array(["/Applications", "~/Applications"]),
             .showInMenuBar: true,
             .escapeKeyBehavior: "say \"hi\"\\ / é\n\t\u{01}",
-            .fileSearchIgnorePatterns: .array([]),
+            .systemSettings: .array([]),
             .popToRootTimeout: 5,
             .clipboardRetention: .number(-1.5)
         ]
@@ -132,8 +132,8 @@ struct SettingsFileTests {
                   "~/Applications"
                 ]
               },
-              "fileSearch": {
-                "ignorePatterns": []
+              "systemSettings": {
+                "panes": []
               },
               "clipboard": {
                 "retentionDays": -1.5,

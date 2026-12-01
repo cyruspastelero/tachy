@@ -54,7 +54,6 @@ extension SettingsTab {
         case .commands: [.createCustomCommand, .searchCustomCommands]
         case .ai: [.quickAI, .aiChat]
         case .quickActions: [.fixGrammar, .rewrite, .translate, .summarize]
-        case .fileSearch: [.searchFiles]
         case .snippets: [.searchSnippets, .createSnippet]
         case .clipboard: [.clipboardHistory, .pasteSequentially]
         default: []

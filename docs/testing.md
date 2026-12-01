@@ -105,11 +105,8 @@ If a change touches anything in the right column, the harness on the left is man
 | Harness                     | Guards                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `FuzzTests`                 | `Launcher/Model/LauncherMatch.swift`, `LauncherOrder.swift`, `LauncherSuggestions.swift`, `EntryNaming.swift`, `ScriptRomanization.swift`, `SearchRelevance.swift`, `LauncherRankingStore.swift`: **a new ranking complaint is a new case in its `denseIndex`**                                                                                                                                                                                                                                                                                                                              |
-| `FileSearchTests`           | `FileSearch/Model/`: folding, masks, scoring, ignore rules, priors, scopes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `FileIndexTests`            | `FileIndexCrawler`, `FileIndexSnapshot`, `FileIndex`: a real fixture crawled, written, mapped, searched and live-updated                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `FileSearchSessionTests`    | serialized query execution, coalescing, cancellation and refresh                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `ActionMenuSearchTests`     | Action-menu query normalization and shared fuzzy matching                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `AppInstallationTests`      | Multiple app copies and app-wide preferences; file-favorite persistence, mixed ordering, hidden slots and restoration through the existing favorite key list                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `AppInstallationTests`      | Multiple app copies and app-wide preferences; favorite persistence, ordering, hidden slots and removal by key                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `RankingTests`              | `Launcher/Model/LauncherRankingStore.swift`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `ScopesTests`               | `Launcher/Model/SearchScopes.swift`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `AppNameTests`              | `Platform/AppDisplayName.swift`: every path that names a scanned bundle                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -203,7 +200,6 @@ when touching a pure file:
   separators via `format`
 - `HotKeys/Model/DoubleTap*` still take the clock as a parameter
 - `Features/PaletteRowIndex.swift` still imports Foundation alone, despite living under `Features/`
-- `FileSearch/Model/` is still handed the home directory rather than reading it
 
 ## Build and size checks
 
@@ -245,28 +241,13 @@ cue to delete it. See [migrations.md](migrations.md).
 
 ## Performance measurement
 
-`Platform/Signposts.swift` emits five intervals on the `com.tinycast.perf` subsystem: `AppCore.start`,
-`AppIndex.scan`, `AppIndex.rank`, `PaletteWindowController.show` and `FileIndexer.update`. Open the Time Profiler or
+`Platform/Signposts.swift` emits four intervals on the `com.tinycast.perf` subsystem: `AppCore.start`,
+`AppIndex.scan`, `AppIndex.rank` and `PaletteWindowController.show`. Open the Time Profiler or
 `os_signpost` instrument in Instruments and filter to that subsystem; nothing needs recompiling.
 
 None of the benchmarks below join the suite, so each is registered in `run-tests.sh` as `run index`
 instead: `--index` hands it editor flags without queueing it, and without that entry nothing in the
 file resolves. Keep the entry's source list matching the command beside it.
-
-Run the file-index benchmark separately from the deterministic harnesses. With no arguments it crawls
-`/System /Applications /Library /usr`, which never raise a privacy prompt; pass other roots to measure
-them:
-
-```sh
-swiftc -O -wmo -swift-version 6 Tinycast/Features/FileSearch/Model/*.swift \
-    Tinycast/Features/FileSearch/Service/FileIndex.swift \
-    Tinycast/Features/FileSearch/Service/FileIndexSnapshot.swift \
-    Tinycast/Features/FileSearch/Service/FileIndexCrawler.swift \
-    Tests/FileSearchPerformanceTests.swift -o /tmp/FileSearchPerformanceTests
-/tmp/FileSearchPerformanceTests
-```
-
-It prints the crawl and write times, the index size, and first and median latency per query.
 
 The calculator benchmark is deterministic (an injected clock, calendar and rate table), so it is a
 timing harness rather than an assertion one, and stays out of `run-tests.sh` for that reason:
@@ -362,7 +343,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 
 - Palette hotkey opens the launcher; pressing it again closes it; Escape clears a non-empty query,
   then hides on a second press; clicking away closes it
-- Search a mode command (Clipboard History, Search Files, Quick AI)
+- Search a mode command (Clipboard History, Quick AI)
   and run it: Escape returns to the launcher **with the query still typed and the row still
   selected**, and the next press clears it. The same screen from its own global hotkey hides the
   palette instead, and shows its own header icon rather than a back chevron
@@ -416,7 +397,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   the palette query; sections survive filtering, **No Results** is centred, and no dissolve covers the
   last row. The native caret blinks; mouse drag and ⌘A select text; ←/→ move through it; ↑/↓ still
   move the menu highlight. Escape clears a non-empty query, then closes the menu on the next press
-- The bottom-left app menu also searches from its bottom band; every header menu (including File Search filters and extension dropdowns) searches from its top band
+- The bottom-left app menu also searches from its bottom band; every header menu (including the clipboard filter and extension dropdowns) searches from its top band
 - The app menu opens at the ⌘K Actions menu's height with Changelog, a
   separator, About, then Settings partially visible; Settings and, after a separator, Quit
   scroll fully into view with the pointer or arrow keys. Filtering to fewer rows shrinks the menu
@@ -480,7 +461,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 
 ### Hotkeys
 
-- The palette, clipboard and File Search shortcuts fire; a per-app shortcut
+- The palette and clipboard shortcuts fire; a per-app shortcut
   toggles that app
 - Recording captures a shortcut, and the old binding does not fire while recording
 - A conflicting binding is rejected and names its current owner
@@ -517,43 +498,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   Diagnostics… reports a Karabiner conflict
 - Every binding survives quit and relaunch
 - `Enable Commands` off leaves every pane-owned command listed, searchable and firing:
-  Clipboard, File Search, Snippets, AI and the two layout commands
-
-### File Search
-
-- With File Search **off**: Search Files is absent, its shortcut no-ops, and no index folder exists
-- Without Full Disk Access the pane shows **Required** with the hint, the palette says so, and ↵ and the
-  button both open Privacy & Security › Full Disk Access; granting it starts a build with no relaunch
-- The first build shows a rising item count in Settings and the palette, then a final count and date;
-  Activity Monitor shows the helper's memory, and Tinycast's own footprint is back at its baseline after
-- Enabling in Settings exposes Search Files immediately; it persists across relaunch
-- Disabling during a query cancels it, returns the open screen to the launcher and deletes the index
-- An empty query lists recent files under home; a filename query returns only entries beneath the scopes
-- Files under home rank above system, hidden and bundle files with the same name
-- Creating, renaming and deleting a file in `~/Desktop` shows in results within a second
-- **Rebuild Index** rebuilds while the old index keeps answering
-- Return opens, Command-Return reveals in Finder, and Copy Path keeps the palette open with a HUD
-- A file and a folder drag into Finder as copies and into a browser's upload field; a cancelled drag
-  flies back and leaves the palette up, a landed one hides it
-- Replacing a query quickly never lets an older result list overwrite the current query
-- A broad `.` search can be scrolled end to end; leaving it releases its fitted icons, and repeating the
-  cycle does not raise the post-close memory floor
-- Replacing the whole disk with one folder narrows results to it after the rebuild; restoring the default
-  brings them back
-- A cleared scope list returns nothing and never hangs
-- A missing scope shows the warning triangle without failing the rest of the index
-- The pattern field takes a click; **Add** and Return add `*.log`, which takes effect after the rebuild
-- **Add Folder…** adds a `~/…` pattern, and that folder's files leave the results after the rebuild
-- Built-in ignore rows carry no remove button; user rows do, and a duplicate or blank is refused
-- Recording a shortcut opens the palette straight into File Search, hidden from the launcher or not
-- Search Files is absent from Settings ▸ Commands, and `Enable Commands` off leaves its shortcut live
-- **Show in launcher** off (the default): a typed filename lists no Files section
-- **Show in launcher** on: three or more characters list up to five files between Results and the
-  fallbacks; two do not. ↵ opens, ⌘↵ reveals, the copy, paste and ⌃X chords act
-  on the row, and a row drags out as a copy
-- Choosing the Search Files fallback right after opens on the same results without a pause
-- With Pop to Root Search delayed, close and reopen before the timeout: the launcher keeps its query
-  and file results. Let the timeout expire, or use Immediately: reopening starts with an empty query
+  Clipboard, Snippets and AI
 
 ### Snippets
 
@@ -577,20 +522,15 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - `1000 usd in eur/12` converts and then divides; copying preserves the euro amount and code.
   `100km/h in m/s / 2` retains the compound target, and `1000 usd in eur / 0` stays silent
 
-### File favorites
+### Favorites
 
-- In Search Files, use ⌘K → Add to Favorites on a folder and ⇧⌘F on a file. Open root search with an
-  empty query: both appear with app favorites in insertion order, including after relaunch.
-- Move files and apps across each other with ⌥⌘↑/↓ and the matching menu actions; selection follows
+- Add two apps with ⌘K → Add to Favorites and ⇧⌘F. Open root search with an
+  empty query: both appear in insertion order, including after relaunch.
+- Move favorites across each other with ⌥⌘↑/↓ and the matching menu actions; selection follows
   the moved row. Remove a favorite through either path; selection stays within Favorites.
 - Hold ⌘ and check that each displayed ⌘1–⌘0 opens that favorite, including from the compact
   palette. The chords slide in from the trailing edge and
   vanish at once on release; ⌘, never shows them before Settings opens, even with ⌘ held past the delay.
-- Search for a saved filename, including a short query and accented text: the favorite appears once.
-  Turn Show in launcher off: saved files remain available; disable File Search: they disappear.
-  Re-enable it: their order returns.
-- Move or remove a saved file: opening reports
-  the failure and Remove from Favorites still works.
 
 ### System actions
 
@@ -637,7 +577,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   "… saved", whether the editor closes or returns to its browser; a failed save shows none
 - Favorite a launcher item while a Settings deletion confirmation is open for a different favorite.
   Confirm the deletion and verify the new favorite survives.
-- Mirrored status updates live: File Search indexing, a dictation model download,
+- Mirrored status updates live: a dictation model download,
   MCP server state, Hyper Key status and diagnostics, extension updates and install progress
 - A feature switch takes effect in the launcher immediately; every setting survives relaunch
 

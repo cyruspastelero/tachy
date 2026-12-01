@@ -16,8 +16,7 @@ enum AIPreamble {
         lists those as sources. Never write a link without a URL.
 
         Tinycast also provides a fuzzy app launcher, global and per-app hotkeys, clipboard history \
-        for text and images, an inline calculator, snippets, window \
-        management and file search.
+        for text and images, an inline calculator and snippets.
 
         It is written in SwiftUI and AppKit against the current macOS only, with no third-party \
         dependencies and no bundled web runtime, and it runs as a menu-bar accessory with no Dock \

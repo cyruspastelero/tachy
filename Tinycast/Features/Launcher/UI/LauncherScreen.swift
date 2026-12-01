@@ -23,7 +23,6 @@ struct LauncherScreen: PaletteScreen {
     /// How many follow the favorites as Suggestions; zero unless the field is empty.
     private let suggestionCount: Int
     private let matchCount: Int
-    private let files: [FileSearchResult]
     /// The `Use "…" with` section, below every result; empty unless something is typed.
     private let fallbacks: [(fallback: Fallback, entry: AppEntry)]
     /// Resolved in `init`: the palette indexes this several times per event, so it can't recompute.
@@ -67,20 +66,17 @@ struct LauncherScreen: PaletteScreen {
             ? CalcMemo.evaluate(vm.query, rates: currencyRates.rates, format: core.calcNumberFormat) : nil
         // After the calculator: `#FF5733` is never arithmetic, so the two can't both answer.
         let color = calc == nil && pinned == nil ? ColorValue.parse(vm.query) : nil
-        let files = pinned == nil ? core.fileSearchCoordinator.launcherFiles(for: vm.query) : []
         let fallbacks = core.fallbackCoordinator.entries(for: vm.query)
         let pinsFavorites = vm.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let pinnedFavorites = favorites.orderedItems(
-            entries: Array(results.prefix(ordered.favoriteCount)),
-            files: pinsFavorites ? core.fileSearchCoordinator.favoriteFiles : [])
+            entries: Array(results.prefix(ordered.favoriteCount)))
         results.removeFirst(ordered.favoriteCount)
         let entries =
-            pinnedFavorites.map(Row.init) + results.map(Row.entry) + files.map(Row.file)
+            pinnedFavorites.map(Row.init) + results.map(Row.entry)
             + fallbacks.map { Row.fallback($0.fallback, $0.entry) }
         // At most one of them leads, so the flat index keeps a single-row offset.
         self.results = results
         self.calc = calc
-        self.files = files
         self.fallbacks = fallbacks
         self.color = color
         self.pinsFavorites = pinsFavorites
@@ -101,15 +97,12 @@ struct LauncherScreen: PaletteScreen {
         case calc(CalcResult)
         case color(ColorValue)
         case entry(AppEntry)
-        /// Prefixed, because an application's entry id is the same bundle path a file hit carries.
-        case file(FileSearchResult)
         /// Prefixed, because the same command can also be a ranked hit above its own fallback row.
         case fallback(Fallback, AppEntry)
 
         init(_ favorite: FavoritesStore.Item) {
             switch favorite {
             case .entry(let entry): self = .entry(entry)
-            case .file(let file): self = .file(file)
             }
         }
 
@@ -117,7 +110,6 @@ struct LauncherScreen: PaletteScreen {
             switch self {
             case .entry(let entry):
                 CommandCatalog.isQueryDriven(entry) ? nil : entry.preferenceKey
-            case .file(let file): file.favoriteKey
             default: nil
             }
         }
@@ -127,7 +119,6 @@ struct LauncherScreen: PaletteScreen {
             case .calc: return "calc-card"
             case .color: return "color-card"
             case .entry(let app): return app.id
-            case .file(let result): return "file-" + result.id
             case .fallback(let fallback, _): return "fallback-" + fallback.id
             }
         }
@@ -144,8 +135,6 @@ struct LauncherScreen: PaletteScreen {
         case .calc: return String(localized: "Copy Answer")
         case .color: return String(localized: "Copy Color")
         case .entry(let app): return app.kind.descriptor.openVerb.resolved()
-        case .file(let result):
-            return result.isDirectory ? String(localized: "Open Folder") : String(localized: "Open File")
         case .fallback(let fallback, _): return fallback.openVerb
         case nil: return String(localized: "Open Application")
         }
@@ -185,15 +174,10 @@ struct LauncherScreen: PaletteScreen {
         return app
     }
 
-    private func file(at selection: Int) -> FileSearchResult? {
-        guard case .file(let result) = row(at: selection) else { return nil }
-        return result
-    }
-
     private func isCardSelected(_ selection: Int) -> Bool {
         switch row(at: selection) {
         case .calc, .color: return true
-        case .entry, .file, .fallback, nil: return false
+        case .entry, .fallback, nil: return false
         }
     }
 
@@ -225,10 +209,6 @@ struct LauncherScreen: PaletteScreen {
                     if let index = rows.firstIndex(of: .entry(app)) { vm.selection = index }
                 },
                 onHideFromSearch: { _ = hideFromSearch(at: selection) })
-        case .file(let result):
-            return FileSearchActionsMenu.content(
-                result: result, core: core, target: vm.pasteTarget,
-                favorites: favoriteActions(for: .file(result), at: selection))
         case .fallback(let fallback, let app):
             return FallbackActionsMenu.content(
                 fallback: fallback, entry: app, query: vm.query, core: core)
@@ -246,7 +226,6 @@ struct LauncherScreen: PaletteScreen {
         case .entry(let app):
             core.launcherCoordinator.launch(
                 app, searchQuery: vm.query, arguments: core.launcherCoordinator.argumentValues(for: app))
-        case .file(let result): core.fileSearchCoordinator.open(result)
         case .fallback(let fallback, _):
             core.fallbackCoordinator.run(fallback, query: vm.query)
         case nil: break
@@ -257,10 +236,6 @@ struct LauncherScreen: PaletteScreen {
     func secondary(at selection: Int) -> Bool {
         if case .calc(let result) = row(at: selection) {
             return core.calculatorCoordinator.putAnswerInSearchBar(result)
-        }
-        if let file = file(at: selection) {
-            core.fileSearchCoordinator.showInFinder(file)
-            return true
         }
         guard let app = entry(at: selection), app.canRevealInFinder else { return false }
         core.launcherCoordinator.showInFinder(app)
@@ -276,11 +251,6 @@ struct LauncherScreen: PaletteScreen {
 
     func perform(_ shortcut: PaletteShortcut, at selection: Int) -> Bool {
         if shortcut == .toggleFavorite { return toggleFavorite(at: selection) }
-        if let file = file(at: selection),
-            FileSearchActionsMenu.perform(shortcut, result: file, core: core)
-        {
-            return true
-        }
         switch shortcut {
         case .hideFromSearch: return hideFromSearch(at: selection)
         case .quit, .forceQuit: return quit(at: selection, force: shortcut == .forceQuit)
@@ -334,7 +304,6 @@ struct LauncherScreen: PaletteScreen {
         let removed = favoriteIndex(of: row)
         switch row {
         case .entry(let entry): favorites.toggle(entry)
-        case .file(let file): favorites.toggle(file)
         default: return false
         }
         // A typed query pins no favorites, so nothing moved and the highlight stays.
@@ -420,9 +389,7 @@ struct LauncherScreen: PaletteScreen {
     }
 
     private func reorderedFavorites(in ordered: AppIndex.Results) -> [FavoritesStore.Item] {
-        favorites.orderedItems(
-            entries: Array(ordered.entries.prefix(ordered.favoriteCount)),
-            files: pinsFavorites ? core.fileSearchCoordinator.favoriteFiles : [])
+        favorites.orderedItems(entries: Array(ordered.entries.prefix(ordered.favoriteCount)))
     }
 
     private func select(row index: Int) {
@@ -474,23 +441,9 @@ struct LauncherScreen: PaletteScreen {
                 openActions()
             },
             onDropped: { core.paletteCoordinator.dragLanded() },
-            files: fileSection,
             fallbacks: fallbackSection
         )
     }
-
-    private var fileSection: LauncherList.FileSection? {
-        guard !files.isEmpty else { return nil }
-        return LauncherList.FileSection(
-            results: files,
-            onActivate: { activate(at: fileRow(at: $0)) },
-            onActions: {
-                vm.selection = fileRow(at: $0)
-                openActions()
-            })
-    }
-
-    private func fileRow(at index: Int) -> Int { rows.count - fallbacks.count - files.count + index }
 
     /// Nil when nothing is typed, which is the one state the section has no input for.
     private var fallbackSection: LauncherList.FallbackSection? {

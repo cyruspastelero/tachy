@@ -33,8 +33,8 @@ in `Features/Settings/` (`Model/`, `Service/`, `SettingsFileSchema.swift`), and 
 ## Layout
 
 `appearance.compactBarCommands` is an ordered array of zero to four unique command identifiers.
-For example, `["command:clipboard-history", "command:search-files", "command:ai-chat"]` shows
-Clipboard History, Search Files and Quick AI in that order. Only the six commands offered by
+For example, `["command:clipboard-history", "command:ai-chat"]` shows
+Clipboard History and Quick AI in that order. Only the commands offered by
 Compact Shortcuts are accepted; unknown, duplicate, unsupported or excess entries reject the whole
 value. `[]` removes every shortcut, and omitting the key leaves the current selection unchanged.
 
@@ -147,7 +147,7 @@ where it was. A chord another action still holds is reported, and the old bindin
 
 Each pane that lists items writes the ones with something set, as records keyed by ID:
 `applications.apps` and `systemSettings.panes` by bundle ID, `systemActions.actions` by action ID, and
-built-in commands under the pane that lists them (`clipboard.commands`, `fileSearch.commands`, and the rest
+built-in commands under the pane that lists them (`clipboard.commands`, `snippets.commands`, and the rest
 in `commands.builtIn`) by their ID after `command:`. App Launcher and Dictation are
 `general.launcherShortcut` and `dictation.shortcut`.
 

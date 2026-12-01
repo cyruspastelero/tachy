@@ -6,20 +6,17 @@ final class PaletteCoordinator {
     private let palette: PaletteState
     private let settings: AppSettings
     private let appIndex: AppIndex
-    private let fileSearch: FileSearchSession
     private let windowController: PaletteWindowController
 
     init(
         palette: PaletteState,
         settings: AppSettings,
         appIndex: AppIndex,
-        fileSearch: FileSearchSession,
         windowController: PaletteWindowController
     ) {
         self.palette = palette
         self.settings = settings
         self.appIndex = appIndex
-        self.fileSearch = fileSearch
         self.windowController = windowController
     }
 
@@ -84,7 +81,6 @@ final class PaletteCoordinator {
         // A restored empty field has nothing to keep open, so compact mode summons the bar again.
         if !windowController.isVisible, queryIsBlank { palette.forceExpanded = false }
         windowController.show()
-        if palette.mode == .fileSearch { fileSearch.search(palette.query) }
         // Re-scan on open so an app uninstalled since the last scan drops out of the launcher.
         if palette.mode == .launcher {
             Task { await appIndex.refresh() }

@@ -52,27 +52,25 @@ struct FallbackTests {
 
     static func ordering() {
         let ai = Fallback.builtin(.quickAI)
-        let files = Fallback.builtin(.searchFiles)
         let shell = Fallback.builtin(.runShellCommand)
 
         check(
             "no stored order keeps the offered order",
-            Fallback.ordered([ai, files, shell], by: []) == [ai, files, shell])
+            Fallback.ordered([ai, shell], by: []) == [ai, shell])
 
         check(
             "a stored order is honoured",
-            Fallback.ordered([ai, files, shell], by: [shell.id, ai.id, files.id])
-                == [shell, ai, files])
+            Fallback.ordered([ai, shell], by: [shell.id, ai.id]) == [shell, ai])
 
         // A fallback offered after the last reorder must land at the end, not vanish.
         check(
             "an unseen fallback lands last",
-            Fallback.ordered([ai, shell, files], by: [files.id, ai.id]) == [files, ai, shell])
+            Fallback.ordered([ai, shell], by: [shell.id]) == [shell, ai])
 
         // An unavailable fallback's id is still stored; it must not resurrect or shift its neighbours.
         check(
             "a stored id with nothing behind it is skipped",
-            Fallback.ordered([ai, files], by: [shell.id, files.id, ai.id]) == [files, ai])
+            Fallback.ordered([ai], by: [shell.id, ai.id]) == [ai])
 
         check("nothing available is nothing offered", Fallback.ordered([], by: [ai.id]).isEmpty)
     }

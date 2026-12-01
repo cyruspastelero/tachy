@@ -3,9 +3,7 @@ import Combine
 import SwiftUI
 
 struct PermissionsSettingsView: View {
-    @Environment(MainAppLink.self) private var mainApp
     @State private var accessibilityTrusted = Permissions.isAccessibilityTrusted()
-    @State private var fullDiskAccess = Permissions.hasFullDiskAccess()
     @State private var microphoneAccess = Permissions.microphoneAccess()
     private let refreshTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -31,41 +29,13 @@ struct PermissionsSettingsView: View {
                             symbol: "accessibility.fill", tint: SettingsTab.permissions.tint, scale: .feature)
                         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                             SettingsRowTitle(.permissionsAccessibility, "Accessibility")
-                            Text("Allows pasting and window management.")
+                            Text("Allows pasting.")
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
             } header: {
                 SettingsSectionHeader(.permissionsAccessibility)
-            }
-
-            Section {
-                LabeledContent {
-                    HStack(spacing: Theme.Spacing.lg) {
-                        HStack(spacing: Theme.Spacing.xs) {
-                            Image(systemName: fullDiskAccessStatus.symbol)
-                                .accessibilityHidden(true)
-                            Text(fullDiskAccessStatus.title)
-                        }
-                        .foregroundStyle(fullDiskAccessStatus.tint)
-                        Button(fullDiskAccess ? "Open…" : "Grant Access…") {
-                            Permissions.openFullDiskAccessSettings()
-                        }
-                        .help("Opens Privacy & Security › Full Disk Access.")
-                    }
-                } label: {
-                    HStack(spacing: Theme.Spacing.lg) {
-                        SettingsSymbolTile(symbol: "internaldrive.fill", tint: .gray, scale: .feature)
-                        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                            SettingsRowTitle(.permissionsFullDiskAccess, "Full Disk Access")
-                            Text("Allows File Search.")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            } header: {
-                SettingsSectionHeader(.permissionsFullDiskAccess)
             }
 
             Section {
@@ -117,10 +87,6 @@ struct PermissionsSettingsView: View {
         grantStatus(accessibilityTrusted)
     }
 
-    private var fullDiskAccessStatus: (title: String, symbol: String, tint: Color) {
-        grantStatus(fullDiskAccess)
-    }
-
     private func grantStatus(_ granted: Bool) -> (title: String, symbol: String, tint: Color) {
         granted
             ? (String(localized: "Granted"), "checkmark.circle.fill", .green)
@@ -139,11 +105,6 @@ struct PermissionsSettingsView: View {
     private func refresh() {
         let trusted = Permissions.isAccessibilityTrusted()
         if trusted != accessibilityTrusted { accessibilityTrusted = trusted }
-        let diskAccess = Permissions.hasFullDiskAccess()
-        if diskAccess != fullDiskAccess {
-            fullDiskAccess = diskAccess
-            mainApp.send(.refreshFileAccess)
-        }
         let microphone = Permissions.microphoneAccess()
         if microphone != microphoneAccess { microphoneAccess = microphone }
     }

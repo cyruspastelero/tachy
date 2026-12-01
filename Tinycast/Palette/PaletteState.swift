@@ -21,7 +21,6 @@ final class PaletteState {
     var clipboardFilter: ClipboardFilter = .all {
         didSet { if oldValue != clipboardFilter { restoredSelection = nil } }
     }
-    var fileSearchFilter: FileSearchFilter = .all
     /// Ordering out leaves the SwiftUI tree mounted, so a media preview needs this to stop playing.
     private(set) var isVisible = false
     /// Changes every time the palette is shown so the search field can re-focus.
@@ -138,7 +137,6 @@ final class PaletteState {
         pendingArgumentEntryID = nil
         argumentEntryID = nil
         clipboardFilter = .all
-        fileSearchFilter = .all
         forceExpanded = false
         dropHoverHighlight()
         menuOpen = false

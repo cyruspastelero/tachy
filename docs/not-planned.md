@@ -64,13 +64,13 @@ launchers. We accept that to keep the app simple.
 - **⌘1–⌘9 to open any result.** Number shortcuts work only on Favorites in the launcher and on
   pinned items in Clipboard History. ([#1090](https://github.com/abue-ammar/tinycast/issues/1090), [#1357](https://github.com/abue-ammar/tinycast/issues/1357), [#951](https://github.com/abue-ammar/tinycast/issues/951), [#396](https://github.com/abue-ammar/tinycast/issues/396), [#278](https://github.com/abue-ammar/tinycast/issues/278), [#1508](https://github.com/abue-ammar/tinycast/issues/1508))
 - **Space to act like Tab or Enter.** Space always types a space. After an alias, press **Tab** to
-  fill in its inputs. Space in an empty search box won't open File Search either.
+  fill in its inputs.
   ([#696](https://github.com/abue-ammar/tinycast/issues/696), [#908](https://github.com/abue-ammar/tinycast/issues/908), [#923](https://github.com/abue-ammar/tinycast/issues/923), [#1128](https://github.com/abue-ammar/tinycast/issues/1128), [#1185](https://github.com/abue-ammar/tinycast/issues/1185), [#1070](https://github.com/abue-ammar/tinycast/issues/1070))
 - **Vim keys (j/k).** **Instead:** use Ctrl-N and Ctrl-P. ([#786](https://github.com/abue-ammar/tinycast/issues/786), [#334](https://github.com/abue-ammar/tinycast/issues/334))
 - **⌘↑ and ⌘↓ to jump between sections.** ([#1461](https://github.com/abue-ammar/tinycast/issues/1461))
 - **Click once to select, double-click to open.** ([#1271](https://github.com/abue-ammar/tinycast/issues/1271))
 - **Paste something to act on it**, like JSON to open a viewer or a file path to open Finder.
-  **Instead:** use Search Files. ([#200](https://github.com/abue-ammar/tinycast/issues/200), [#240](https://github.com/abue-ammar/tinycast/issues/240))
+  ([#200](https://github.com/abue-ammar/tinycast/issues/200), [#240](https://github.com/abue-ammar/tinycast/issues/240))
 - **"!" to run shell commands.** **Instead:** make a custom command. ([#147](https://github.com/abue-ammar/tinycast/issues/147))
 - **Drop-down choices for custom command inputs.** ([#1512](https://github.com/abue-ammar/tinycast/issues/1512))
 - **Keep the palette open after a command shows a message.** ([#1478](https://github.com/abue-ammar/tinycast/issues/1478))
@@ -170,9 +170,6 @@ launchers. We accept that to keep the app simple.
 - **Brightness and volume for external monitors.** ([#1193](https://github.com/abue-ammar/tinycast/issues/1193))
 - **Fix accidental capitals as you type.** ([#1387](https://github.com/abue-ammar/tinycast/issues/1387))
 - **Type into Translate with auto direction.** ([#1032](https://github.com/abue-ammar/tinycast/issues/1032))
-- **File Search extras:** Finder tags, folder search inside Finder or Open dialogs, Tab into a
-  folder, play controls for audio and video, and two Quick Look shortcuts. File Search finds files,
-  and that's all. ([#1001](https://github.com/abue-ammar/tinycast/issues/1001), [#326](https://github.com/abue-ammar/tinycast/issues/326), [#1125](https://github.com/abue-ammar/tinycast/issues/1125), [#685](https://github.com/abue-ammar/tinycast/issues/685), [#683](https://github.com/abue-ammar/tinycast/issues/683))
 
 ## Things macOS or other apps won't let us do
 

@@ -107,7 +107,7 @@ enum SettingsSearchCatalog {
 
     static let entries: [SettingsSearchEntry] =
         general + applications + systemSettings + systemActions + commands
-        + fallbacks + clipboard + snippets + fileSearch
+        + fallbacks + clipboard + snippets
         + ai + quickActions + dictation + extensions + permissions
         + about
 
@@ -332,33 +332,6 @@ enum SettingsSearchCatalog {
         .init(.dictationOutput, "Insert while recording", keywords: ["live", "streaming", "chunk", "pause"])
     ]
 
-    private static let fileSearch: [SettingsSearchEntry] = [
-        .init(
-            pane: .fileSearch,
-            keywords: ["files", "folders", "find", "disk"]),
-        .init(
-            .fileSearchFileSearch, "Enable File Search",
-            keywords: ["index", "disk", "show in launcher", "root search"]),
-        .init(
-            group: .fileSearchFullDiskAccess, "Full Disk Access",
-            keywords: ["permission", "privacy", "grant", "fda"]),
-        .init(
-            group: .fileSearchIndex, "File index",
-            keywords: ["rebuild", "refresh", "reindex", "indexed files"]),
-        .init(
-            group: .fileSearchCommands, "File search commands",
-            keywords: ["shortcut", "launcher"]),
-        .init(
-            group: .fileSearchSearchScopes, "Search Scopes",
-            keywords: ["folders", "locations", "home", "whole disk", "add folder"]),
-        .init(
-            .fileSearchSearchScopes, "Include hidden files",
-            keywords: ["dotfiles", "dot folders", "invisible"]),
-        .init(
-            group: .fileSearchIgnorePatterns, "Ignore Patterns",
-            keywords: ["exclude", "glob", "node_modules", "skip", "ignore folder"])
-    ]
-
     private static let snippets: [SettingsSearchEntry] = [
         .init(
             pane: .snippets,
@@ -446,9 +419,6 @@ enum SettingsSearchCatalog {
         .init(
             .permissionsAccessibility, "Accessibility",
             keywords: ["paste", "keystrokes", "privacy", "grant"]),
-        .init(
-            .permissionsFullDiskAccess, "Full Disk Access",
-            keywords: ["files", "folders", "privacy", "grant", "fda"]),
         .init(
             .permissionsMicrophone, "Microphone",
             keywords: ["dictation", "recording", "privacy", "grant"])

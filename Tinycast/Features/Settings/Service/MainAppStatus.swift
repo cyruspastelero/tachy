@@ -43,7 +43,6 @@ struct MainAppStatus: Codable, Equatable, Sendable {
     var hyperKey = HyperKey()
     var modifierTapsNeedAccessibility = false
     var snippetsNeedAccessibility = false
-    var fileIndex: FileIndexer.Status = .off
     var dictationModels = DictationModels()
     var mcpStatuses: [UUID: MCPServerStatus] = [:]
     var mcpAuthentication: [UUID: MCPOAuthManager.Status] = [:]

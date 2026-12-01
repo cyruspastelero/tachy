@@ -10,7 +10,6 @@ struct RootPaletteView: View {
     @Environment(CalculatorHistoryStore.self) private var calcHistory
     /// Observed so the card re-evaluates when a snapshot lands or consent changes.
     @Environment(CurrencyRateStore.self) private var currencyRates
-    @Environment(FileSearchSession.self) private var fileSearch
     @Environment(SnippetsStore.self) private var snippets
     @Environment(ExtensionManager.self) private var extensions
     @Environment(AppSettings.self) private var settings
@@ -54,9 +53,6 @@ struct RootPaletteView: View {
             return SnippetEditorScreen(
                 coordinator: core.snippetCoordinator, openMenuCorner: menuCorner,
                 openInputMenu: openInputOptions)
-        case .fileSearch:
-            return FileSearchScreen(
-                session: fileSearch, core: core, vm: vm, openActions: openActions)
         case .customCommandEditor:
             return CustomCommandEditorScreen(
                 coordinator: core.customCommandCoordinator, openMenuCorner: menuCorner,
@@ -134,15 +130,6 @@ struct RootPaletteView: View {
             })
     }
 
-    private var fileSearchFilterContent: PopoverMenuContent {
-        PopoverMenuContent(
-            items: FileSearchFilter.allCases.map { filter in
-                PopoverMenuItem(title: filter.title, systemImage: filter.systemImage) {
-                    vm.fileSearchFilter = filter
-                }
-            })
-    }
-
     private var appMenuContent: PopoverMenuContent {
         let appName = Bundle.main.appDisplayName
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -198,8 +185,6 @@ struct RootPaletteView: View {
         case .clipboardFilter:
             return headerMenu(
                 clipboardFilterContent, width: metrics.size.clipboardFilterMenuWidth)
-        case .fileSearchFilter:
-            return headerMenu(fileSearchFilterContent, width: metrics.size.fileSearchFilterMenuWidth)
         case .aiModel:
             return headerMenu(
                 AIModelMenu.models(coordinator: core.aiChatCoordinator, chat: quickAI),
@@ -327,8 +312,6 @@ struct RootPaletteView: View {
                 resetCompactSelection()
                 if vm.collapseQueryLineBreaks() { return }
                 land(restoringSelection: true)
-                if vm.mode == .fileSearch { fileSearch.search(vm.query, filter: vm.fileSearchFilter) }
-                if vm.mode == .launcher { core.fileSearchCoordinator.searchFromLauncher(vm.query) }
                 // A command that took over the search text filters its own list.
                 if vm.mode == .extensionCommand, let handler = extensionScreen.searchTextHandler {
                     extensions.dispatch(handler: handler, arguments: [vm.query])
@@ -342,25 +325,11 @@ struct RootPaletteView: View {
             .modifier(ExtensionSelectionForwarder(screen: extensionScreen, selection: vm.selection))
             // A narrower list means the old index points at a different row, or at none.
             .onChange(of: vm.clipboardFilter) { land(restoringSelection: true) }
-            // The filter is part of the query, so narrowing re-runs it rather than thinning rows.
-            .onChange(of: vm.fileSearchFilter) {
-                land()
-                fileSearch.search(vm.query, filter: vm.fileSearchFilter)
-            }
             .onChange(of: vm.mode) {
                 vm.clipboardFilter = .all
-                vm.fileSearchFilter = .all
                 if menuOpen { closeMenus() }
                 land(restoringSelection: true)
                 searchFocused = !screen.hidesSearchField
-                // Entering with no query is the blank screen's own request for recents.
-                if vm.mode == .fileSearch {
-                    fileSearch.search(vm.query, filter: vm.fileSearchFilter)
-                } else if vm.mode == .launcher {
-                    core.fileSearchCoordinator.searchFromLauncher(vm.query)
-                } else {
-                    fileSearch.cancel()
-                }
                 // Leaving the screen any other way than Escape still ends the command's session.
                 if vm.mode != .extensionCommand, extensions.running != nil {
                     Task { await extensions.stop() }
@@ -699,14 +668,6 @@ struct RootPaletteView: View {
                     filter: vm.clipboardFilter, isOpen: openMenu == .clipboardFilter,
                     action: toggleClipboardFilter)
             }
-            if !isCollapsed, vm.mode == .fileSearch {
-                headerGutter(width: metrics.spacing.md)
-                HeaderMenuButton(
-                    title: vm.fileSearchFilter.title, systemImage: vm.fileSearchFilter.systemImage,
-                    isOpen: openMenu == .fileSearchFilter,
-                    help: String(localized: "Filter by type  ⌘P"),
-                    action: toggleFileSearchFilter)
-            }
             if !isCollapsed, vm.mode == .ai {
                 headerGutter(width: metrics.spacing.md)
                 AIModelButton(
@@ -959,15 +920,6 @@ struct RootPaletteView: View {
         open(.clipboardFilter, highlighting: active)
     }
 
-    private func toggleFileSearchFilter() {
-        if openMenu == .fileSearchFilter {
-            closeMenus()
-            return
-        }
-        let active = FileSearchFilter.allCases.firstIndex(of: vm.fileSearchFilter) ?? 0
-        open(.fileSearchFilter, highlighting: active)
-    }
-
     private func performFilterAction() -> Bool {
         switch PaletteFilterAction.resolve(
             collapsed: isCollapsed, mode: vm.mode,
@@ -975,7 +927,6 @@ struct RootPaletteView: View {
         {
         case .extensionAccessory: toggleExtensionSearchAccessory()
         case .clipboardFilter: toggleClipboardFilter()
-        case .fileSearchFilter: toggleFileSearchFilter()
         case .aiModel: toggleAIModel()
         case .ignored: return false
         }
@@ -1207,7 +1158,7 @@ struct RootPaletteView: View {
         case .actions: .bottomTrailing
         case .argumentOptions: .belowHeaderTrailing
         case .inputOptions(let corner): corner
-        case .clipboardFilter, .fileSearchFilter, .aiModel,
+        case .clipboardFilter, .aiModel,
             .aiReasoning,
             .aiAttachments, .extensionAccessory:
             .belowHeaderTrailing
@@ -1428,7 +1379,6 @@ private enum OpenMenu: Equatable {
     case inputOptions(MenuPanelCorner)
     case app
     case clipboardFilter
-    case fileSearchFilter
     case aiModel
     case aiReasoning
     case aiAttachments

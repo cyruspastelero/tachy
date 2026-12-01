@@ -80,14 +80,6 @@ enum SettingsFileSchema {
         case .aiCommands: return launcher.commandsBinding(for: key, owner: .ai)
         case .quickActionLanguage: return bind(quickActions, \.settings.targetLanguage)
         case .quickActionCommands: return launcher.commandsBinding(for: key, owner: .quickActions)
-        case .fileSearchEnabled: return bind(settings, \.fileSearchEnabled)
-        case .fileSearchScopes: return bind(settings, \.fileSearchScopes)
-        case .fileSearchIncludesHiddenFiles: return bind(settings, \.fileSearchIncludesHiddenFiles)
-        case .fileSearchIgnorePatterns: return bind(settings, \.fileSearchIgnorePatterns)
-        case .fileSearchRemovedDefaultPatterns:
-            return bind(settings, \.fileSearchRemovedDefaultPatterns)
-        case .fileSearchShowInLauncher: return bind(settings, \.fileSearchShowInLauncher)
-        case .fileSearchCommands: return launcher.commandsBinding(for: key, owner: .fileSearch)
         case .dictationMode: return bind(settings, \.dictationMode)
         case .dictationShortcut:
             return shortcuts.binding(for: key, action: .dictation, name: String(localized: "Dictation"))

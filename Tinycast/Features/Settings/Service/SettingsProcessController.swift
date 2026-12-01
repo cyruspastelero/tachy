@@ -156,10 +156,6 @@ final class SettingsProcessController {
             core.hotKeys.setBinding(binding, for: action)
         case .clearClipboardHistory:
             core.clipboardCoordinator.clearHistory()
-        case .rebuildFileIndex:
-            core.fileSearchCoordinator.rebuildIndex()
-        case .refreshFileAccess:
-            core.fileIndexer.refreshAccess()
         case .downloadDictationModel(let model):
             Task { await core.dictationCoordinator.downloadModel(model) }
         case .removeDictationModel(let model):
@@ -329,7 +325,6 @@ final class SettingsProcessController {
                 takeover: hyperKeyInspection.takeover, diagnostics: hyperKeyInspection.diagnostics),
             modifierTapsNeedAccessibility: core.hotKeys.modifierTapMonitor.needsAccessibility,
             snippetsNeedAccessibility: core.snippetListener.status == .needsAccessibility,
-            fileIndex: core.fileIndexer.status,
             dictationModels: MainAppStatus.DictationModels(
                 installed: models.installedModels, downloading: models.downloading,
                 received: progress?.received, total: progress?.total, removing: models.removing,

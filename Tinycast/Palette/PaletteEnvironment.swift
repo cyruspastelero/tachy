@@ -25,7 +25,6 @@ extension View {
             .environment(core.fallbacks)
             .environment(core.calcHistory)
             .environment(core.currencyRates)
-            .environment(core.fileSearch)
             .environment(core.runningApps)
             .environment(core.hotKeys)
             .environment(core.snippetsStore)

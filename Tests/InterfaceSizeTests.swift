@@ -104,9 +104,6 @@ struct InterfaceSizeTests {
         expect(
             m.size.clipboardFilterMenuWidth, Theme.Size.clipboardFilterMenuWidth,
             "size.clipboardFilterMenuWidth")
-        expect(
-            m.size.fileSearchFilterMenuWidth, Theme.Size.fileSearchFilterMenuWidth,
-            "size.fileSearchFilterMenuWidth")
         expect(m.size.menuIcon, Theme.Size.menuIcon, "size.menuIcon")
         expect(m.size.menuBrandIcon, Theme.Size.menuBrandIcon, "size.menuBrandIcon")
         expect(m.size.barBrandIcon, Theme.Size.barBrandIcon, "size.barBrandIcon")
@@ -312,7 +309,6 @@ struct InterfaceSizeTests {
             ("size.formMenuExtraRowsHeight", m.size.formMenuExtraRowsHeight),
             ("size.formFieldFocusStroke", m.size.formFieldFocusStroke),
             ("size.clipboardFilterMenuWidth", m.size.clipboardFilterMenuWidth),
-            ("size.fileSearchFilterMenuWidth", m.size.fileSearchFilterMenuWidth),
             ("size.menuIcon", m.size.menuIcon), ("size.menuBrandIcon", m.size.menuBrandIcon),
             ("size.barBrandIcon", m.size.barBrandIcon),
             ("size.menuSectionHeader", m.size.menuSectionHeader),

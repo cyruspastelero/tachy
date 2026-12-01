@@ -94,7 +94,6 @@ every screen but one: the clipboard lands past its pins
 | `.launcher`            | `LauncherScreen`            | `LauncherList`                                                                                           |
 | `.clipboard`           | `ClipboardScreen`           | `ClipboardList` + preview                                                                                |
 | `.calculatorHistory`   | `CalculatorHistoryScreen`   | `CalculatorHistoryList`                                                                                  |
-| `.fileSearch`          | `FileSearchScreen`          | `FileSearchList` (see [file-search.md](file-search.md))                                                  |
 | `.customCommandEditor` | `CustomCommandEditorScreen` | `CustomCommandEditorView` (see [custom-commands.md](custom-commands.md#launcher-editor))                 |
 | `.customCommands`      | `CustomCommandListScreen`   | `CustomCommandList` + script preview (see [custom-commands.md](custom-commands.md#launcher-integration)) |
 | `.snippets`            | `SnippetsScreen`            | `SnippetsList` + preview (see [snippets.md](snippets.md#search-snippets))                                |
@@ -239,7 +238,7 @@ button per configured `AppSettings.compactBarCommands` entry whose feature
 `AppIndex.isCommandEnabled` reports on. General settings shows **Compact Shortcuts** only
 when Compact is selected: an ordered list of zero to four unique commands, with add, replace,
 remove and move controls. The default is Clipboard History, on for a new
-install, then Search Files; Search Snippets and Quick
+install; Search Snippets and Quick
 AI are also available. Disabled features retain their configured positions but disappear from the
 bar until re-enabled; Settings still offers them, under **Off** in both menus and marked Off in the
 list, so a slot can be ready before its feature is.
@@ -575,7 +574,7 @@ caret, mouse selection and standard editing commands.
 Plain ↵ is claimed by `RootPaletteView`'s own `onKeyPress` whenever the search field holds focus, and
 `activateSelection` runs from there; the field carries no `onSubmit`. Letting the field submit ends
 editing, and AppKit tears the field editor down and selects the whole string when focus returns, so a
-screen opened with a carried query (the Search Files fallback) came up with that query selected. An
+screen opened with a carried query (the Quick AI fallback) came up with that query selected. An
 IME's composition and any other focused field (the inline argument fields, an extension form) are
 left alone: the handler returns `.ignored` for them, and their own `onSubmit` still commits.
 

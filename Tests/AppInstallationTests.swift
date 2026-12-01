@@ -31,7 +31,7 @@ struct AppInstallationTests {
             try await testLocalizedIndex(root, language: CommandLine.arguments[argument + 1])
         } else {
             try await testIndex(root)
-            testFileFavorites(root)
+            testFavorites(root)
             try await testLanguageOverride(root)
             if ProcessInfo.processInfo.environment["TINYCAST_TEST_APP_LAUNCH"] == "1"
                 || CommandLine.arguments.contains("--launch")
@@ -161,57 +161,29 @@ struct AppInstallationTests {
         await ranking.flush()
     }
 
-    private static func testFileFavorites(_ root: URL) {
-        let domain = "tinycast.file-favorites-test.\(UUID())"
+    private static func testFavorites(_ root: URL) {
+        let domain = "tinycast.favorites-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let store = FavoritesStore(defaults: defaults)
         let app = AppEntry(
             id: root.appending(path: "Fixture.app").path, name: "Fixture",
             url: root.appending(path: "Fixture.app"), bundleID: "com.example.fixture", kind: .application)
-        let folder = FileSearchResult(
-            url: root.appending(path: "Projects"), isDirectory: true, homeDirectory: root)
-        let file = FileSearchResult(
-            url: root.appending(path: "Résumé #1? 100%.txt"), isDirectory: false, homeDirectory: root)
-        store.toggle(folder)
         store.toggle(app)
-        store.toggle(file)
-        check("files and folders become favorites", store.isFavorite(folder) && store.isFavorite(file))
-        check("app favorites retain bundle identity", store.keys[1] == app.bundleID)
+        check("app favorites retain bundle identity", store.keys.first == app.bundleID)
+        store.replace(keys: ["unavailable-app", app.preferenceKey])
+        store.exchange("unavailable-app", with: app.preferenceKey)
         check(
-            "mixed favorites retain insertion order",
-            store.orderedItems(entries: [app], files: [file, folder]).map(\.key)
-                == [folder.favoriteKey, app.preferenceKey, file.favoriteKey])
+            "reordering favorites preserves hidden slots",
+            store.keys == [app.preferenceKey, "unavailable-app"])
         check(
-            "file rows cannot collide with an application's path identity",
-            FavoritesStore.Item.file(folder).id != folder.id)
+            "hidden apps leave no visible favorite rows",
+            store.orderedItems(entries: []).isEmpty && store.keys.count == 2)
         check(
-            "relaunch restores file paths and directory hints without requiring the index",
-            FavoritesStore(defaults: defaults).files(homeDirectory: root).map(\.favoriteKey)
-                == [folder.favoriteKey, file.favoriteKey])
-        store.replace(keys: [folder.favoriteKey, "unavailable-app", app.preferenceKey, file.favoriteKey])
-        store.exchange(folder.favoriteKey, with: app.preferenceKey)
-        check(
-            "reordering mixed favorites preserves hidden slots",
-            store.keys == [app.preferenceKey, "unavailable-app", folder.favoriteKey, file.favoriteKey])
-        check(
-            "hidden apps and disabled file search leave no visible favorite rows",
-            store.orderedItems(entries: [], files: []).isEmpty && store.keys.count == 4)
-        let restored = FavoritesStore(defaults: defaults)
-        restored.replace(keys: store.keys)
-        check(
-            "the existing backup key list restores the mixed order",
-            restored.orderedItems(entries: [app], files: restored.files(homeDirectory: root)).map(\.key)
-                == [app.preferenceKey, folder.favoriteKey, file.favoriteKey])
-        check(
-            "app-only ordering excludes file favorites",
-            restored.ordered([app]).favorites == [app] && restored.ordered([app]).rest.isEmpty)
-        restored.toggle(folder)
-        check(
-            "removing a folder leaves other favorites intact",
-            !restored.isFavorite(folder) && restored.isFavorite(file) && restored.isFavorite(app))
-        restored.remove(keys: [file.favoriteKey])
-        check("file favorites support removal by key", !restored.isFavorite(file))
+            "visible favorites keep their stored order",
+            store.orderedItems(entries: [app]).map(\.key) == [app.preferenceKey])
+        store.remove(keys: [app.preferenceKey])
+        check("favorites support removal by key", !store.isFavorite(app))
     }
 
     private static func testLanguageOverride(_ root: URL) async throws {

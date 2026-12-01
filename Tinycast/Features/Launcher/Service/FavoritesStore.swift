@@ -12,19 +12,16 @@ final class FavoritesStore {
 
     enum Item: Identifiable, Equatable, Sendable {
         case entry(AppEntry)
-        case file(FileSearchResult)
 
         var id: String {
             switch self {
             case .entry(let entry): entry.id
-            case .file(let file): "file-" + file.id
             }
         }
 
         var key: String {
             switch self {
             case .entry(let entry): entry.preferenceKey
-            case .file(let file): file.favoriteKey
             }
         }
     }
@@ -46,15 +43,9 @@ final class FavoritesStore {
 
     func isFavorite(_ app: AppEntry) -> Bool { keys.contains(key(for: app)) }
 
-    func isFavorite(_ file: FileSearchResult) -> Bool { keys.contains(file.favoriteKey) }
-
-    func files(homeDirectory: URL) -> [FileSearchResult] {
-        keys.compactMap { FileSearchResult(favoriteKey: $0, homeDirectory: homeDirectory) }
-    }
-
-    func orderedItems(entries: [AppEntry], files: [FileSearchResult]) -> [Item] {
+    func orderedItems(entries: [AppEntry]) -> [Item] {
         guard !keys.isEmpty else { return [] }
-        let items = entries.map(Item.entry) + files.map(Item.file)
+        let items = entries.map(Item.entry)
         let byKey = Dictionary(items.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         return keys.compactMap { byKey[$0] }
     }
@@ -74,10 +65,6 @@ final class FavoritesStore {
 
     func toggle(_ app: AppEntry) {
         toggle(key: key(for: app))
-    }
-
-    func toggle(_ file: FileSearchResult) {
-        toggle(key: file.favoriteKey)
     }
 
     private func toggle(key: String) {

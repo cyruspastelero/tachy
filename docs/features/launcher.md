@@ -312,32 +312,21 @@ because a favorite (or a hidden-item key) the empty query can never resolve is d
 The row prints `AppEntry.subtitle` beside its name: the one field for an entry whose name alone
 can't say what it acts on.
 
-### Files
-
-With File Search on and its **Show in launcher** switch set, a query of three characters or more adds a
-**Files** section of up to five hits between the ranked results and the fallbacks. Like a fallback it is
-query-driven and not an `AppEntry`: `LauncherScreen.Row.file` carries the `FileSearchResult`, and
-`LauncherList.FileSection` draws it. A file row adds no `Kind` or `VisibilityStore` category and has
-no learned ranking, alias or Hide from Search. It can join the shared Favorites section through ⌘K or ⇧⌘F, and explicit favorites stay
-searchable with shorter queries and with **Show in launcher** off. See
-[file-search.md](file-search.md#in-the-launcher).
-
 ### Fallbacks
 
 A **fallback** is the other half of the query-driven idea: a command the query is the input for,
 offered under a `Use “…” with…` header **below every result**, whatever the query says. A contextual
 row leads because it recognised the query; a fallback trails because nothing did.
 
-`Fallback` (`Launcher/Model/`) is the whole vocabulary: `.builtin(Builtin)` for the three shipped
+`Fallback` (`Launcher/Model/`) is the whole vocabulary: `.builtin(Builtin)` for the two shipped
 destinations. `Builtin` exists rather than a bare `CommandID`
-so `FallbackCoordinator.run` is **exhaustive**: a fourth built-in cannot compile without saying where
+so `FallbackCoordinator.run` is **exhaustive**: a third built-in cannot compile without saying where
 its query goes. `Fallback.id` is deliberately the row's own `AppEntry.id`, which is what lets a stored
 order name a live row across a rename or a reinstall.
 
 | Fallback          | Where the query goes                                                                  | Offered when                                              |
 | ----------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | Quick AI          | a fresh Quick AI chat, question already sent (`QuickAICoordinator.ask`)               | `aiEnabled`                                               |
-| Search Files      | the file-search screen, already narrowed                                              | `fileSearchEnabled`                                       |
 | Run Shell Command | `/bin/zsh`, streamed into the Command Output window                                   | always                                                    |
 
 **Run Shell Command carries its own switch, not the custom-command library's.** Turning off Custom
@@ -466,7 +455,7 @@ never suggested, however often they are opened:
 2. entries with a score above 1 and no bound shortcut, in empty-list order: a shortcut is already the
    faster way in;
 3. while fewer than five, built-in commands with no alias or shortcut, by
-   `CommandID.suggestionPriority`: Clipboard History, Search Files, then Create Snippet. A command whose feature is off is absent from the
+   `CommandID.suggestionPriority`: Clipboard History, then Create Snippet. A command whose feature is off is absent from the
    index, so it is never offered.
 
 A suggested entry leaves its kind section below, so no row appears twice. `AppIndex.Results` carries
@@ -594,7 +583,7 @@ and three places read it: `FeatureCommandsSection` draws the pane's rows from it
 category gate for it in both `isVisible` and `allowsHotKey`. Stamping the entry rather than sniffing its
 id is what keeps "which pane owns this" out of the entry-ID namespace.
 
-Five panes own commands today: AI, Quick Actions, File Search, Snippets
+Four panes own commands today: AI, Quick Actions, Snippets
 and Clipboard. What is left in Settings › Commands is
 the set no feature switch governs: Calculator History, Tinycast Settings, About and Quit.
 
@@ -629,21 +618,15 @@ whose icon moved.
 
 ## Favorites
 
-`FavoritesStore.keys` is the shared order for launcher entries, files and folders. The existing
-`favoriteApps` preference holds the whole list. App and command keys keep
-their current spelling; file keys are absolute `file:///` URLs, with a trailing slash identifying a
-folder. Resolving a saved file reads no filesystem metadata and needs no loaded index. Favorites keep
-the saved path: renaming or moving a file requires adding its new location, and an unavailable path
-stays removable and reports the ordinary open failure.
+`FavoritesStore.keys` is the shared order for launcher entries. The existing
+`favoriteApps` preference holds the whole list.
 
 An empty query pins the section. `AppIndex.orderedResults` resolves the visible launcher entries;
-`LauncherScreen` merges those with saved files in key order through `FavoritesStore.orderedItems`.
-Its `pinnedFavorites` array feeds rendering, reordering and ⌘-digit slots. File favorites are hidden
-while File Search is disabled, with their keys retained. **Show in launcher** controls indexed search
-hits, so turning it off keeps explicit file favorites available.
+`LauncherScreen` puts them in key order through `FavoritesStore.orderedItems`.
+Its `pinnedFavorites` array feeds rendering, reordering and ⌘-digit slots.
 
-The ⌘K menu carries **Add / Remove from Favorites** (⇧⌘F) on launcher entries and file results in both
-root search and Search Files, plus **Move Favorite Up / Down** (⌥⌘↑ / ⌥⌘↓) in the launcher Favorites
+The ⌘K menu carries **Add / Remove from Favorites** (⇧⌘F) on launcher entries in
+root search, plus **Move Favorite Up / Down** (⌥⌘↑ / ⌥⌘↓) in the launcher Favorites
 section. A move row is only built in a direction that exists. `FavoriteActions` builds the shared
 menu rows; the launcher supplies the same calls its chords use so selection and scrolling agree.
 
@@ -732,7 +715,7 @@ alone) is the one rule: a Settings pane or a shortcut dropped on another app ope
 and every new kind has to say so to build.
 
 The row uses `onRowTap(drag:)` from `DesignSystem/Interaction/RowClick.swift`, the tap-shaped sibling
-of the clipboard's and File Search's `onRowClick(drag:)`. A launcher click launches rather than
+of the clipboard's `onRowClick(drag:)`. A launcher click launches rather than
 selects, so the press **activates on the release**, the one moment a press is known not to have
 become a drag. A row that cannot drag gets plain `onTapGesture`, so every other kind, the fallbacks
 and the lead card keep SwiftUI's own gesture. The operation is **copy only**, as
