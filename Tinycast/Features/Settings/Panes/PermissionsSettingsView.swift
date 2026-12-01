@@ -3,11 +3,9 @@ import Combine
 import SwiftUI
 
 struct PermissionsSettingsView: View {
-    @Environment(AppCore.self) private var core
     @Environment(MainAppLink.self) private var mainApp
     @State private var accessibilityTrusted = Permissions.isAccessibilityTrusted()
     @State private var fullDiskAccess = Permissions.hasFullDiskAccess()
-    @State private var calendarAccess = Permissions.calendarAccess()
     @State private var microphoneAccess = Permissions.microphoneAccess()
     private let refreshTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -74,49 +72,6 @@ struct PermissionsSettingsView: View {
                 LabeledContent {
                     HStack(spacing: Theme.Spacing.lg) {
                         HStack(spacing: Theme.Spacing.xs) {
-                            Image(systemName: calendarStatus.symbol)
-                                .accessibilityHidden(true)
-                            Text(calendarStatus.title)
-                        }
-                        .foregroundStyle(calendarStatus.tint)
-                        Button(calendarNeedsPrompt ? "Grant Access…" : "Open…") {
-                            // Settings lists no app TCC was never asked about, so asking is the way in.
-                            if calendarNeedsPrompt {
-                                Task {
-                                    guard await core.calendarCoordinator.setCalendarEnabled(true) else {
-                                        return
-                                    }
-                                    core.calendarStore.start()
-                                    mainApp.send(.reloadCalendar)
-                                }
-                            } else {
-                                Permissions.openCalendarSettings()
-                            }
-                        }
-                        .help(
-                            calendarNeedsPrompt
-                                ? "Turns the calendar on, then asks macOS for access."
-                                : "Opens Privacy & Security › Calendars.")
-                    }
-                } label: {
-                    HStack(spacing: Theme.Spacing.lg) {
-                        SettingsSymbolTile(
-                            symbol: "calendar", tint: SettingsTab.calendar.tint, scale: .feature)
-                        VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                            SettingsRowTitle(.permissionsCalendars, "Calendars")
-                            Text("Allows joining your next meeting.")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            } header: {
-                SettingsSectionHeader(.permissionsCalendars)
-            }
-
-            Section {
-                LabeledContent {
-                    HStack(spacing: Theme.Spacing.lg) {
-                        HStack(spacing: Theme.Spacing.xs) {
                             Image(systemName: microphoneStatus.symbol)
                                 .accessibilityHidden(true)
                             Text(microphoneStatus.title)
@@ -158,8 +113,6 @@ struct PermissionsSettingsView: View {
         .onReceive(refreshTimer) { _ in refresh() }
     }
 
-    private var calendarNeedsPrompt: Bool { calendarAccess == .notDetermined }
-
     private var accessibilityStatus: (title: String, symbol: String, tint: Color) {
         grantStatus(accessibilityTrusted)
     }
@@ -172,15 +125,6 @@ struct PermissionsSettingsView: View {
         granted
             ? (String(localized: "Granted"), "checkmark.circle.fill", .green)
             : (String(localized: "Not granted"), "exclamationmark.triangle.fill", .orange)
-    }
-
-    private var calendarStatus: (title: String, symbol: String, tint: Color) {
-        switch calendarAccess {
-        case .granted: return (String(localized: "Granted"), "checkmark.circle.fill", .green)
-        case .notDetermined:
-            return (String(localized: "Not asked yet"), "questionmark.circle.fill", .secondary)
-        case .denied: return (String(localized: "Not granted"), "exclamationmark.triangle.fill", .orange)
-        }
     }
 
     private var microphoneStatus: (title: String, symbol: String, tint: Color) {
@@ -200,8 +144,6 @@ struct PermissionsSettingsView: View {
             fullDiskAccess = diskAccess
             mainApp.send(.refreshFileAccess)
         }
-        let access = Permissions.calendarAccess()
-        if access != calendarAccess { calendarAccess = access }
         let microphone = Permissions.microphoneAccess()
         if microphone != microphoneAccess { microphoneAccess = microphone }
     }

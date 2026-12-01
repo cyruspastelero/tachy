@@ -62,7 +62,6 @@ extension AppCore {
         windowLayouts.reload()
         customWindowSizes.reload()
         rooms.reload()
-        calendarStore.reloadHiddenCalendars()
         hotKeys.reloadBindings()
     }
 

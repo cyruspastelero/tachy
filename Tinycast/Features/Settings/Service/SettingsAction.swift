@@ -22,7 +22,6 @@ enum SettingsAction: Codable, Sendable {
     case clearClipboardHistory
     case rebuildFileIndex
     case refreshFileAccess
-    case reloadCalendar
     case downloadDictationModel(DictationModel)
     case removeDictationModel(DictationModel)
     case cancelDictationDownload

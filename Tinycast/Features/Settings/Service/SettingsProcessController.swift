@@ -179,8 +179,6 @@ final class SettingsProcessController {
             core.fileSearchCoordinator.rebuildIndex()
         case .refreshFileAccess:
             core.fileIndexer.refreshAccess()
-        case .reloadCalendar:
-            core.calendarCoordinator.applyEnabled()
         case .downloadDictationModel(let model):
             Task { await core.dictationCoordinator.downloadModel(model) }
         case .removeDictationModel(let model):

@@ -530,7 +530,7 @@ struct AppInstallationTests {
 
 // Empty feature catalogs keep this harness focused on the shipped launcher.
 enum SettingsTab: Sendable {
-    case ai, quickActions, windowManagement, quicklinks, snippets, commands, calendar
+    case ai, quickActions, windowManagement, quicklinks, snippets, commands
     var tint: IconTint { .gray }
 }
 enum ExtensionRefreshState: Hashable, Sendable { case idle }

@@ -441,8 +441,7 @@ the way System Settings draws its sidebar. The Settings sidebar uses the same ti
 - **Glyph.** Semibold, `.rounded` design, white, one tone. The `.fill` variant whenever one exists,
   scaled so its longer side is 60% of the tile. The tile pins `.light`, so a glyph that swaps in Dark
   (`face.smiling.inverse`) keeps one look.
-- **Tint.** One of the 13 `IconTint`s, chosen by feature: every Notes icon is yellow, every Calendar
-  icon red. Red also marks an action that ends or deletes something. Two sidebar neighbours never share
+- **Tint.** One of the 13 `IconTint`s, chosen by feature: every Notes icon is yellow. Red also marks an action that ends or deletes something. Two sidebar neighbours never share
   one. The values live only in `Theme.IconTile.fill(_:)`, fixed in both appearances.
 - **Style.** General → Appearance → **Icon style** (`AppSettings.iconStyle`, `.system` by default)
   either follows System Settings → Appearance → **Icon & widget style** or keeps Default's colours.
@@ -468,7 +467,7 @@ the way System Settings draws its sidebar. The Settings sidebar uses the same ti
   subtitle. A Settings list of user-made items, window commands or quick actions draws the same
   symbol and tint as the launcher row; a custom command or quicklink row has no subtitle. The
   Permissions pane's rows are `.feature`: Accessibility takes the Permissions tab's tint, Full Disk
-  Access gray, and Calendars and Microphone the Calendar and Dictation tabs' tints.
+  Access gray, and Microphone the Dictation tab's tint.
 - **Vector only.** `IconCache` cannot draw the rounded design off-main, so `AppIconView` draws
   `EntryIcon.tile` itself; a bitmap consumer of one gets the plain symbol tile.
 
@@ -715,18 +714,6 @@ Motion is `Theme.RoomMotion.glide` for a card that changes place, a fade for one
 leaves, and `fadeIn`/`fadeOut` for the panels; Reduce Motion, or **Show animations** off, removes all of it. See
 [features/window-rooms.md](features/window-rooms.md#the-preview).
 
-## The camera preview panel
-
-`CameraPanel` is the third borderless surface, beside the dialog and the notes panel. It takes
-the same recipe (`panelScrim`, then `GlassEffectView`, then the clip) and the same optical lift a
-dialog takes, but sits at `.floating` rather than `.dialog` so a failure report still lands on
-top of it.
-
-`AVCaptureVideoPreviewLayer` is hosted in one `NSViewRepresentable` and nothing else; the title,
-countdown and buttons around it are Tinycast's own. Its buttons are a **deliberate copy** of
-`DialogButton` rather than a share: the dialog owns its button, and a preview that had to move with
-it would couple two unrelated surfaces.
-
 ## Dialog accessories
 
 A dialog carries at most one control beyond its buttons, and `DialogAccessory` makes that structural
@@ -827,7 +814,7 @@ system-drawn and a pane reads exactly as macOS System Settings does.
   **`FeatureSwitchSection`** (a feature's master switch plus its launcher-visibility companion),
   **`SettingsFilterField`** (the filter row above a long list), **`launcherVisibilityHelp()`**, and the
   Settings editor header, fields and surface. `ModalActionButtonStyle.swift` keeps every borderless surface's actions on one
-  implementation: dialogs, Settings editors, the camera footers and the Quick Action panel.
+  implementation: dialogs, Settings editors and the Quick Action panel.
 - **A Settings editor borrows the dialog language, not its job.** `SettingsEditorPresenter` hosts the
   existing form in an activating, transparent child `NSPanel`, with the same `panel 26` Liquid Glass
   surface, native `.documentWindow` entrance and matte action buttons. AppKit gives this activating

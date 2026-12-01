@@ -169,8 +169,8 @@ struct LanguageTests {
                 "\(code) mixed string and count arguments survive translation",
                 reordered.contains(size) && reordered.contains("2") && !reordered.contains("%@"))
             let privacy = bundle.localizedString(
-                forKey: "NSCameraUsageDescription", value: nil, table: "InfoPlist")
-            check("\(code) camera privacy prompt loads", privacy.contains("Tinycast"))
+                forKey: "NSAppleEventsUsageDescription", value: nil, table: "InfoPlist")
+            check("\(code) automation privacy prompt loads", privacy.contains("Tinycast"))
 
             if code == "en" || code == "fr" {
                 for (key, french) in [
