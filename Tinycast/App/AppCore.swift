@@ -9,7 +9,6 @@ final class AppCore {
     let launcherRanking: LauncherRankingStore
     let appIndex: AppIndex
     let customCommands = CustomCommandStore()
-    let quicklinks = QuicklinkStore()
     let windowLayouts = WindowLayoutStore()
     let customWindowSizes = CustomWindowSizeStore()
     let rooms = RoomStore()
@@ -102,14 +101,6 @@ final class AppCore {
                 confirmRole: .standard)
         },
         showMessage: { [unowned self] in self.showMessage($0, tone: $1) })
-    @ObservationIgnored private(set) lazy var quicklinkCoordinator = QuicklinkCoordinator(
-        store: quicklinks, settings: settings,
-        appIndex: appIndex, injector: textInjector, hotKeys: hotKeys, favorites: favorites,
-        visibility: visibility, ranking: launcherRanking, aliases: aliases,
-        windowController: windowController,
-        paletteCoordinator: paletteCoordinator,
-        clipboardHistory: { [unowned self] in self.snippetCoordinator.clipboardHistoryForExpansion() },
-        core: self)
 
     @ObservationIgnored private(set) lazy var paletteCoordinator = PaletteCoordinator(
         palette: palette, settings: settings, appIndex: appIndex,
@@ -164,7 +155,6 @@ final class AppCore {
         settingsCoordinator: settingsCoordinator,
         customCommandCoordinator: customCommandCoordinator,
         systemActionCoordinator: systemActionCoordinator,
-        quicklinkCoordinator: quicklinkCoordinator,
         windowCommandCoordinator: windowCommandCoordinator,
         windowLayoutCoordinator: windowLayoutCoordinator,
         snippetCoordinator: snippetCoordinator, fileSearchCoordinator: fileSearchCoordinator,
@@ -172,8 +162,7 @@ final class AppCore {
         windowSwitchCoordinator: windowSwitchCoordinator, extensionCoordinator: extensionCoordinator,
         core: self)
     @ObservationIgnored private(set) lazy var fallbackCoordinator = FallbackCoordinator(
-        store: fallbacks, quicklinks: quicklinks, settings: settings, visibility: visibility,
-        core: self)
+        store: fallbacks, settings: settings, visibility: visibility, core: self)
     @ObservationIgnored private(set) lazy var clipboardCoordinator = ClipboardCoordinator(
         clipboardStore: clipboardStore, clipboardManager: clipboardManager, settings: settings,
         appIndex: appIndex, palette: palette, windowController: windowController,
@@ -285,10 +274,6 @@ final class AppCore {
             roomCoordinator.applyRoomsPresence()
             // A crash can leave windows parked off-screen; they come home before anything else.
             roomCoordinator.recoverParkedWindows()
-            quicklinks.onChange = { [weak self] _ in
-                self?.quicklinkCoordinator.applyQuicklinksPresence()
-            }
-            quicklinkCoordinator.applyQuicklinksPresence()
             appleShortcutCoordinator.applyPresence()
             paletteCoordinator.onLauncherShown = { [weak self] in
                 self?.appleShortcutCoordinator.refresh()
@@ -330,9 +315,6 @@ final class AppCore {
             hotKeys.onEnterRoom = { [weak self] id in self?.roomCoordinator.enterRoom(id: id) }
             hotKeys.onRunCustomWindowSize = { [weak self] id in
                 self?.windowCommandCoordinator.runCustomWindowSize(id: id)
-            }
-            hotKeys.onOpenQuicklink = { [weak self] id in
-                self?.quicklinkCoordinator.openQuicklinkFromHotKey(id: id)
             }
             hotKeys.onRunQuickAction = { [weak self] id in
                 self?.quickActionCoordinator.run(id: id)
@@ -427,9 +409,8 @@ final class AppCore {
         Task { await appIndex.refresh() }
         installedAI.launchSettings = { [aiSettings] in aiSettings.launch(for: $0) }
         chatGPTSubscription.launchSettings = { [aiSettings] in aiSettings.launch(for: .codex) }
-        // Before `hotKeys.load` even when off: the prune reads both. docs/features/quicklinks.md
+        // Before `hotKeys.load` even when off: the prune reads it.
         customQuickActions.load()
-        quicklinks.load()
         hotKeys.displayName = { [weak self] action in self?.hotKeyDisplayName(for: action) }
         hotKeys.dictationEnabled = settings.dictationEnabled
         hotKeys.dictationHoldToTalk = settings.dictationMode == .pushToTalk
@@ -444,7 +425,6 @@ final class AppCore {
     private func loadHotKeys() {
         hotKeys.load(
             customCommandIDs: Set(customCommands.commands.map(\.id)),
-            quicklinkIDs: Set(quicklinks.quicklinks.map(\.id)),
             windowLayoutIDs: Set(windowLayouts.layouts.map(\.id)),
             windowRoomIDs: Set(rooms.rooms.map(\.id)),
             customWindowSizeIDs: Set(customWindowSizes.sizes.map(\.id)),
@@ -490,8 +470,6 @@ final class AppCore {
         case .snippet(let id):
             return settings.snippetsEnabled && snippetsStore.record(id: id)?.snippet.isEnabled == true
         case .quickAction: return settings.quickActionsEnabled
-        case .quicklink(let id):
-            return settings.quicklinksEnabled && quicklinks.quicklink(id: id)?.isEnabled == true
         case .appleShortcut: return settings.appleShortcutsEnabled
         case .extensionCommand: return settings.extensionsEnabled
         case .togglePalette, .app, .settingsPane, .systemAction: return true
@@ -508,8 +486,6 @@ final class AppCore {
                 .name
         case .customCommand(let id):
             return customCommands.command(id: id)?.name
-        case .quicklink(let id):
-            return quicklinks.quicklink(id: id)?.name
         case .quickAction(let id):
             return customQuickActions.action(id: id)?.name
         case .windowLayout(let id):
@@ -696,11 +672,6 @@ final class AppCore {
                 _ = $0.customCommandsEnabled
                 _ = $0.customCommandsShowInLauncher
             }, reproject: { $0.customCommandCoordinator.applyCustomCommandsPresence() })
-        track(
-            {
-                _ = $0.quicklinksEnabled
-                _ = $0.quicklinksShowInLauncher
-            }, reproject: { $0.quicklinkCoordinator.applyQuicklinksPresence() })
         track(
             { _ = $0.appleShortcutsEnabled },
             reproject: { $0.appleShortcutCoordinator.applyPresence() })

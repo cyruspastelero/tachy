@@ -15,8 +15,6 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     case customCommandEditor
     case customCommands
     case uninstall
-    case quicklinks
-    case quicklinkEditor
     case snippets
     case snippetEditor
     case extensionCommand
@@ -24,8 +22,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     var isNativeEditor: Bool {
-        self == .snippetEditor || self == .quicklinkEditor
-            || self == .customCommandEditor
+        self == .snippetEditor || self == .customCommandEditor
     }
 
     var systemImage: String {
@@ -42,7 +39,6 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .roomWindows: return "macwindow.badge.plus"
         case .customCommandEditor, .customCommands: return CustomCommand.sfSymbol
         case .uninstall: return "trash"
-        case .quicklinks, .quicklinkEditor: return Quicklink.sfSymbol
         case .snippets, .snippetEditor: return "curlybraces"
         case .extensionCommand: return "puzzlepiece.extension"
         }
@@ -63,8 +59,6 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .customCommandEditor: return String(localized: "Command editor")
         case .customCommands: return String(localized: "Search custom commands…")
         case .uninstall: return String(localized: "Filter files and folders by name…")
-        case .quicklinks: return String(localized: "Search quicklinks…")
-        case .quicklinkEditor: return String(localized: "Quicklink editor")
         case .snippets: return String(localized: "Search snippets…")
         case .snippetEditor: return String(localized: "Snippet editor")
         // Replaced by the command's own `searchBarPlaceholder` whenever it declares one.

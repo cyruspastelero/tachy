@@ -119,22 +119,8 @@ struct PaletteNavigationTests {
         clipboard.query = "another"
         expect(clipboard.restoredSelection == nil, "a new query releases the preserved selection")
 
-        let quicklink = searchingLauncher()
-        quicklink.push(mode: .quicklinks)
-        quicklink.query = "GitHub"
-        quicklink.selection = 1
-        quicklink.push(mode: .quicklinkEditor)
         expect(
-            quicklink.mode.isNativeEditor && quicklink.query.isEmpty,
-            "the quicklink editor owns its keyboard without inheriting the browser query")
-        expect(
-            quicklink.pop(preservingSelection: true) && quicklink.mode == .quicklinks
-                && quicklink.query == "GitHub" && quicklink.restoredSelection == 1,
-            "leaving a quicklink editor restores its browser query and row")
-        quicklink.pushCarryingQuery(mode: .launcher)
-        expect(quicklink.restoredSelection == nil, "a ring hop does not carry the restored row along")
-        expect(
-            !PaletteMode.extensionCommand.isNativeEditor && !PaletteMode.quicklinks.isNativeEditor,
+            !PaletteMode.extensionCommand.isNativeEditor && !PaletteMode.snippets.isNativeEditor,
             "native editor keyboard routing excludes extensions and browsers")
 
         let command = searchingLauncher()
@@ -165,7 +151,7 @@ struct PaletteNavigationTests {
             "closing a command editor restores its browser query and selection")
         expect(commands.pop() && commands.mode == .launcher, "the command browser returns to root search")
 
-        for mode: PaletteMode in [.snippetEditor, .quicklinkEditor, .customCommandEditor] {
+        for mode: PaletteMode in [.snippetEditor, .customCommandEditor] {
             let switched = searchingLauncher()
             switched.push(mode: mode)
             switched.push(mode: .clipboard)
@@ -174,7 +160,7 @@ struct PaletteNavigationTests {
                     && !switched.canGoBack,
                 "switching away from \(mode) never restores an editor without its session")
             switched.push(mode: mode)
-            switched.push(mode: .quicklinkEditor)
+            switched.push(mode: mode == .snippetEditor ? .customCommandEditor : .snippetEditor)
             expect(
                 switched.pop() && switched.mode == .launcher && !switched.canGoBack,
                 "switching between editors preserves only the original browser")

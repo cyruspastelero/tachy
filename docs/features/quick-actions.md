@@ -119,7 +119,7 @@ alias no surface could set.
 **Nothing is saved until it is on disk.** `commit` persists before it moves `actions`, and a write
 that cannot land throws `.storageUnavailable` where the reader sees it. An absent file is a fresh
 install; one that exists but will not decode sets `isAvailable` false and makes every mutation refuse.
-`QuicklinkStore`'s rule: authored data is reported on, never written over.
+Authored data is reported on, never written over.
 
 **Deleting unwinds only once the record is gone.** Confirm, remove, _then_ drop the binding, the
 route override, the favorite, the alias, the visibility key and the ranking. `WindowLayoutCoordinator`'s order: a failed
@@ -243,13 +243,13 @@ Copying is the fallback and never the first try: it synthesises a keystroke into
 When both tiers come back empty, only an Accessibility result of `.empty` justifies "nothing is
 selected"; otherwise the app told us nothing either way and says so.
 
-Quicklinks and snippets read `{selection}` through the same two tiers, with one rule of their own:
+Snippets read `{selection}` through the same two tiers, with one rule of their own:
 the ⌘C is sent only when the expanded template reads the selection. A snippet's keyword expansion
 never sends one, since a typed keyword leaves nothing selected.
 
 ## Delivery
 
-`TextInjector` (shared with Snippets and Quicklinks, and owned by `AppCore`) does
+`TextInjector` (shared with Snippets, and owned by `AppCore`) does
 the replacement.
 `replaceSelection(with:in:)` takes the interactive path: no keyword to match, no generation to
 cancel, because a shortcut is an explicit gesture rather than an expansion the app decided to

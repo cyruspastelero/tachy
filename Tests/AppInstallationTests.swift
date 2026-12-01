@@ -530,7 +530,7 @@ struct AppInstallationTests {
 
 // Empty feature catalogs keep this harness focused on the shipped launcher.
 enum SettingsTab: Sendable {
-    case ai, quickActions, windowManagement, quicklinks, snippets, commands
+    case ai, quickActions, windowManagement, snippets, commands
     var tint: IconTint { .gray }
 }
 enum ExtensionRefreshState: Hashable, Sendable { case idle }
@@ -559,7 +559,7 @@ enum HotKeyAction: Hashable, Sendable {
     case togglePalette, dictation, command(CommandID)
     case app(bundleID: String), settingsPane(bundleID: String), quickAction(id: UUID)
     case customCommand(id: UUID), systemAction(id: SystemAction.ID), windowCommand(id: WindowCommand.ID)
-    case customWindowSize(id: UUID), windowLayout(id: UUID), windowRoom(id: UUID), quicklink(id: UUID)
+    case customWindowSize(id: UUID), windowLayout(id: UUID), windowRoom(id: UUID)
     case appleShortcut(id: UUID), snippet(id: UUID), extensionCommand(entryID: String)
     init?(entryID: String) { nil }
 }
@@ -580,14 +580,12 @@ enum RoomTag: Sendable {}
 enum SizeTag: Sendable {}
 enum QuickActionTag: Sendable {}
 enum CommandTag: Sendable {}
-enum QuicklinkTag: Sendable {}
 enum ShortcutTag: Sendable {}
 typealias WindowLayout = OtherEntry<LayoutTag>
 typealias Room = OtherEntry<RoomTag>
 typealias CustomWindowSize = OtherEntry<SizeTag>
 typealias CustomQuickAction = OtherEntry<QuickActionTag>
 typealias CustomCommand = OtherEntry<CommandTag>
-typealias Quicklink = OtherEntry<QuicklinkTag>
 typealias AppleShortcut = OtherEntry<ShortcutTag>
 struct SystemAction: Sendable {
     enum ID: String, Sendable { case fixture }
@@ -613,10 +611,6 @@ struct WindowCommand: Sendable {
 enum WindowCommandCatalog {
     static let all: [WindowCommand] = []
     static func command(forEntryID id: String) -> WindowCommand? { nil }
-}
-enum QuicklinkDestination {
-    static func detect(_ link: String) -> Self? { nil }
-    var defaultSymbol: String { "" }
 }
 struct StoredSnippet {
     struct Snippet { var isEnabled = true; var name = ""; var keyword: String? }

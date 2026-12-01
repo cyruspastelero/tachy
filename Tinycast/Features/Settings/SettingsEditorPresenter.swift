@@ -395,8 +395,6 @@ extension View {
             .environment(core.customCommandCoordinator)
             .environment(core.snippetsStore)
             .environment(core.snippetCoordinator)
-            .environment(core.quicklinks)
-            .environment(core.quicklinkCoordinator)
             .environment(core.windowLayouts)
             .environment(core.rooms)
             .environment(core.roomCoordinator)

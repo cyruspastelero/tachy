@@ -339,7 +339,7 @@ struct QuickActionTests {
             CustomQuickAction.id(fromEntryID: record.entryID) == record.id,
             "an entry id round-trips back to the record it names")
         expect(
-            CustomQuickAction.id(fromEntryID: "quicklink:nope") == nil,
+            CustomQuickAction.id(fromEntryID: "snippet:nope") == nil,
             "another feature's entry id is not a Quick Action")
 
         // Preview is the default, because Tinycast cannot know what an arbitrary prompt returns.

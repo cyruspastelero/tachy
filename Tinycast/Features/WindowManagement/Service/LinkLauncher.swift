@@ -1,7 +1,7 @@
 import AppKit
 
 @MainActor
-enum QuicklinkLauncher {
+enum LinkLauncher {
     enum Failure: LocalizedError, Equatable {
         case unresolvable(String)
         case missingFile(String)
@@ -15,16 +15,10 @@ enum QuicklinkLauncher {
             case .missingFile(let path):
                 return String(localized: "Nothing exists at \(path) any more.")
             case .missingApplication:
-                return String(localized: "The app this quicklink opens with isn't installed any more.")
+                return String(localized: "The app this link opens with isn't installed any more.")
             case .openFailed(let target, let detail):
                 return String(localized: "macOS could not open \(target).\n\n\(detail)")
             }
-        }
-
-        /// A missing handler is the one failure with a usable second option — the system default.
-        var missingApplicationBundleID: String? {
-            if case .missingApplication(let bundleID) = self { return bundleID }
-            return nil
         }
     }
 
@@ -34,7 +28,7 @@ enum QuicklinkLauncher {
     static func open(
         _ link: String, openWithBundleID: String?, inNewWindow: Bool
     ) async throws(Failure) {
-        guard let destination = QuicklinkDestination.detect(link) else {
+        guard let destination = LinkDestination.detect(link) else {
             throw .unresolvable(link)
         }
         let url: URL

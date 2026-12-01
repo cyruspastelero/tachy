@@ -23,7 +23,7 @@ struct FallbacksSettingsView: View {
             } header: {
                 SettingsSectionHeader(.fallbacksFallbacks)
             } footer: {
-                Text("Shown below every search as “Use … with”. Includes quicklinks with an {argument}.")
+                Text("Shown below every search as “Use … with”.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

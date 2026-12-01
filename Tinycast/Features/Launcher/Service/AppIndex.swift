@@ -12,7 +12,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
         case windowCommand
         case windowLayout
         case windowRoom
-        case quicklink
         case appleShortcut
         case extensionCommand
 
@@ -68,11 +67,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
                     label: "Room", sectionTitle: "Rooms", openVerb: "Enter Room",
                     canHideFromSearch: true, canRevealInFinder: false, canDragOut: false,
                     isSymbolIcon: true, rankPriority: 3)
-            case .quicklink:
-                return KindDescriptor(
-                    label: "Quicklink", sectionTitle: "Quicklinks",
-                    openVerb: "Open Quicklink", canHideFromSearch: false,
-                    canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 2)
             case .appleShortcut:
                 // File-backed so every row draws the Shortcuts app's own icon.
                 return KindDescriptor(
@@ -168,7 +162,7 @@ struct AppEntry: Identifiable, Hashable, Sendable {
         case .systemSettings:
             return bundleID.map { .settingsPane(bundleID: $0) }
         case .command, .quickAction, .customCommand, .systemAction, .windowCommand, .windowLayout,
-            .windowRoom, .quicklink, .appleShortcut, .snippet:
+            .windowRoom, .appleShortcut, .snippet:
             return HotKeyAction(entryID: id)
         case .extensionCommand:
             return nil
@@ -210,8 +204,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
             return .tile(
                 symbol: symbolName ?? WindowLayout.sfSymbol, tint: SettingsTab.windowManagement.tint)
         case .windowRoom: return .tile(symbol: Room.sfSymbol, tint: SettingsTab.windowManagement.tint)
-        case .quicklink:
-            return .tile(symbol: symbolName ?? Quicklink.sfSymbol, tint: SettingsTab.quicklinks.tint)
         case .snippet: return .tile(symbol: "text.quote", tint: SettingsTab.snippets.tint)
         case .customCommand:
             return .tile(symbol: symbolName ?? CustomCommand.sfSymbol, tint: SettingsTab.commands.tint)
@@ -272,15 +264,6 @@ extension AppEntry {
             id: command.entryID, name: command.name,
             url: URL(string: "tinycast://custom-command/" + command.id.uuidString)!,
             bundleID: nil, kind: .customCommand, symbolName: command.iconSymbol)
-    }
-
-    init(_ quicklink: Quicklink) {
-        self.init(
-            id: quicklink.entryID, name: quicklink.name,
-            url: URL(string: "tinycast://quicklink/" + quicklink.id.uuidString)!,
-            bundleID: nil, kind: .quicklink,
-            symbolName: quicklink.iconSymbol
-                ?? QuicklinkDestination.detect(quicklink.link)?.defaultSymbol)
     }
 
     /// No bundle id: that would key every shortcut's alias and ranking to the Shortcuts app.
@@ -386,7 +369,6 @@ final class AppIndex {
     private var customWindowSizeEntries: [AppEntry] = []
     private var windowLayoutEntries: [AppEntry] = []
     private var windowRoomEntries: [AppEntry] = []
-    private var quicklinkEntries: [AppEntry] = []
     private var appleShortcutEntries: [AppEntry] = []
     private var customQuickActionEntries: [AppEntry] = []
     private var extensionEntries: [AppEntry] = []
@@ -466,18 +448,6 @@ final class AppIndex {
         let entries = actions.sorted(by: CustomQuickAction.precedes).map(AppEntry.init)
         guard entries != customQuickActionEntries else { return }
         customQuickActionEntries = entries
-        publishEntries()
-    }
-
-    /// Replaces the quicklink slice; a toggle can't split its entries from their section.
-    func setQuicklinks(_ quicklinks: [Quicklink]) {
-        let entries =
-            quicklinks
-            .filter { $0.isEnabled && $0.showsInRootSearch }
-            .sorted(by: Quicklink.precedes)
-            .map(AppEntry.init)
-        guard entries != quicklinkEntries else { return }
-        quicklinkEntries = entries
         publishEntries()
     }
 
@@ -680,7 +650,7 @@ final class AppIndex {
         let updated =
             discoveredEntries
             + Self.named(
-                extensionEntries + quicklinkEntries + appleShortcutEntries + snippetEntries
+                extensionEntries + appleShortcutEntries + snippetEntries
                     + Self.systemActionEntries + windowLayoutEntries + windowRoomEntries
                     + windowCommandEntries
                     + customWindowSizeEntries + customCommandEntries + quickActionEntries

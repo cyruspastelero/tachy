@@ -145,7 +145,7 @@ If a change touches anything in the right column, the harness on the left is man
 | `DictationWorkerTests`      | Dictation's framed channel, worker reuse/switching, removal, cancellation and broken pipes with a fixture helper                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `PipeFramingTests`          | `Platform/PipeFraming.swift`, `ProcessLink.swift`, `LaunchedExecutable.swift`: a frame round-trips, both size bounds hold, a clean end of stream reads nil, a real child link delivers large frames in order and closes once, an oversized message to a stalled peer closes it, and a replaced executable is never spawned                                                                                                                                                                                                                                                                   |
 | `SharedStateMirrorTests`    | `App/SharedStateMirror.swift`: Settings' defaults edits keep pending input, merge dictionary entries, converge in the main app's order and never echo                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `FallbackTests`             | `Launcher/Model/Fallback.swift`, plus the `CommandID` and `Quicklink` ids it is built from                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `FallbackTests`             | `Launcher/Model/Fallback.swift`, plus the `CommandID` ids it is built from                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `CalloutTests`              | `DesignSystem/Theme.swift`, `HotKeys/UI/CalloutPlacement.swift`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `SystemActionTests`         | `SystemActions/Model/SystemAction.swift`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `MicrophoneMuteTests`       | Native input mute, delayed confirmation, device switches and failures; injected CoreAudio calls only                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -157,8 +157,6 @@ If a change touches anything in the right column, the harness on the left is man
 | `CustomCommandListTests`    | Browser result snapshots, observation, row actions and empty-library messages                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `UninstallTests`            | all five pure files in `Uninstall/Model/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `UninstallCoordinatorTests` | Confirmation and the post-confirmation quit gate; recorded quit and Trash effects only                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `QuicklinkTests`            | all of `Quicklinks/Model/`, plus editor drafts and placeholder selection                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `QuicklinkCoordinatorTests` | Opening and requested arguments, launcher editing, current enabled-state preservation, deletion during editing and feature gates; no platform effects or on-screen focus checks                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `AppleShortcutTests`        | all of `AppleShortcuts/Model/`: the `shortcuts list` parser and entry ids                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `SnippetsTests`             | all of `Snippets/Model/` and `Snippets/Service/`, plus editor drafts, placeholder selection and `Platform/HealthTicker.swift`                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `SymbolsTests`              | `Extensions/Service/SymbolCatalog.swift`, against this machine's CoreGlyphs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -217,7 +215,6 @@ when touching a pure file:
 - `HotKeys/Model/DoubleTap*` still take the clock as a parameter
 - `WindowManagement/Model/` still touches no `NSScreen` and makes no AX call, layouts included
 - `Features/PaletteRowIndex.swift` still imports Foundation alone, despite living under `Features/`
-- `Quicklinks/Model/` is still handed the home directory rather than reading it
 - `FileSearch/Model/` is still handed the home directory rather than reading it
 
 ## Build and size checks
@@ -378,7 +375,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 
 - Palette hotkey opens the launcher; pressing it again closes it; Escape clears a non-empty query,
   then hides on a second press; clicking away closes it
-- Search a mode command (Clipboard History, Search Quicklinks, Search Files, Quick AI)
+- Search a mode command (Clipboard History, Search Files, Quick AI)
   and run it: Escape returns to the launcher **with the query still typed and the row still
   selected**, and the next press clears it. The same screen from its own global hotkey hides the
   palette instead, and shows its own header icon rather than a back chevron
@@ -425,7 +422,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - With macOS set to a decimal-comma region (Italian), `2,3 + 1,5` answers `3,8`, `max(2,5; 3)`
   answers `3`, and ↵ pastes `3,8`; General ▸ Calculator ▸ Number format `English` restores `2.3 + 1.5`
   and re-renders past Calculator History in the chosen format
-- Section headers appear in order: Favorites, Applications, System Settings, Quicklinks, Snippets,
+- Section headers appear in order: Favorites, Applications, System Settings, Snippets,
   System Actions, Window Management, Custom Commands, Commands
 - With a non-ASCII input source active, ⌘K opens Actions; ↑/↓ move it, ↵ activates, Escape closes it
 - In either ⌘K Actions panel, typing filters immediately in the bottom search band without changing
@@ -533,7 +530,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   Diagnostics… reports a Karabiner conflict
 - Every binding survives quit and relaunch
 - `Enable Commands` off leaves every pane-owned command listed, searchable and firing:
-  Clipboard, File Search, Snippets, Quicklinks, AI and the two layout commands
+  Clipboard, File Search, Snippets, AI and the two layout commands
 
 ### Uninstall
 
@@ -547,24 +544,6 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - With Full Disk Access granted, protected leftovers become selectable; administrator-only items stay locked
 - Escaping mid-scan cancels promptly with no spinner left behind
 - Hiding and immediately restoring the screen never strands an in-flight file icon as a placeholder
-
-### Quicklinks
-
-- A quicklink opens its destination; `{argument}` prompts in order and Backspace steps back
-- `{selection}` with nothing selected opens nothing and shows "Couldn’t get the selected text". With
-  a required `{argument}` too, the argument is asked for first
-- In an app Accessibility can't read (a terminal, an Electron app), a `{selection}` quicklink still
-  opens with the selected text, the clipboard holds what it held before, and Clipboard History gains
-  no entry for the selection. Repeat it ten times to be sure
-- With **Pass selected text as argument** on, select text and press a quicklink's shortcut: its first
-  free-text argument is filled and the link opens. Blank selection or an `options=` first argument still
-  prompts; Return on the row in the launcher never fills from the selection
-- Opening Search Quicklinks normally focuses search; a readable selection opens directly.
-  Custom-command argument prompts still focus their first missing field
-- In the launcher and Search Quicklinks, open Actions with ⌘K and close with ⌘K or Escape. Immediately
-  type a query, use the arrows and press Return; the palette must accept keyboard input again
-- Pin, duplicate, delete and Open with Default all behave; import and export round-trip
-- Display order is pinned first by pin time, then by name
 
 ### Apple Shortcuts
 
@@ -585,7 +564,6 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   Activity Monitor shows the helper's memory, and Tinycast's own footprint is back at its baseline after
 - Enabling in Settings exposes Search Files immediately; it persists across relaunch
 - Disabling during a query cancels it, returns the open screen to the launcher and deletes the index
-- File Search and Quicklinks remain independently visible in all four enabled/disabled combinations
 - An empty query lists recent files under home; a filename query returns only entries beneath the scopes
 - Files under home rank above system, hidden and bundle files with the same name
 - Creating, renaming and deleting a file in `~/Desktop` shows in results within a second
@@ -708,9 +686,9 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   Relaunch brings back a Tinycast whose Settings opens
 - While a shortcut records in Settings, the main app's shortcuts stay silent (⌃Space opens nothing and
   the recorder reports the conflict); `kill -9` the Settings process mid-recording and they work again
-- A palette editor opened from Settings (custom command, quicklink, snippet, room) saves, and the
+- A palette editor opened from Settings (custom command, snippet, room) saves, and the
   pane lists the change; a delete in the pane leaves the launcher at once
-- Saving a new quicklink, snippet or custom command shows a "… created" HUD, and saving an edit shows
+- Saving a new snippet or custom command shows a "… created" HUD, and saving an edit shows
   "… saved", whether the editor closes or returns to its browser; a failed save shows none
 - Favorite a launcher item while a Settings deletion confirmation is open for a different favorite.
   Confirm the deletion and verify the new favorite survives.
@@ -759,7 +737,7 @@ tccutil reset Accessibility com.abueammar.tinycast.dev 2>/dev/null || true
   keys; record a different shortcut. Return activates the violet Get Started button even without a
   binding.
   Settings still adds a Dock entry while open and removes it when the last ordinary window closes
-- Palette opens and lists apps; clipboard, quicklinks, snippets and calculator history are all empty
+- Palette opens and lists apps; clipboard, snippets and calculator history are all empty
   and all accept a first entry
 - **Every setting shows its intended default.** Walk the panes: this is what catches a broken
   absence-versus-`false` read

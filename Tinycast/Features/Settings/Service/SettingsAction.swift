@@ -7,8 +7,6 @@ enum SettingsAction: Codable, Sendable {
     case restartHyperKey
     case editCustomCommand(UUID?)
     case deleteCustomCommand(UUID)
-    case editQuicklink(UUID?)
-    case deleteQuicklink(UUID)
     case editSnippet(StoredSnippet.ID?)
     case createRoom
     case editRoomWindows(UUID)

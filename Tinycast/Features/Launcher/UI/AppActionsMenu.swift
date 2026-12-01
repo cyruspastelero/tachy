@@ -20,7 +20,7 @@ enum AppActionsMenu {
                 })
         }
         // These carry their own Show in root search switch rather than a pane checkbox.
-        let hidesFromRoot = app.kind == .quicklink || app.kind == .customCommand
+        let hidesFromRoot = app.kind == .customCommand
         if isPersistent, app.canHideFromSearch || hidesFromRoot {
             let title =
                 hidesFromRoot
@@ -58,21 +58,6 @@ enum AppActionsMenu {
                     startsSection: true, isDestructive: true
                 ) {
                     core.uninstallCoordinator.beginUninstall(app)
-                })
-        }
-        if app.kind == .quicklink, let quicklink = core.quicklinks.quicklink(entryID: app.id) {
-            items.append(
-                PopoverMenuItem(
-                    title: String(localized: "Copy Link"), systemImage: "doc.on.clipboard",
-                    startsSection: true, shortcut: "⌃⌘C"
-                ) {
-                    core.quicklinkCoordinator.copyQuicklink(id: quicklink.id)
-                })
-            items.append(
-                PopoverMenuItem(
-                    title: String(localized: "Edit Quicklink"), systemImage: "pencil", shortcut: "⌘E"
-                ) {
-                    core.quicklinkCoordinator.editQuicklink(quicklink)
                 })
         }
         if app.kind == .extensionCommand {

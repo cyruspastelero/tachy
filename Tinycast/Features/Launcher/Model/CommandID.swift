@@ -25,10 +25,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case createRoom = "command:create-room"
     case switchToPreviousRoom = "command:switch-to-previous-room"
     case tidyCurrentRoom = "command:tidy-current-room"
-    case createQuicklink = "command:create-quicklink"
-    case searchQuicklinks = "command:search-quicklinks"
-    case importQuicklinks = "command:import-quicklinks"
-    case exportQuicklinks = "command:export-quicklinks"
     case searchSnippets = "command:search-snippets"
     case createSnippet = "command:create-snippet"
     case checkForUpdates = "command:check-for-updates"
@@ -37,7 +33,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case quit = "command:quit"
 
     static let defaultCompactBarCommands: [CommandID] = [
-        .clipboardHistory, .searchFiles, .searchQuicklinks
+        .clipboardHistory, .searchFiles
     ]
 
     static let compactBarOptions: [CommandID] =
@@ -87,10 +83,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .createRoom: return "Create Room"
         case .switchToPreviousRoom: return "Switch to Previous Room"
         case .tidyCurrentRoom: return "Tidy Current Room"
-        case .createQuicklink: return "Create Quicklink"
-        case .searchQuicklinks: return "Search Quicklinks"
-        case .importQuicklinks: return "Import Quicklinks"
-        case .exportQuicklinks: return "Export Quicklinks"
         case .searchSnippets: return "Search Snippets"
         case .createSnippet: return "Create Snippet"
         case .checkForUpdates: return "Check for Updates"
@@ -122,10 +114,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .createRoom: return "rectangle.stack.fill.badge.plus"
         case .switchToPreviousRoom: return "arrowshape.turn.up.backward.fill"
         case .tidyCurrentRoom: return "rectangle.grid.2x2.fill"
-        case .createQuicklink: return "link.badge.plus"
-        case .searchQuicklinks: return Quicklink.sfSymbol
-        case .importQuicklinks: return "square.and.arrow.down.fill"
-        case .exportQuicklinks: return "square.and.arrow.up.fill"
         case .searchSnippets: return "curlybraces"
         case .createSnippet: return "plus.rectangle.on.rectangle.fill"
         case .checkForUpdates: return "arrow.down.circle.fill"
@@ -141,8 +129,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .fixGrammar, .rewrite, .translate, .summarize, .clipboardHistory, .pasteSequentially:
             return .indigo
         case .calculatorHistory, .checkForUpdates: return .green
-        case .searchFiles, .openInBrowser, .createQuicklink, .searchQuicklinks, .importQuicklinks,
-            .exportQuicklinks:
+        case .searchFiles, .openInBrowser:
             return .blue
         case .searchMenuItems, .switchWindows, .switchWindowsBackwards, .runShellCommand,
             .createCustomCommand, .searchCustomCommands:
@@ -190,7 +177,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         switch self {
         case .clipboardHistory: 80
         case .searchFiles: 70
-        case .createQuicklink, .createSnippet: 30
+        case .createSnippet: 30
         default: nil
         }
     }

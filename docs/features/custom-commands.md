@@ -159,7 +159,7 @@ stored or imported command carrying more keeps its first three and drops the res
 **Add** stops at three.
 
 They are filled **inline beside the search field** when the command's row is selected in root
-search, as a quicklink's are (see [palette.md](palette.md#inline-row-arguments)).
+search (see [palette.md](palette.md#inline-row-arguments)).
 `CustomCommandArgumentsAccessory` builds the strip; Tab walks into it, and ↵ with a required field
 still empty focuses that field instead of running. An optional field left empty is never marked as
 owed.

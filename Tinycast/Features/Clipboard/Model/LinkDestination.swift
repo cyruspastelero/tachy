@@ -1,7 +1,7 @@
 import Foundation
 
-/// What a resolved link points at, detected by shape alone. docs/features/quicklinks.md
-enum QuicklinkDestination: Hashable, Sendable {
+/// What a link points at, detected by shape alone.
+enum LinkDestination: Hashable, Sendable {
     case web(URL)
     /// A mountable share: `smb://`, `afp://`, `nfs://`, `ftp://`, `sftp://`, `ftps://`.
     case network(URL)
@@ -48,18 +48,6 @@ enum QuicklinkDestination: Hashable, Sendable {
             return nil
         }
         return .web(url)
-    }
-
-    /// Whether substituted values need percent-encoding, decided before placeholders resolve.
-    static func usesURLEncoding(_ link: String, homeDirectory: String = NSHomeDirectory()) -> Bool {
-        let trimmed = link.trimmingCharacters(in: .whitespacesAndNewlines)
-        return absolutePath(trimmed, homeDirectory: homeDirectory) == nil
-    }
-
-    /// True while a placeholder remains; validation accepts it and the open path reports.
-    static func containsPlaceholder(_ link: String) -> Bool {
-        guard let opening = link.firstIndex(of: "{") else { return false }
-        return link[link.index(after: opening)...].contains("}")
     }
 
     private static func absolutePath(_ value: String, homeDirectory: String) -> String? {

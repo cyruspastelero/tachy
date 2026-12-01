@@ -47,7 +47,7 @@ reports notification-dependent checks as skipped when the session cannot deliver
   apply to applications and quietly skip snippets, and nothing is built per keystroke. `AppIndex.scan`
   names the app slice on its own, off-main: transliterating a CJK index is ICU work, and
   `publishEntries` runs on the main actor whenever any unrelated slice changes.
-- **Tinycast never translates a name it did not write.** Apps, panes, quicklinks, snippets and
+- **Tinycast never translates a name it did not write.** Apps, panes, snippets and
   extensions read the way their source names them. A built-in command shows its translated name and
   keeps its English source as an alternate title, so `clipboard` finds it in every language.
 - **The fields stay separate.** Which field matched is half of what the comparator reads: an exact
@@ -175,7 +175,7 @@ the Zed app: rule 3 only protects an exact title past three characters.
 ### Kind priority and boosts
 
 - **Apps win the ties.** `KindDescriptor.rankPriority` puts applications (4) above command-like kinds
-  (3), quicklinks (2), and System Settings panes (1), so a first-party app is never
+  (3) and System Settings panes (1), so a first-party app is never
   shadowed by the Tinycast command named after it: Calculator over Calculator History.
 - **One boosted command.** Only AI Chat carries boosted terms (`CommandID.boostedTerms`).
 - **Two entries with the same alias** fall through to the next rule.
@@ -303,8 +303,8 @@ nothing the index holds answers a typed address better. There is one today: typi
 a bare host puts **Open in Browser** on top, and activating it hands the URL to the system's default
 handler through `AppLauncher.open`.
 
-The shape a query has to have is `QuicklinkDestination.detect` returning `.web`, reused rather than
-re-written so `github.com` and `https://…` mean the same thing here as they do in a quicklink. The
+The shape a query has to have is `LinkDestination.detect` returning `.web`, reused rather than
+re-written so `github.com` and `https://…` mean the same thing here as they do in a clipboard link. The
 entry is an ordinary `.command`, so `VisibilityStore` still gates it (Commands off hides the row),
 and its `url` carries the destination instead of the catalog's `tinycast://` placeholder. Nothing
 learns from it and nothing pins it: `LauncherCoordinator.launch` records no visit for a contextual
@@ -331,7 +331,7 @@ offered under a `Use “…” with…` header **below every result**, whatever 
 row leads because it recognised the query; a fallback trails because nothing did.
 
 `Fallback` (`Launcher/Model/`) is the whole vocabulary: `.builtin(Builtin)` for the three shipped
-destinations and `.quicklink(UUID)` for a user's own. `Builtin` exists rather than a bare `CommandID`
+destinations. `Builtin` exists rather than a bare `CommandID`
 so `FallbackCoordinator.run` is **exhaustive**: a fourth built-in cannot compile without saying where
 its query goes. `Fallback.id` is deliberately the row's own `AppEntry.id`, which is what lets a stored
 order name a live row across a rename or a reinstall.
@@ -341,15 +341,6 @@ order name a live row across a rename or a reinstall.
 | Quick AI          | a fresh Quick AI chat, question already sent (`QuickAICoordinator.ask`)               | `aiEnabled`                                               |
 | Search Files      | the file-search screen, already narrowed                                              | `fileSearchEnabled`                                       |
 | Run Shell Command | `/bin/zsh`, streamed into the Command Output window                                   | always                                                    |
-| a quicklink       | its first `{argument}`                                                                | `quicklinksEnabled`, and the link has a placeholder       |
-
-**A quicklink earns a fallback row by declaring a placeholder**, nothing else:
-`QuicklinkDestination.containsPlaceholder`. `openQuicklink(id:filling:)` assigns the query to the
-first declared argument and opens at once when that was the only one owed; anything still missing
-sends the row to Search Quicklinks with its header fields pre-filled (see
-[quicklinks.md](quicklinks.md#arguments)). The seed never fills the **selection** field: that one is
-not an `{argument}` and is resolved by replacing the context, so seeding it through `userArguments`
-would silently do nothing.
 
 **Run Shell Command carries its own switch, not the custom-command library's.** Turning off Custom
 Commands hides a library of saved commands; it says nothing about a shell line someone types
@@ -360,7 +351,7 @@ shell config (`ll` should mean the reader's own alias) and takes the runner's de
 
 `FallbackStore` is a thin persistence shell over `Fallback.ordered(_:by:)`, which is pure and covered
 by `FallbackTests`: stored ids first, then anything the order has never seen, and a stored id with
-nothing behind it (a deleted quicklink) is skipped rather than resurrected. Settings ▸ Fallbacks
+nothing behind it (an unavailable fallback) is skipped rather than resurrected. Settings ▸ Fallbacks
 lists exactly `FallbackCoordinator.available`, so a fallback whose feature is off is absent from the
 pane as well as from the launcher, and reorders through ↑/↓ buttons like a favorite rather than
 introducing this codebase's first drag-reorder.
@@ -375,7 +366,7 @@ revealed: `activate` routes to `FallbackCoordinator.run` instead of `LauncherCoo
 ### User aliases
 
 `AliasStore` (`Launcher/Service/`) keeps one user-chosen alias per entry, keyed by `preferenceKey`
-like favorites and learned ranking, so every entry kind (apps, commands, quicklinks, snippets)
+like favorites and learned ranking, so every entry kind (apps, commands, snippets)
 can carry one. An alias is deliberate in a way no vendor field is, so an exact hit is rule 1 and a
 prefix hit rule 6. Only a hit **from its start** earns those rules; anywhere else the alias ranks as
 an alternate title by score, so `dark` finds an alias `toggle light / dark`, while `term` inside
@@ -393,13 +384,13 @@ on `LauncherItemsSection` puts an `AliasField` on each row, dressed like the `Sh
 beside it; edits store as typed and trim when the field loses focus, and a blank means none. That
 list filters by **membership only**, keeping the index's name order; re-ranking it per keystroke
 would move the row being edited out from under its own field editor. A pane with a hand-written row
-hands `AliasField` the key itself: Settings ▸ Quicklinks passes `Quicklink.entryID`, Settings ▸
+hands `AliasField` the key itself: Settings ▸
 Commands passes `CustomCommand.entryID`, Settings ▸ Extensions passes `extension:<name>/<command>`,
 Settings ▸ Window Management passes each command, custom size, layout and room's `AppEntry`, and each
 dims the field when the entry is hidden from launcher search, whose entry the ranker never sees.
 
 Aliases are stored in `launcherAliases`, and deleting what an alias points at
-(uninstalling an app, deleting a quicklink or custom command, uninstalling an extension) removes it
+(uninstalling an app, deleting a custom command, uninstalling an extension) removes it
 with the entry's other per-entry preferences.
 
 ### Alternate names
@@ -478,7 +469,7 @@ never suggested, however often they are opened:
 2. entries with a score above 1 and no bound shortcut, in empty-list order: a shortcut is already the
    faster way in;
 3. while fewer than five, built-in commands with no alias or shortcut, by
-   `CommandID.suggestionPriority`: Clipboard History, Search Files, then Create Quicklink and Create Snippet. A command whose feature is off is absent from the
+   `CommandID.suggestionPriority`: Clipboard History, Search Files, then Create Snippet. A command whose feature is off is absent from the
    index, so it is never offered.
 
 A suggested entry leaves its kind section below, so no row appears twice. `AppIndex.Results` carries
@@ -498,7 +489,7 @@ permission-aware failures. With the palette closed it targets the frontmost app,
 Quit All act on the same window a palette launch would have.
 
 System actions occupy their own launcher section and their own Settings pane. The empty-query publication
-order is applications, System Settings, quicklinks, snippets, system actions, window commands, custom
+order is applications, System Settings, snippets, system actions, window commands, custom
 commands, then built-in commands; the sectioned view filters in that same order so the visible rows remain
 identical to the flat selection index.
 Search, favorites, visibility and learned ranking work through the normal `AppEntry` path, and every
@@ -593,19 +584,10 @@ enters it through `RoomCoordinator.enterRoom(id:)`, which hides the palette itse
 the two room commands leave together with `windowRoomsShowInLauncher`. See
 [window-rooms.md](window-rooms.md).
 
-## Quicklinks
-
-`QuicklinkStore` supplies its slice the same way custom commands do, sorted pinned-first then
-alphabetically by `Quicklink.precedes`. Only the name is indexed (a URL is a subsequence of nearly
-any query), and a per-item "show in root search" flag filters the slice before it is published. The
-four Quicklinks commands are dropped from the built-in slice in the same publish while the feature is
-off, so a toggle can't leave the section and its commands out of step. See
-[quicklinks.md](quicklinks.md).
-
 ## Apple Shortcuts
 
 `AppleShortcutCoordinator` reads the Shortcuts app's library through `/usr/bin/shortcuts` and supplies
-it as its own slice right after Quicklinks, re-reading on every launcher open. Only the name is indexed,
+it as its own slice right after extension commands, re-reading on every launcher open. Only the name is indexed,
 and the entry id is keyed on the shortcut's UUID, so an alias or binding survives a rename in
 Shortcuts. See [apple-shortcuts.md](apple-shortcuts.md).
 
@@ -649,8 +631,8 @@ and three places read it: `FeatureCommandsSection` draws the pane's rows from it
 category gate for it in both `isVisible` and `allowsHotKey`. Stamping the entry rather than sniffing its
 id is what keeps "which pane owns this" out of the entry-ID namespace.
 
-Eight panes own commands today: AI, Quick Actions, File Search, Snippets, Navigation,
-Window Management, Clipboard and Quicklinks. What is left in Settings › Commands is
+Seven panes own commands today: AI, Quick Actions, File Search, Snippets, Navigation,
+Window Management and Clipboard. What is left in Settings › Commands is
 the set no feature switch governs: Calculator History, Check
 for Updates, Tinycast Settings, About and Quit.
 
@@ -763,7 +745,7 @@ rule: per kind, and a new `Kind` case has to answer it to compile. Applications,
 Commands, Quick Actions, System Actions, Window Commands, Window Layouts, Rooms and extension commands each
 draw a per-row checkbox in their pane, so they carry it. Snippets do not: their pane lists a record
 with its own switches, not a launcher checkbox; a hide nothing in Settings can visibly undo is a
-trap, not a shortcut. Quicklinks and custom commands differ: each editor has its own **Show in root
+trap, not a shortcut. Custom commands differ: the editor has its own **Show in root
 search** switch, so the row offers **Hide from Root Search** and `hideFromSearch(at:)` clears that
 `showsInRootSearch` flag instead of writing `VisibilityStore`.
 `AppActionsMenu` adds the query-driven guard the favorites row already uses: a typed URL lives only

@@ -86,9 +86,8 @@ Where a reset leaves the highlight is the screen's to say too. Every reset (an o
 new filter) goes through `RootPaletteView.land()`, which reads `landingSelection`, so handlers that
 fire in one update agree whatever order they run in. `onAppear` lands as well: the first show builds
 the view after `prepare` has run, so no change handler ever sees that reset. The landing is row 0 on
-every screen but two: the clipboard lands past its pins
-([clipboard.md](clipboard.md#pinned-entries)), and Search Quicklinks lands on the row a prompt names
-([quicklinks.md](quicklinks.md)).
+every screen but one: the clipboard lands past its pins
+([clipboard.md](clipboard.md#pinned-entries)).
 
 | Mode                   | Screen                      | Inner list                                                                                               |
 | ---------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -99,8 +98,6 @@ every screen but two: the clipboard lands past its pins
 | `.customCommandEditor` | `CustomCommandEditorScreen` | `CustomCommandEditorView` (see [custom-commands.md](custom-commands.md#launcher-editor))                 |
 | `.customCommands`      | `CustomCommandListScreen`   | `CustomCommandList` + script preview (see [custom-commands.md](custom-commands.md#launcher-integration)) |
 | `.uninstall`           | `UninstallScreen`           | `UninstallList` (see [uninstall.md](uninstall.md))                                                       |
-| `.quicklinks`          | `QuicklinkListScreen`       | `QuicklinkList` + preview (see [quicklinks.md](quicklinks.md#search-quicklinks))                         |
-| `.quicklinkEditor`     | `QuicklinkEditorScreen`     | `QuicklinkEditorView` (see [quicklinks.md](quicklinks.md#launcher-editor))                               |
 | `.snippets`            | `SnippetsScreen`            | `SnippetsList` + preview (see [snippets.md](snippets.md#search-snippets))                                |
 | `.snippetEditor`       | `SnippetEditorScreen`       | `SnippetEditorView` (see [snippets.md](snippets.md#launcher-editor))                                     |
 | `.extensionCommand`    | `ExtensionCommandScreen`    | `ExtensionCommandView` (see [extensions.md](extensions.md))                                              |
@@ -188,9 +185,9 @@ a third screen; ringing round forever therefore never grows the stack past two.
 ### Inline row arguments
 
 A selected row can declare arguments, and they are typed **in the header, beside the search field**,
-not on a screen of their own. Three features answer this way, each owning its own strip: an extension
-command through `ExtensionArgumentsAccessory`, a quicklink through `QuicklinkArgumentsAccessory`, a
-custom command through `CustomCommandArgumentsAccessory`. The last two draw the same fields,
+not on a screen of their own. Two features answer this way, each owning its own strip: an extension
+command through `ExtensionArgumentsAccessory`, a
+custom command through `CustomCommandArgumentsAccessory`. The custom command draws
 `DesignSystem/InlineArgumentFields`; an extension draws its own. The palette knows none of them: `PaletteScreen.headerAccessory(at:focus:)` hands back a `PaletteHeaderAccessory`:
 a width, the field names in Tab order, the first field still owed a value, a menu for a field that is
 chosen rather than typed, and an opaque view. That costs the header its one simple rule, so it holds
@@ -204,7 +201,7 @@ these invariants:
 - **`Placement` is what a strip does to the field beside it.** `.afterQuery` (root search) drops the
   prompt and squeezes the field to the typed text, so the chips follow what was typed and a glyph
   anchors them to the row. `.besideSearchField` (a screen of its own, where that row is already
-  listed) keeps the prompt and sizes the field to it, so an empty field reads "Search quicklinks…"
+  listed) keeps the prompt and sizes the field to it, so an empty field reads its prompt
   with the chip after it and no glyph repeating the row below. One measurement serves both: the
   field's own text, which is the prompt when nothing is typed and "" under `.afterQuery`.
 - Argument focus is its own `@FocusState`, `argumentFocused`, keyed by field id. Every way out
@@ -226,8 +223,7 @@ these invariants:
 The typed values live on `PaletteState.commandArguments`, keyed by
 `PaletteState.argumentKey(entryID, field)` (the argument's name, or a custom command's positional
 `$1`–`$3`) and are cleared with the rest of the screen.
-`PaletteState.pendingArgumentEntryID` is how a _shortcut_ reaches them: a quicklink opened with values
-still missing shows its own screen and names the row, and the header focuses that row's first empty
+`PaletteState.pendingArgumentEntryID` is how a _shortcut_ reaches them: it names the row, and the header focuses that row's first empty
 field instead of the search field. On first mount the view handles the pending request after landing;
 later requests wait a turn for the show's navigation to settle. A custom command has no screen of
 its own, so it also sets `argumentEntryID`, which lists that row alone in root search while the query
@@ -245,7 +241,7 @@ button per configured `AppSettings.compactBarCommands` entry whose feature
 `AppIndex.isCommandEnabled` reports on. General settings shows **Compact Shortcuts** only
 when Compact is selected: an ordered list of zero to four unique commands, with add, replace,
 remove and move controls. The default is Clipboard History, on for a new
-install, then Search Files and Search Quicklinks; Search Snippets and Quick
+install, then Search Files; Search Snippets and Quick
 AI are also available. Disabled features retain their configured positions but disappear from the
 bar until re-enabled; Settings still offers them, under **Off** in both menus and marked Off in the
 list, so a slot can be ready before its feature is.

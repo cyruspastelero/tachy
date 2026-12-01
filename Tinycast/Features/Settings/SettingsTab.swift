@@ -1,5 +1,5 @@
 enum SettingsTab: CaseIterable, Identifiable {
-    case general, applications, systemSettings, systemActions, commands, quicklinks,
+    case general, applications, systemSettings, systemActions, commands,
         appleShortcuts,
         fallbacks, clipboard, snippets, fileSearch, windowManagement, navigation,
         dictation, ai, quickActions, extensions, permissions, about
@@ -19,7 +19,6 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .systemSettings: "system-settings"
         case .systemActions: "system-actions"
         case .commands: "commands"
-        case .quicklinks: "quicklinks"
         case .appleShortcuts: "apple-shortcuts"
         case .fallbacks: "fallbacks"
         case .clipboard: "clipboard"
@@ -43,7 +42,6 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .systemSettings: return String(localized: "System Settings")
         case .systemActions: return String(localized: "System Actions")
         case .commands: return String(localized: "Commands")
-        case .quicklinks: return String(localized: "Quicklinks")
         case .appleShortcuts: return String(localized: "Apple Shortcuts")
         case .fallbacks: return String(localized: "Fallbacks")
         case .ai: return String(localized: "AI")
@@ -67,7 +65,6 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .systemSettings: return "gearshape.fill"
         case .systemActions: return "bolt.fill"
         case .commands: return "terminal.fill"
-        case .quicklinks: return "link"
         case .appleShortcuts: return "square.2.layers.3d.fill"
         case .fallbacks: return "arrow.turn.down.right"
         case .ai: return "sparkles"
@@ -88,7 +85,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         switch self {
         case .general, .systemSettings, .fallbacks, .about: return .gray
         case .commands, .navigation: return .graphite
-        case .permissions, .quicklinks, .fileSearch: return .blue
+        case .permissions, .fileSearch: return .blue
         case .applications: return .cyan
         case .windowManagement: return .mint
         case .extensions: return .green
@@ -121,7 +118,7 @@ enum SettingsSection: CaseIterable, Identifiable {
         case .general: return [.general, .permissions]
         case .launcher:
             return [
-                .applications, .systemSettings, .systemActions, .commands, .quicklinks,
+                .applications, .systemSettings, .systemActions, .commands,
                 .appleShortcuts, .fallbacks
             ]
         case .features:

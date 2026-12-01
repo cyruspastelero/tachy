@@ -23,7 +23,7 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ CustomWindowSize{,Store} · Room/* ·                                        │
 │ PaletteRowIndex ·                                                          │
 │ Uninstall{Target,SearchRoot,Rules,Protection,Plan} ·                       │
-│ Quicklink{,Destination,Store,Archive} · AppleShortcut ·                    │
+│ LinkDestination · AppleShortcut ·                                          │
 │ Snippets/Model/* ·                                                         │
 │ ShellCommandRunner · DoubleTap{Modifier,Detector} · ClipboardStore ·       │
 │ AppSettingsKey ·                                                           │
@@ -39,8 +39,8 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ AXWindowAccess · AXScreens · WindowInventory · WindowLayoutRunner ·        │
 │ RoomWindowSweep · RoomRunner ·                                             │
 │ IconCache · WindowMover · UninstallScanner · UninstallRunner ·             │
-│ SystemActionRunner · QuicklinkLauncher · TextInjector ·             │
-│ SnippetKeywordListener · NotesRepository · CurrencyRateStore · Paster ·    │
+│ SystemActionRunner · LinkLauncher · TextInjector ·                         │
+│ SnippetKeywordListener · CurrencyRateStore · Paster ·                      │
 │ HotKeyCenter · HyperKeyTap · KeyboardRemapper · ModifierTapMonitor ·       │
 │ SecureInputMonitor · RunningAppsMonitor ·                                  │
 │ AXMenuAccess · WindowZOrder · WindowSwitchSweep ·                          │
@@ -63,7 +63,7 @@ in whichever of the two owns it.
 - **`Model/`: pure.** Foundation only, plus SQLite3 or CoreGraphics where the data demands it.
   Everything from the environment is **injected**: `CalcEngine` takes `now` / `calendar` / `rates`,
   `LauncherRankingStore` takes `now` and its file URL, `WindowActionMemory` takes `now` as a parameter,
-  `UninstallRules` is handed directory _names_ rather than URLs, and `QuicklinkStore` is handed the home
+  `UninstallRules` is handed directory _names_ rather than URLs, and `LinkDestination` is handed the home
   directory. This is the layer that **decides** things.
 - **`Service/`: effects.** Stores, monitors, runners, scanners and AppKit glue. Every `AXUIElement`
   call, `CGEventTap`, `NSWorkspace.open`, `URLSession` request, `FileManager` walk and CoreAudio read
@@ -86,7 +86,7 @@ the shared primitives and system shims every feature draws on. Neither may depen
 ## Single-owner core
 
 `AppCore.shared` (`App/AppCore.swift`) is a `@MainActor` singleton owning every long-lived thing in the
-app: the stores (`AppIndex`, `ClipboardStore`, `SnippetsStore`, `QuicklinkStore`, `CustomCommandStore`,
+app: the stores (`AppIndex`, `ClipboardStore`, `SnippetsStore`, `CustomCommandStore`,
 `FavoritesStore`, `VisibilityStore`, `AliasStore`, `LauncherRankingStore`, `CalculatorHistoryStore`,
 `CurrencyRateStore`), the managers, monitors and clocks
 (`ClipboardManager`, the opt-in `ClipboardTextIndexer`, the opt-in `SettingsFileRepository`, the
@@ -104,7 +104,7 @@ launch. That is the one wiring point, and `start` reads as the app's whole boot 
 **Feature actions live on that feature's coordinator, and a view must never reach past a coordinator
 into a store to mutate it.** That is the rule; `AppCore` holds only the closure wiring that connects a
 hotkey to a coordinator. Views inject `AppCore` through `@Environment` and use it as the _locator_ for
-those coordinators: `core.quicklinkCoordinator.deleteQuicklink(…)` is the shape, and the alternative
+those coordinators: `core.customCommandCoordinator.removeCustomCommand(…)` is the shape, and the alternative
 is injecting fifteen coordinators separately for no gain. Reading a store off `AppCore` to render it is
 fine too; deciding something with one is what the rule forbids. `showNotice`, `confirm`,
 `reportFailure`, `showMessage` and `pickVolume` are forwarders on `AppCore` itself, so
@@ -243,7 +243,7 @@ and nothing is copied.
   collections are atomic. Settings reapplies later unacknowledged edits when a value arrives, so a
   pane keeps the user's latest input while the main app catches up. Each process writes the
   resulting values into its defaults before its stores reload, since cfprefsd delivers writes late.
-  Quicklinks, chat presets, custom quick actions, the login item and the learning stores (ranking,
+  Chat presets, custom quick actions, the login item and the learning stores (ranking,
   calculator history) are domains, re-read whole; the ranking's write settles before the
   peer is told. A store a pane writes outside defaults must be a `SharedDomain`, or the main app writes
   its stale copy back; `AppCore` binds every case in a switch, so a new one fails to build until both
@@ -326,7 +326,7 @@ Tinycast/
   Features/
     PaletteRowIndex.swift   the flat selection index, palette-owned, so it sits at the top
     Launcher/ Clipboard/ Calculator/ FileSearch/ MenuSearch/
-    Quicklinks/ Snippets/ Uninstall/ SystemActions/ CustomCommands/ HotKeys/
+    Snippets/ Uninstall/ SystemActions/ CustomCommands/ HotKeys/
     WindowManagement/ Onboarding/ Updates/ AI/ Settings/
     Extensions/
         Model/      pure: the harness inputs

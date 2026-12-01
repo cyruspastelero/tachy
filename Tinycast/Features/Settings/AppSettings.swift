@@ -437,41 +437,9 @@ final class AppSettings {
         }
     }
 
-    /// Off means fully off: no launcher entries and no registered shortcut.
-    var quicklinksEnabled: Bool {
-        didSet { defaults.set(quicklinksEnabled, forKey: Key.quicklinksEnabled.rawValue) }
-    }
-
-    var quicklinksShowInLauncher: Bool {
-        didSet {
-            defaults.set(quicklinksShowInLauncher, forKey: Key.quicklinksShowInLauncher.rawValue)
-        }
-    }
-
     /// Off means the Shortcuts tool is never run, down to a bound shortcut running nothing.
     var appleShortcutsEnabled: Bool {
         didSet { defaults.set(appleShortcutsEnabled, forKey: Key.appleShortcutsEnabled.rawValue) }
-    }
-
-    /// Ask for a new window rather than a tab; off is the macOS default.
-    var quicklinkOpensNewWindow: Bool {
-        didSet {
-            defaults.set(quicklinkOpensNewWindow, forKey: Key.quicklinkOpensNewWindow.rawValue)
-        }
-    }
-
-    var quicklinkPassesSelectedText: Bool {
-        didSet {
-            defaults.set(
-                quicklinkPassesSelectedText, forKey: Key.quicklinkPassesSelectedText.rawValue)
-        }
-    }
-
-    var quicklinkConfirmsBeforeDelete: Bool {
-        didSet {
-            defaults.set(
-                quicklinkConfirmsBeforeDelete, forKey: Key.quicklinkConfirmsBeforeDelete.rawValue)
-        }
     }
 
     /// Whether settings.json mirrors these settings; `AppCore` starts and stops the mirror.
@@ -546,11 +514,6 @@ final class AppSettings {
         case .windowKeepsProportions: adopt(\.windowKeepsProportions, from: stored)
         case .windowLayoutsShowInLauncher: adopt(\.windowLayoutsShowInLauncher, from: stored)
         case .windowRoomsShowInLauncher: adopt(\.windowRoomsShowInLauncher, from: stored)
-        case .quicklinksEnabled: adopt(\.quicklinksEnabled, from: stored)
-        case .quicklinksShowInLauncher: adopt(\.quicklinksShowInLauncher, from: stored)
-        case .quicklinkOpensNewWindow: adopt(\.quicklinkOpensNewWindow, from: stored)
-        case .quicklinkPassesSelectedText: adopt(\.quicklinkPassesSelectedText, from: stored)
-        case .quicklinkConfirmsBeforeDelete: adopt(\.quicklinkConfirmsBeforeDelete, from: stored)
         case .appleShortcutsEnabled: adopt(\.appleShortcutsEnabled, from: stored)
         case .extensionsEnabled: adopt(\.extensionsEnabled, from: stored)
         case .extensionsShowInLauncher: adopt(\.extensionsShowInLauncher, from: stored)
@@ -769,17 +732,7 @@ final class AppSettings {
         windowRoomsShowInLauncher =
             defaults.object(forKey: Key.windowRoomsShowInLauncher.rawValue) == nil
             || defaults.bool(forKey: Key.windowRoomsShowInLauncher.rawValue)
-        quicklinksEnabled = defaults.bool(forKey: Key.quicklinksEnabled.rawValue)
-        quicklinksShowInLauncher =
-            defaults.object(forKey: Key.quicklinksShowInLauncher.rawValue) == nil
-            || defaults.bool(forKey: Key.quicklinksShowInLauncher.rawValue)
         appleShortcutsEnabled = defaults.bool(forKey: Key.appleShortcutsEnabled.rawValue)
-        quicklinkOpensNewWindow = defaults.bool(forKey: Key.quicklinkOpensNewWindow.rawValue)
-        quicklinkPassesSelectedText = defaults.bool(
-            forKey: Key.quicklinkPassesSelectedText.rawValue)
-        quicklinkConfirmsBeforeDelete =
-            defaults.object(forKey: Key.quicklinkConfirmsBeforeDelete.rawValue) == nil
-            || defaults.bool(forKey: Key.quicklinkConfirmsBeforeDelete.rawValue)
         settingsFileEnabled = defaults.bool(forKey: Key.settingsFileEnabled.rawValue)
     }
 }

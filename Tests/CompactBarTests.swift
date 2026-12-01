@@ -17,9 +17,9 @@ struct CompactBarTests {
     static func main() throws {
         let defaults = CommandID.defaultCompactBarCommands
         check(
-            defaults == [.clipboardHistory, .searchFiles, .searchQuicklinks],
+            defaults == [.clipboardHistory, .searchFiles],
             "the always-on commands lead the default")
-        check(CommandID.compactBarOptions.count == 5, "five supported destinations")
+        check(CommandID.compactBarOptions.count == 4, "four supported destinations")
         for count in 0...CommandID.compactBarLimit {
             let commands = Array(defaults.prefix(count))
             var selection = CompactBarSelection()
@@ -51,8 +51,7 @@ struct CompactBarTests {
             "all additional destinations retain their order")
         for invalid in [
             ["unknown"], [CommandID.quit.rawValue],
-            [CommandID.searchFiles.rawValue, CommandID.searchFiles.rawValue],
-            Array(CommandID.compactBarOptions.prefix(5)).map(\.rawValue)
+            [CommandID.searchFiles.rawValue, CommandID.searchFiles.rawValue]
         ] {
             check(
                 CommandID.compactBarCommands(from: invalid) == nil,

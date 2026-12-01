@@ -168,7 +168,7 @@ struct HotKeyDispatchTests {
         let actions: [HotKeyAction] = [
             .command(.sample), .customCommand(id: UUID()), .windowCommand(id: .sample),
             .windowLayout(id: UUID()), .windowRoom(id: UUID()), .customWindowSize(id: UUID()),
-            .quicklink(id: UUID()), .quickAction(id: UUID()), .appleShortcut(id: UUID()),
+            .quickAction(id: UUID()), .appleShortcut(id: UUID()),
             .snippet(id: "sample"), .extensionCommand(entryID: "sample"), .dictation
         ]
         for (offset, action) in actions.enumerated() {
@@ -180,7 +180,7 @@ struct HotKeyDispatchTests {
         refused = Set(actions)
         manager.applyAllowance()
         check("refused actions unregister", !actions.contains(where: registered))
-        let late = HotKeyAction.quicklink(id: UUID())
+        let late = HotKeyAction.quickAction(id: UUID())
         refused.insert(late)
         manager.setBinding(.combo(KeyShortcut(carbonKeyCode: kVK_ANSI_Q, carbonModifiers: cmdKey)), for: late)
         check("binding a refused action leaves it unregistered", !registered(late))
@@ -208,7 +208,7 @@ struct HotKeyDispatchTests {
         var snippetsLoaded = false
         relaunched.allowsAction = { $0 != snippet || snippetsLoaded }
         relaunched.load(
-            customCommandIDs: [], quicklinkIDs: [], windowLayoutIDs: [], windowRoomIDs: [],
+            customCommandIDs: [], windowLayoutIDs: [], windowRoomIDs: [],
             customWindowSizeIDs: [], quickActionIDs: [])
         check("a loaded manager registers nothing", relaunchedCenter.entries.isEmpty)
         relaunched.activate()

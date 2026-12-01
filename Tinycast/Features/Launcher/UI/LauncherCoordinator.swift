@@ -9,7 +9,6 @@ final class LauncherCoordinator {
     private let settingsCoordinator: SettingsCoordinator
     private let customCommandCoordinator: CustomCommandCoordinator
     private let systemActionCoordinator: SystemActionCoordinator
-    private let quicklinkCoordinator: QuicklinkCoordinator
     private let windowCommandCoordinator: WindowCommandCoordinator
     private let windowLayoutCoordinator: WindowLayoutCoordinator
     private let snippetCoordinator: SnippetCoordinator
@@ -26,7 +25,6 @@ final class LauncherCoordinator {
         settingsCoordinator: SettingsCoordinator,
         customCommandCoordinator: CustomCommandCoordinator,
         systemActionCoordinator: SystemActionCoordinator,
-        quicklinkCoordinator: QuicklinkCoordinator,
         windowCommandCoordinator: WindowCommandCoordinator,
         windowLayoutCoordinator: WindowLayoutCoordinator,
         snippetCoordinator: SnippetCoordinator,
@@ -42,7 +40,6 @@ final class LauncherCoordinator {
         self.settingsCoordinator = settingsCoordinator
         self.customCommandCoordinator = customCommandCoordinator
         self.systemActionCoordinator = systemActionCoordinator
-        self.quicklinkCoordinator = quicklinkCoordinator
         self.windowCommandCoordinator = windowCommandCoordinator
         self.windowLayoutCoordinator = windowLayoutCoordinator
         self.snippetCoordinator = snippetCoordinator
@@ -122,12 +119,6 @@ final class LauncherCoordinator {
             extensionCoordinator.runExtensionCommand(app, arguments: arguments)
             return
         }
-        // Before the palette hides: an unfilled quicklink stays up to ask first.
-        if app.kind == .quicklink {
-            guard let id = Quicklink.id(fromEntryID: app.id) else { return }
-            quicklinkCoordinator.openQuicklink(id: id, values: arguments)
-            return
-        }
         if app.kind == .appleShortcut {
             guard let id = AppleShortcut.id(fromEntryID: app.id) else { return }
             core.appleShortcutCoordinator.run(id: id)
@@ -145,7 +136,7 @@ final class LauncherCoordinator {
             guard let snippetID = StoredSnippet.id(fromEntryID: app.id) else { return }
             snippetCoordinator.expandSnippet(id: snippetID, target: previous)
         case .command, .quickAction, .customCommand, .systemAction, .windowCommand, .windowLayout,
-            .windowRoom, .quicklink, .appleShortcut, .extensionCommand:
+            .windowRoom, .appleShortcut, .extensionCommand:
             break  // handled above
         }
     }
@@ -182,8 +173,6 @@ final class LauncherCoordinator {
             windowSwitchCoordinator.show(backwards: true)
         case .openInBrowser, .runShellCommand:
             break  // Query-driven: each runs where the typed text is, never through this funnel.
-        case .searchQuicklinks:
-            paletteCoordinator.togglePalette(mode: .quicklinks)
         case .searchSnippets:
             snippetCoordinator.showSnippets()
         case .createSnippet:
@@ -202,18 +191,10 @@ final class LauncherCoordinator {
             core.roomCoordinator.enterPreviousRoom()
         case .tidyCurrentRoom:
             core.roomCoordinator.tidyCurrentRoom()
-        case .createQuicklink:
-            quicklinkCoordinator.editQuicklink(nil)
         case .createCustomCommand:
             customCommandCoordinator.editCustomCommand(nil)
         case .searchCustomCommands:
             customCommandCoordinator.showCustomCommands()
-        case .importQuicklinks:
-            dismissPalette()
-            Task { await quicklinkCoordinator.importQuicklinks() }
-        case .exportQuicklinks:
-            dismissPalette()
-            Task { await quicklinkCoordinator.exportQuicklinks() }
         case .checkForUpdates:
             dismissPalette()
             core.updateCoordinator.checkForUpdates()
@@ -248,10 +229,6 @@ final class LauncherCoordinator {
     func argumentValues(for entry: AppEntry) -> [String: String] {
         let palette = core.palette
         switch entry.kind {
-        case .quicklink:
-            guard let quicklink = Quicklink.id(fromEntryID: entry.id).flatMap(core.quicklinks.quicklink)
-            else { return [:] }
-            return QuicklinkArgumentsAccessory.values(for: quicklink, vm: palette)
         case .customCommand:
             guard let command = core.customCommands.command(entryID: entry.id) else { return [:] }
             return CustomCommandArgumentsAccessory.values(for: command, vm: palette)

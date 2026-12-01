@@ -44,7 +44,7 @@ struct SnippetsTests {
             StoredSnippet.id(fromEntryID: first.entryID) == first.id)
         check(
             "another kind's entry id resolves to no snippet",
-            StoredSnippet.id(fromEntryID: "quicklink:" + first.id) == nil)
+            StoredSnippet.id(fromEntryID: "custom-command:" + first.id) == nil)
         check(
             "source revision is deterministic",
             SnippetSourceRevision(content: "same") == SnippetSourceRevision(content: "same"))
@@ -1539,7 +1539,7 @@ struct SnippetsTests {
             ).text == "[]")
     }
 
-    /// Shared with Quicklinks: bare strings, encoding, and the `{selectedText}` alias.
+    /// Bare strings, encoding, and the `{selectedText}` alias.
     private static func testArgumentsPrompt() {
         let emails = SnippetTemplateEngine.MissingArgument(
             name: SnippetTemplateEngine.defaultArgumentName,
@@ -1668,7 +1668,7 @@ struct SnippetsTests {
         let aliasSnippet = record(
             "/tmp/alias.md", Snippet(name: "Alias", text: "[{selectedText}]"))
         check(
-            "a snippet may use the alias too — it is not quicklink-only",
+            "a snippet may use the alias too",
             SnippetTemplateEngine.expand(aliasSnippet, snippets: [], context: context).text
                 == "[a b&c]")
 

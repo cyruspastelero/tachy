@@ -80,13 +80,11 @@ Shortcuts are also spelled as typeable chords (`ctrl+option+left`) in the opt-in
 `HotKeySpelling` is that grammar; `HotKeySettingsFile` applies through `setBinding`, so `UserDefaults`
 stays the one store either way.
 
-System Settings panes use `boundPaneBundleIDs`; custom commands, quicklinks, window layouts, rooms
-and custom window sizes use their stable UUIDs in `boundCustomCommandIDs`, `boundQuicklinkIDs`,
-`boundWindowLayoutIDs`, `boundWindowRoomIDs` and `boundCustomWindowSizeIDs`. Those five are the per-item case (unlike a fixed catalog, there is no `allCases` to walk), so each needs an index for `start()`
+System Settings panes use `boundPaneBundleIDs`; custom commands, window layouts, rooms
+and custom window sizes use their stable UUIDs in `boundCustomCommandIDs`,
+`boundWindowLayoutIDs`, `boundWindowRoomIDs` and `boundCustomWindowSizeIDs`. Those four are the per-item case (unlike a fixed catalog, there is no `allCases` to walk), so each needs an index for `start()`
 to re-register from
-and to prune bindings whose record was deleted while Tinycast wasn't running. That prune is why
-`QuicklinkStore` loads at launch even when the feature is off
-(see [quicklinks.md](quicklinks.md#hotkeys)).
+and to prune bindings whose record was deleted while Tinycast wasn't running.
 Apple Shortcuts keep the same kind of index in `boundAppleShortcutIDs`, pruned not at launch but after
 the first successful read of the library, since a failed read looks exactly like deletion
 (see [apple-shortcuts.md](apple-shortcuts.md#sweeping-deleted-shortcuts)).
@@ -117,7 +115,7 @@ The chord registers regardless of the launcher row. Search Files
 re-checks its feature switch before opening; see [file-search.md](file-search.md#invocation). A hidden launcher row does not disable its shortcut, but
 disabling the feature does: whatever `AppCore.allowsHotKeyAction` refuses, `HotKeyManager.applyAllowance`
 unregisters from Carbon, so the key reaches other apps rather than being swallowed and ignored.
-Disabling one snippet, quicklink or custom command does the same for its own shortcut. Snippets load
+Disabling one snippet or custom command does the same for its own shortcut. Snippets load
 after `start()`, so their shortcuts register once the store's `snippets` arrive.
 
 System actions and window commands are the fixed-catalog case: they persist under

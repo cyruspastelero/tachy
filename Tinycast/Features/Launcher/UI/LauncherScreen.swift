@@ -162,13 +162,6 @@ struct LauncherScreen: PaletteScreen {
         -> PaletteHeaderAccessory?
     {
         guard let entry = entry(at: selection) else { return nil }
-        // A quicklink asks for its values in root search too, so the fallback never leaves it.
-        if entry.kind == .quicklink {
-            return QuicklinkArgumentsAccessory.make(
-                quicklink: quicklink(for: entry), core: core, vm: vm, focus: focus,
-                placement: .afterQuery, onOpenOptions: openArgumentOptions,
-                onSubmit: { activate(at: selection) })
-        }
         if entry.kind == .customCommand {
             return CustomCommandArgumentsAccessory.make(
                 command: core.customCommands.command(entryID: entry.id), vm: vm,
@@ -185,10 +178,6 @@ struct LauncherScreen: PaletteScreen {
     private func headerFieldBinding(entry: AppEntry, name: String) -> Binding<String> {
         let key = PaletteState.argumentKey(entry.id, name)
         return Binding(get: { vm.commandArguments[key] ?? "" }, set: { vm.commandArguments[key] = $0 })
-    }
-
-    private func quicklink(for entry: AppEntry) -> Quicklink? {
-        Quicklink.id(fromEntryID: entry.id).flatMap(core.quicklinks.quicklink)
     }
 
     private func entry(at selection: Int) -> AppEntry? {
@@ -297,19 +286,10 @@ struct LauncherScreen: PaletteScreen {
         case .quit, .forceQuit: return quit(at: selection, force: shortcut == .forceQuit)
         case .restart: return restart(at: selection)
         case .edit: return editItem(at: selection)
-        case .copyPath: return copyQuicklink(at: selection)
         case .favoriteSlot(let index): return launchFavorite(at: index)
         case .copyCalculation: return copyCalculation(at: selection)
         default: return false
         }
-    }
-
-    private func copyQuicklink(at selection: Int) -> Bool {
-        guard let app = entry(at: selection), app.kind == .quicklink,
-            let quicklink = quicklink(for: app)
-        else { return false }
-        core.quicklinkCoordinator.copyQuicklink(id: quicklink.id)
-        return true
     }
 
     private func copyCalculation(at selection: Int) -> Bool {
@@ -335,9 +315,6 @@ struct LauncherScreen: PaletteScreen {
     private func editItem(at selection: Int) -> Bool {
         guard let entry = entry(at: selection) else { return false }
         switch entry.kind {
-        case .quicklink:
-            guard let quicklink = quicklink(for: entry) else { return false }
-            core.quicklinkCoordinator.editQuicklink(quicklink)
         case .snippet:
             guard let id = StoredSnippet.id(fromEntryID: entry.id),
                 let record = core.snippetsStore.record(id: id)
@@ -407,10 +384,8 @@ struct LauncherScreen: PaletteScreen {
         guard let app = entry(at: selection), !CommandCatalog.isQueryDriven(app),
             let index = rows.firstIndex(of: .entry(app))
         else { return false }
-        // Each editor's Show in root search toggle is the undo, so neither hide is one-way.
-        if let id = Quicklink.id(fromEntryID: app.id) {
-            core.quicklinkCoordinator.setQuicklinkShowsInRootSearch(false, id: id)
-        } else if let id = CustomCommand.id(fromEntryID: app.id) {
+        // The editor's Show in root search toggle is the undo, so the hide is not one-way.
+        if let id = CustomCommand.id(fromEntryID: app.id) {
             core.customCommandCoordinator.setCustomCommandShowsInRootSearch(false, id: id)
         } else if app.canHideFromSearch {
             visibility.setItemVisible(false, for: app)

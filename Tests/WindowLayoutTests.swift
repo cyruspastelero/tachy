@@ -124,7 +124,7 @@ struct WindowLayoutTests {
         expect(
             WindowLayout.id(fromEntryID: value.entryID) == value.id, "the entry id round-trips")
         expect(
-            WindowLayout.id(fromEntryID: "quicklink:\(value.id)") == nil,
+            WindowLayout.id(fromEntryID: "snippet:\(value.id)") == nil,
             "another feature's entry id is not claimed")
         expect(
             WindowLayout.id(fromEntryID: "window-layout:not-a-uuid") == nil,

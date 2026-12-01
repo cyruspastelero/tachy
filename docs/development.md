@@ -53,7 +53,7 @@ download on demand; none are app resources.
 
 Debug builds are a separate channel: **`Tinycast Dev.app`**, bundle id `com.abueammar.tinycast.dev`.
 Every persisted thing is keyed by bundle id: `~/Library/Preferences/<id>.plist` (settings and hotkey
-bindings), `~/Library/Application Support/<id>/` (the onboarding marker, snippets, quicklinks,
+bindings), `~/Library/Application Support/<id>/` (the onboarding marker, snippets,
 clipboard history, calculator history and launch ranking; snippets unless
 a folder is chosen),
 `~/Library/Caches/<id>/` (exchange rates, the update check, staged downloads), the opt-in

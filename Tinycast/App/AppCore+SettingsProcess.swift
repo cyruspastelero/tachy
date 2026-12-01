@@ -10,13 +10,6 @@ extension AppCore {
     /// Exhaustive, so a new domain fails to build until both roles know how to re-read it.
     private func sharedDomain(_ domain: SharedDomain) -> SharedStateMirror.Domain {
         switch domain {
-        case .quicklinks:
-            .init(
-                observe: { [quicklinks] in _ = quicklinks.quicklinks },
-                reload: { [quicklinks] in
-                    quicklinks.load()
-                    quicklinks.onChange?(quicklinks.quicklinks)
-                })
         case .chatPresets:
             .init(
                 observe: { [chatPresets] in _ = chatPresets.presets },

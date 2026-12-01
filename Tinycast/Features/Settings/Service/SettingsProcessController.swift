@@ -148,10 +148,6 @@ final class SettingsProcessController {
             core.customCommandCoordinator.editCustomCommand(id.flatMap(core.customCommands.command(id:)))
         case .deleteCustomCommand(let id):
             core.customCommandCoordinator.removeCustomCommand(id: id)
-        case .editQuicklink(let id):
-            core.quicklinkCoordinator.editQuicklink(id.flatMap(core.quicklinks.quicklink(id:)))
-        case .deleteQuicklink(let id):
-            Task { await core.quicklinkCoordinator.removeQuicklink(id: id) }
         case .editSnippet(let id):
             core.snippetCoordinator.editSnippet(id.flatMap(core.snippetsStore.record(id:)))
         case .createRoom:

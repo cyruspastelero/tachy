@@ -74,7 +74,7 @@ enum SnippetTemplateEngine {
         let readsSelection: Bool
     }
 
-    /// Formatting the result asks for: none for a snippet, percent-encoding for a quicklink URL.
+    /// Formatting the result asks for: none for a snippet, percent-encoding for a URL.
     enum ValueEncoding: Sendable {
         case none
         case percentEncoding
