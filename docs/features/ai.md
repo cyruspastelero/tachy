@@ -15,16 +15,19 @@ picker. ⌘J hands a Quick AI conversation to the window.
 
 - **AI is off out of the box, and off means fully off.** `AppSettings.aiEnabled` is the flag:
   no `Quick AI` or `AI Chat` command in the launcher, no history database opened or created, no
-  `chat-presets.json` read, no Codex helper for chat, no stop for it on Tab's ring, the palette leaves `.ai` and the window closes.
-  Installed providers may still remain available for Quick Actions, which has its own switch and route. Turning AI off cancels
+  `chat-presets.json` read, no stop for it on Tab's ring, the palette leaves `.ai` and the window closes.
+  API connections stay available to Quick Actions, which has its own switch and route. Turning AI off cancels
   every streaming reply and drops both transcripts, but touches neither the saved conversations in
   `ai-chats.sqlite3` nor a Keychain key.
-- **Installed model discovery is per-provider.** Settings → AI → Providers keeps Codex, Claude, Grok,
-  OpenCode and Cursor visible with an individual toggle for each, all off by default. Turning one off cancels
-  its check, clears its catalog and releases its process; Apple Intelligence is the default route when
-  available, and saved API connections stay available.
+- **Nothing reaches the network until the reader asks.** Launch, turning AI on, opening a Settings
+  pane or the connection editor, and saving a connection send nothing. A request goes out only when
+  a message is sent (and the chat's title is then asked of the same route), a Quick Action runs, or
+  **Load Models** is pressed in the connection editor. There is no background catalog refresh.
+- **Every route is either on device or HTTP.** Tinycast launches no AI command-line tool, runs no
+  tool server and offers the model no tools to call. A route is Apple Intelligence or one saved API
+  connection, and every API connection goes through `HTTPAIProvider`.
 - **A route that is off is off everywhere.** The on-device model and every API connection have the
-  same switch an installed tool has (`aiDisabledRoutes`, by `AIModelSource.storageKey`). Off leaves
+  same switch (`aiDisabledRoutes`, by `AIModelSource.storageKey`). Off leaves
   the route configured (a connection keeps its key), but `AIModelOption.availableGroups` drops it
   from every picker, `AIProviderFactory` refuses it with a message, and a default that pointed at it
   moves to a route still on. `AISettingsStore.isRouteEnabled` is the one place that answers.
@@ -33,16 +36,6 @@ picker. ⌘J hands a Quick AI conversation to the window.
   including one the route starts offering later; ticking every box again drops the entry rather than
   storing the full list. The default model is always listed, since a picker must be able to show what
   it holds, and a removed connection takes its entry with it.
-- **A set command path wins or fails.** `InstalledAILaunch.command` answers `.automatic`,
-  `.executable` or `.missing`, and `.missing` fails the check and the turn. The lookup is never a
-  fallback for a path that was set: falling back would run another copy and hide the mistake the path
-  was set to fix.
-- **A reader's variable never replaces one Tinycast sets.** `InstalledAIKind.managedEnvironment` is
-  what keeps a tool inside the chat, including OpenCode's scoped permissions and Claude's account MCP switch,
-  and `InstalledAILaunch.inherited(for:)` drops a reader's variable of the same name, along with
-  `NO_COLOR` and the `TC_MCP_` names that carry MCP secrets to Codex. Names are stored in
-  `aiInstalledOverrides` and values in the login Keychain (`KeychainSecretStore.installedAIEnvironment`),
-  read only for a tool that has variables.
 - **Every off-device request carries Tinycast's own preamble, and the user's text goes after it.**
   `AIInstructions.compose` builds `AIRequest.instructions`: a fixed preamble that tells the model
   where it is running and what the app can do, then whatever Settings → AI holds. The preamble
@@ -66,41 +59,37 @@ picker. ⌘J hands a Quick AI conversation to the window.
   connection is saved with, and removing a connection deletes them with its key.
 - **Remote endpoints require HTTPS.** Plain HTTP is accepted only for `localhost`, `127.0.0.1` and
   `::1`, where a key is optional, and any other scheme is rejected outright; a loopback host does
-  not excuse `ftp://`. `AIEndpointPolicy` is the one place that decides this.
-- **The chat model is the routing decision.** It names the on-device model, a model exposed by the
-  installed Codex, Claude, Grok, OpenCode or Cursor command, or one saved API connection and model. Installed
-  routes also carry their reasoning effort when the selected model supports one. A removed route
-  falls forward to the on-device model when this Mac
-  has one, then to another usable API model, then to no selection. Discovering an installed command
-  never silently selects a networked model.
+  not excuse `ftp://`, and `localhost.example.com` is not loopback. `AIEndpointPolicy.allows` is the
+  one place that decides this, and it is asked twice: when the editor saves a connection, and again
+  right before `HTTPAIProvider` or model discovery sends a request, so a base URL stored some other
+  way still cannot be used. A refused one fails with "Remote AI providers require an HTTPS base URL."
+- **The chat model is the routing decision.** It names the on-device model or one saved API
+  connection and model, with its reasoning effort when the model offers one. A removed route falls
+  forward to the on-device model when this Mac has one, then to another usable API model, then to no
+  selection.
 - **Every chat keeps its own model.** `ChatSession.model` is stamped on the first send and changed by
   either surface's picker; `conversation_details` stores it, so reopening a chat reopens its model and
   effort. A pick also moves the app default, which is only what a _new_ chat starts on. A chat whose
   route was removed in Settings answers on the default rather than failing
   (`AIChatCoordinator.model(for:)`), and keeps its stored pick in case the route comes back.
 - **Reasoning is shown, folded, and never rebuilt from history.** `AIStreamEvent.reasoning` carries the text a route
-  shares (OpenAI-shaped `reasoning` / `reasoning_content` / `reasoning_details`, Anthropic and
-  Claude-CLI `thinking_delta`, Codex's reasoning summary) into `ChatMessage.reasoning`, a list of
+  shares (OpenAI-shaped `reasoning` / `reasoning_content` / `reasoning_details`, Anthropic's
+  `thinking_delta`) into `ChatMessage.reasoning`, a list of
   `ChatReasoning` blocks. Thinking that resumes after answer text opens a new block pinned at that
-  text offset, so `segments` places it where it happened, like a search or a tool call; each block
+  text offset, so `segments` places it where it happened, like a search; each block
   is timed until the answer resumes. The transcript folds each under "Thought for Ns", drawing
   `ChatReasoning.displayText`, the stored text without the blank lines a route closes it with;
   `message_thinking` keeps them; `requestMessages` never sends them back. Settings → AI → Expand
   thinking (`aiExpandsReasoning`, off by default) starts every fold open, so thinking streams in
   the open; it rides the `chatExpandsReasoning` environment value from each transcript's host, and a
   fold the reader has clicked keeps their choice over it. A route that only says
-  it is thinking still just shows "Thinking…". How much there is to read is the route's call:
-  Claude streams full summaries, while Grok's CLI sends a line or two in the clear and the rest of
-  its reasoning encrypted, so a Grok fold is short by design, not by truncation. An OpenAI-shaped
+  it is thinking still just shows "Thinking…". An OpenAI-shaped
   route also counts a `<think>…</think>` block that opens its content, and only there, so a
   literal `<think>` later in an answer stays text.
 - **A chat is named by its harness.** As soon as a chat's first question is sent (so the title
   lands while the answer streams), again after an answer if that failed, and never over a rename,
-  `AIChatCoordinator.nameIfNeeded` asks for a title: Claude's CLI through its own
-  `generate_session_title` control request (`persist: false`, so nothing enters its history), every
-  other route with one side request to the chat's own model (`ChatTitle.instructions`). The Claude
-  request holds stdin open and reads with `availableData` until the answering line is whole: a
-  `read(upToCount:)` waits for a full chunk or EOF, which left every title waiting on the watchdog.
+  `AIChatCoordinator.nameIfNeeded` asks for a title with one side request to the chat's own model
+  (`ChatTitle.instructions`).
   `ChatTitle.sanitize` strips labels, quotes and full stops; `conversation_details` keeps the
   result, and `displayTitle` prefers a rename, then this, then the first question.
 - **A reply's links are its sources.** `ChatReferences.extract` gathers the web links of a finished
@@ -111,12 +100,11 @@ picker. ⌘J hands a Quick AI conversation to the window.
   it, two sources in one sentence sharing it, so prose and chips always agree. The preamble asks the model to link a page it relies on inline, so a cited
   answer carries its sources without a second request.
 - **A preset is stamped on the chat it starts, never linked.** `AIChatState.usePreset` copies the
-  preset's name, glyph, instructions and tools into `ChatSession.preset` (`ChatPreset.Stamp`) and its
+  preset's name, glyph and instructions into `ChatSession.preset` (`ChatPreset.Stamp`) and its
   model into `ChatSession.model`, and refuses once the chat has a message. Until then the empty chat
   follows its preset: `AIChatCoordinator` hands every edit and deletion to `followPreset`, so the
   first send carries the preset as it stands. `conversation_presets` keeps the stamp, so editing or
-  deleting the preset never changes what a started chat sends; only the stamp's tools move, to the
-  scope of the chat's last send. The stamp's instructions take the user prompt's place in
+  deleting the preset never changes what a started chat sends. The stamp's instructions take the user prompt's place in
   `AIInstructions.compose(presetInstructions:…)` and are sent even with the system prompt off
   (picking a preset is the reader asking for them), while the preamble still follows its own switch.
   **Apple Intelligence has no presets:** `compose` returns `nil` on device, the composer hides the
@@ -140,8 +128,8 @@ picker. ⌘J hands a Quick AI conversation to the window.
   them, and neither surface draws chips. A fence a model writes anyway is still lifted out of the
   prose.
 - **Token usage belongs to the reply that reported it.** `AIUsage` carries input, output, cached
-  prompt and thinking tokens, and the model's window and cost where a route says them: Claude's CLI
-  reports all of it, the Anthropic API its cache, OpenAI-shaped routes their reasoning tokens and
+  prompt and thinking tokens, and the model's window and cost where a route says them: the Anthropic
+  API reports its cache, OpenAI-shaped routes their reasoning tokens and
   OpenRouter its cost. `ChatMessage.usage` holds it and `message_details` keeps it, so a reopened chat
   still knows its last turn.
 - **The on-device route is configured by having a Mac.** `.appleIntelligence` takes no key, opens no
@@ -158,35 +146,12 @@ picker. ⌘J hands a Quick AI conversation to the window.
   reader _removed_; a Mac with Apple Intelligence switched off keeps its stored selection and is told
   why, because silently moving someone from a free, private, local model onto a billed endpoint is
   the one redirection this feature must never perform.
-- **Installed commands reuse their own login.** Tinycast launches the user's `codex`, `claude`, `grok` or
-  `opencode` executable without asking for or storing another key. Codex inherits the user's normal
-  home and credential-store setting; Claude, Grok, OpenCode and Cursor inherit their normal configuration. Tinycast
-  never reads those credential files, browser cookies or undocumented web endpoints. A Codex route
-  with no account is ready only when `account/read` explicitly says `requiresOpenaiAuth: false`.
-- **Codex runs Tinycast's MCP servers and nothing else.** The app-server still launches with every
-  feature flag off and a read-only, network-disabled sandbox, and every server request but one is
-  declined. What changed is the list: the servers the reader configured for their own Codex are
-  disabled by name at launch (which they were not before, so they used to start inside Tinycast
-  threads), and the servers Tinycast supplies take their place when a chat has any, under
-  names of their own (`tinycast-<handle>`) so that no table of the reader's merges into one. A
-  launch that cannot read the reader's list, or cannot address a name on it, does not start. A turn
-  that arms none keeps `approvalPolicy: "never"`; a turn that arms some uses `"untrusted"`, where
-  a tool call becomes an elicitation Tinycast answers from the reader's own trust setting.
-- **Tool calling is a decorator, except where the CLI is the client.** `AIToolLoopProvider` wraps a
-  route and re-streams the turn until the model stops asking, so a route with no tools behaves
-  exactly as it did and `AIChatState` reduces one more pair of events. Codex and the Claude command
-  run that loop themselves, so `AIModelSelection.runsItsOwnTools` hands them an
-  `AIToolServerSession` instead of a wrapper: same servers, same trust, same rows, and the same
-  round cap counted in whatever unit the CLI counts in. Only chat wraps or arms: `quickActionProvider()`
-  rewrites the reader's own selected text and has nothing to call. A turn's tool messages stay inside
-  the loop: what the transcript keeps is a `ChatToolUse` record, pinned at a text offset like a
-  search, so `boundedContext` can never separate a stored call from its result.
-  The direct OpenAI API uses Responses. Its complete output items, including encrypted reasoning,
-  assistant phase and function-call IDs, travel with the next tool round inside `AIMessage.responseItems`.
-  They count against the turn's history ceiling and are discarded when the turn ends. Responses requests
-  set `store: false`; no response ID or server-side conversation becomes part of saved chat state.
+- **The direct OpenAI API uses Responses, and stores nothing there.** Responses requests set
+  `store: false`; no response ID or server-side conversation becomes part of saved chat state.
 - **Every HTTP request uses a private ephemeral `URLSession` with no URL cache.** Provider traffic must
-  not create a second credential or response cache on disk.
+  not create a second credential or response cache on disk. `HTTPAIProvider` makes one per reply and
+  invalidates it when the reply ends; `AIModelDiscoveryService` keeps one per process, with no cookie
+  store either. Neither ever touches `URLSession.shared`.
 - **A refusal shows what the provider said.** `HTTPAIProvider` reads a non-200 body before the turn
   fails, up to `AIProviderFailure.bodyLimit` (8,000 bytes) and for at most five seconds, and the
   failed reply is the status's own line with the provider's message under it.
@@ -202,50 +167,10 @@ picker. ⌘J hands a Quick AI conversation to the window.
   under its line, and an OpenAI-compatible one reads through `metadata.raw` too, or says the provider
   stopped the response when there is no sentence to show.
 - **`Model/` stays Foundation-only.** `AIProviderTests` compiles the shipped provider models and pins
-  endpoints, request bodies, stream parsing, persistence repair, Codex protocol framing and both
-  CLI routes' MCP launch encodings. Request
+  endpoints, request bodies, stream parsing and persistence repair; `AIEndpointPolicyTests` compiles
+  `AIEndpointPolicy.swift` alone and pins the endpoint rule. Request
   bodies are `AIRequestBody`'s, in `Model/`, precisely so a wrong shape fails a harness rather than a
   conversation.
-- **Grok and Cursor are text transports, not agents, and so is Claude with no server to
-  run.** Claude runs one turn with no tools, browser integration, slash commands or persisted
-  session, but never `--bare`, which reads neither
-  OAuth nor the keychain and so refuses the very sign-in this route reuses. Given servers
-  it becomes an agent for that turn and only over those: `--tools ""` still withholds
-  every built-in, the turn keeps its stream-json stdin open so consent has a pipe to answer on,
-  `--disallowedTools "*"` comes off because it removes the MCP tools too, `--max-turns` carries
-  the round cap instead of the constant 1, or is left out on Unlimited, and
-  `--permission-mode default` with an ask rule per server keeps the reader's own allow rules and
-  default mode from answering before Tinycast does.
-  Grok runs with `--deny *`,
-  `dontAsk` permissions and a workspace sandbox, and never `--always-approve`, so a user's always-approve
-  config cannot arm tools for this route. OpenCode 2 runs `--standalone`, so its private server
-  takes Tinycast's inline configuration, as a `tinycast` agent with sharing and snapshots off and
-  a private working directory. Its deny-all rule drops every built-in and user-configured tool.
-  A chat with MCP enabled adds exact allow rules for a private per-turn loopback bridge, with
-  `codemode: false` so those tools do not require enabling `execute`. The bridge offers only the
-  chat's selected tools and routes calls through Tinycast's existing consent and execution path.
-  Cursor runs `agent -p --mode ask` with `--trust` against
-  Tinycast's private workspace and never `--force` / `--yolo` / `--approve-mcps`; ask mode blocks edits.
-  Each deletes the session or chat it created once the child exits, and Tinycast never reaches into the
-  user's own config to do it. **Only Claude keeps the user's MCP servers out of the process**, through
-  `--strict-mcp-config` (whether the config it names is empty or Tinycast's own), and even that
-  yields to an installed managed MCP policy, which makes the CLI reject both flags and leaves MCP
-  on that route the organization's decision; the Providers row says so.
-  Grok, OpenCode and Cursor load the global config either way,
-  because their configs merge with no opt-out; what refuses the call is `--deny *` for Grok,
-  the `tinycast` agent's deny-all rule for OpenCode and withheld MCP approval for Cursor. Cursor's is the only one resting
-  on an approval prompt rather than an explicit deny, which is why its Providers row says so and the
-  others do not. Grok and Cursor are never handed a server. OpenCode's exact allow rules name only
-  the turn's randomly named, authenticated bridge, never the user's servers. None of these routes
-  offer web search, and only Claude and
-  OpenCode take images: every Claude turn is one `--input-format stream-json` user message, the newest
-  question's pictures as base64 `image` blocks beside the framed prompt. OpenCode gets the same
-  pictures as private `0600` files in the workspace, one `--file` each, and only for a model whose
-  catalog entry lists `image` input. Claude also runs with
-  `--thinking-display summarized`, a hidden flag, and the only switch that works: a `-p` run forces
-  its display to `omitted` unless one is named explicitly, and the `showThinkingSummaries` setting
-  is read only by an interactive session. Without it Sonnet and Opus stream every thinking block
-  empty, so the fold would show one opening line.
 - **A conversation is live in one place at a time.** `AIChatSurfacesState` holds Quick AI's
   `AIChatState`, the window's, and any window chat left mid-reply. Opening a chat anywhere takes the
   live state from wherever it already is (⌘J moves Quick AI's whole state object, reply, staged
@@ -258,11 +183,6 @@ picker. ⌘J hands a Quick AI conversation to the window.
   shows its spinner meanwhile, and reopening it resumes the same live state. Only Stop, deleting the
   chat, turning AI off or quitting cut a reply short. A reply is the conversation's, which is
   `AppCore`'s, so closing the window cancels nothing either.
-  Codex chats run side by side too: each conversation keeps its own ephemeral app-server thread, and
-  `CodexTurnRunner` routes every notification and every tool-call question to its turn by
-  `threadId`, so a Stop ends only its own. The app-server's server list is fixed at launch, so a
-  turn armed with a different one relaunches it and ends the other chats' live threads with a
-  reason, rather than leaving them waiting on a process that is gone.
 - **Quick AI's lifetime is decided on the way in.** Pop to Root forgets the screen and the query;
   whether the next summon resumes the transcript is Settings → AI's `Opens to`, applied in
   `QuickAICoordinator.applyOpenPolicy` on the way into `.ai`. That used to be Pop to Root's job by
@@ -305,7 +225,7 @@ picker. ⌘J hands a Quick AI conversation to the window.
   rewrites that summary, so a rename stored there would be undone by the next turn. A blank rename
   hands the title back. The same row holds the harness's title and the chat's model, each column
   upserted on its own so no write clobbers another; `message_details` is its per-message twin, for a
-  question's `@server` scope and a reply's usage. Both tables are `CREATE TABLE IF NOT EXISTS` with
+  reply's usage. Both tables are `CREATE TABLE IF NOT EXISTS` with
   `ON DELETE CASCADE`, so they needed no migration and a deleted chat takes its facts with it.
 - **Pinned chats are the ones asked to be kept.** Retention skips them, and so does Delete All Chats
   (which says so in its confirmation), the way a clipboard clear keeps its pins.
@@ -324,38 +244,23 @@ picker. ⌘J hands a Quick AI conversation to the window.
   on-device model. Every transport funnels through `requestMessages(textBudget:)`, so no route can
   resend every image each turn or let history grow the payload as a chat goes on. The composer refuses a picture
   past the budget and says so, rather than letting send time drop it silently.
-- **Plan usage is read from the signed-in command, never from its credentials.** Claude's windows
-  come from the CLI's own `get_usage` control request, which answers without starting a turn, and
-  ChatGPT's from Codex's `account/rateLimits/read`. Tinycast never opens either tool's credential
-  store or calls a usage endpoint itself. A plan is read only while its route is on and ready, and
-  ChatGPT only when it is signed in with an account rather than an API key.
-- **Usage polling never holds the chat's Codex server.** `ChatGPTSubscriptionManager.readUsage()`
-  and `consumeResetCredit()` each start a server of their own and stop it on return, so a poll
-  every three minutes neither keeps the chat's server resident nor relaunches it mid-turn. A chat
-  turn that ends reads limits on its own server and hands them over through `onUsage`.
-
 ## Connections and routing
 
-`AIModelSelection` has seven cases: `.appleIntelligence`, `.codex`, `.claude`, `.grok`, `.openCode`,
-`.cursor` and `.api`.
-The first needs no connection at all. The next five name a model from an installed command and carry
-no credential. `.api` points at one `AIConnection`; `AIProviderKind` exposes four named presets plus a
-custom OpenAI-compatible route. Decoding still accepts the old `.chatGPT` spelling and writes it back
-as `.codex`, so an existing selection survives the rename.
+`AIModelSelection` has two cases: `.appleIntelligence` and `.api`. The first needs no connection at
+all. `.api` points at one `AIConnection`; `AIProviderKind` lists the custom OpenAI-compatible route
+first, as the default for a new connection (a LiteLLM or Ollama proxy, say, with its own base URL and
+key), then four named presets that share the same HTTP code path. A stored selection of a route an
+older build had (an installed command) no longer decodes, so it falls forward like a removed one; a
+preset keeps itself and loses only that model.
 
 | Setting            | Transport                                          | Default base URL                                          |
 | ------------------ | -------------------------------------------------- | --------------------------------------------------------- |
 | Apple Intelligence | Foundation Models, on device                       | none                                                      |
-| Codex              | installed `codex app-server`                       | user's Codex account                                      |
-| Claude             | installed `claude -p`                              | user's Claude login                                       |
-| Grok               | installed `grok --prompt-file`                     | user's Grok login                                         |
-| OpenCode           | installed `opencode run --standalone` (OpenCode 2) | providers already configured in OpenCode                  |
-| Cursor             | installed `agent -p --mode ask`                    | user's Cursor login                                       |
+| OpenAI Compatible  | OpenAI-compatible                                  | user-editable                                             |
 | OpenAI API         | OpenAI Responses                                   | `https://api.openai.com/v1`                               |
 | Anthropic Claude   | Anthropic Messages                                 | `https://api.anthropic.com`                               |
 | Google Gemini      | Gemini's OpenAI-compatible API                     | `https://generativelanguage.googleapis.com/v1beta/openai` |
 | OpenRouter         | OpenAI-compatible                                  | `https://openrouter.ai/api/v1`                            |
-| OpenAI Compatible  | OpenAI-compatible                                  | user-editable                                             |
 
 The base URL stays editable for every preset because gateways and organization proxies are legitimate
 destinations. `AIHTTPConfiguration.endpointURL` accepts a complete endpoint or appends the transport's
@@ -373,26 +278,18 @@ replaces a default regardless of case. With headers set, the API key is optional
 sends no credential header. `AIRequestHeaders.validated` drops blank rows and refuses a name outside
 the HTTP token set, a name repeated in any case, and a value with a line break or control character.
 
-Each connection has an ordered, deduplicated list of exact model identifiers. While its editor is open,
-Tinycast asks the configured provider for the models available to the entered key and uses the result
-for search-as-you-type completion and validation. It never renders the whole provider catalog at once;
-selected models stay visible and search shows at most twelve additions. Discovery is debounced,
-cacheless and never persists the typed key. A
+Each connection has an ordered, deduplicated list of exact model identifiers, typed in or picked
+from the provider's list. That list is fetched only when the reader presses **Load Models** in the
+editor (or Try Again after a failure): never when the editor opens, while a key is typed, or on Save,
+and a changed key, header, provider or base URL drops the loaded list rather than refetching it.
+Once loaded it drives search-as-you-type completion and validation. It never renders the whole
+provider catalog at once; selected models stay visible and search shows at most twelve additions.
+Discovery is cacheless and never persists the typed key. A
 custom gateway may not implement a model-list endpoint, so exact identifiers can always be entered
 manually. A gateway can also list an incomplete catalog under any preset, so search offers the typed
 identifier whenever no loaded model is named by it exactly, even beside partial matches; Return still
 adds only an exact catalog match, so a typed prefix never becomes a stored identifier. Tinycast does
-not ship or guess an API catalog that can become stale. Codex gets its models and reasoning efforts
-from `model/list`; OpenCode gets identifiers, variants, input modalities and tool support from its server's
-`model.list`, through `opencode api GET /api/model --standalone`, and an OpenCode older than 2 fails
-the check with a message rather than reading as signed out. Claude answers an `initialize` control request (written to a
-stream-json `-p` run that then gets no prompt, so no model is called) with its own `/model` list;
-`InstalledAIModel.claudeCatalog` keeps one row per resolved model (dropping `default`, which restates
-another), names each by the version its alias points at today ("Claude Opus 5.5"), and takes each
-one's `supportedEffortLevels`. The version is in `description` before a " · " on an older CLI and in
-`displayName` on a newer one, which describes a model without it; the name is read from whichever
-has it. The same answer carries the account, which `claudeAccount` reads for the Overview page. A model the CLI starts offering appears without a Tinycast release. Cursor lists models
-from `agent --list-models` after `agent status --format json` confirms a login.
+not ship or guess an API catalog that can become stale.
 
 Turning thinking off is a reasoning effort, not a second control: `reasoningOptions(for:)` answers with
 the connection's catalogued or declared efforts, or, for a gateway with nothing declared, `Default`
@@ -422,9 +319,9 @@ left behind by a changed provider, is dropped rather than sent. The choice rides
 
 ## Provider interface
 
-`AIProvider.stream(_:)` accepts provider-neutral messages, optional instructions, a maximum output
-token count and the tools the turn may call. It returns an `AsyncThrowingStream` of text, thinking
-state, tool activity, usage and completion. OpenAI-compatible reasoning fields and a response's
+`AIProvider.stream(_:)` accepts provider-neutral messages, optional instructions and a maximum output
+token count. It returns an `AsyncThrowingStream` of text, thinking state, search activity, usage and
+completion. OpenAI-compatible reasoning fields and a response's
 leading `<think>…</think>` content block are surfaced as `.thinking` and `.reasoning`, never mixed
 into answer text. `AIThinkTagDecoder` holds back a tag split across deltas, drops the whitespace
 between the closing tag and the answer, and flushes an unclosed block as reasoning. Anthropic
@@ -432,23 +329,18 @@ system messages are lifted into its top-level `system` field; the other HTTP rou
 messages in the OpenAI message array.
 
 `AIResponsesDecoder` handles Responses text and refusal deltas, thinking activity, usage and
-terminal failures behind the same SSE parser. It releases function calls only after
-`response.completed`, using the complete `response.output` items rather than partially streamed
-arguments. A failed, incomplete or truncated response cannot release a tool call. Tool definitions
-set `strict: false` so the MCP server's optional parameters retain their existing meaning.
-The direct OpenAI route sends a declared reasoning effort and does not request visible summaries;
-its encrypted reasoning items are replayed between tool rounds independently of the thinking indicator.
+terminal failures behind the same SSE parser; only `response.completed` ends a turn, and a failed,
+incomplete or truncated response fails it. The direct OpenAI route sends a declared reasoning effort
+and does not request visible summaries.
 
 `AIProviderFactory` resolves the selection, validates an API endpoint, reads an API key at the last
-possible moment and returns `AppleIntelligenceProvider`, `HTTPAIProvider`, `CodexInstalledProvider`
-or `InstalledCLIProvider`. A consumer should hold neither settings nor credentials itself. The
+possible moment and returns `AppleIntelligenceProvider` or `HTTPAIProvider`. A consumer should hold neither settings nor credentials itself. The
 `selection` and `guardrails` overload lets Quick Actions pick its own route and ask for permissive
 content transformations without a second factory.
 
 `AIModelOption.groupedCatalog` is the Settings picker catalog for both AI and Quick Actions. Provider
 sections, ordering and model labels therefore cannot drift between the panes. Each route stores its
-own complete `AIModelSelection`, including the selected reasoning effort for installed models and
-OpenRouter models that offer one.
+own complete `AIModelSelection`, including the selected reasoning effort for a model that offers one.
 
 `AppleIntelligenceProvider` is the only route whose model is a local process. It builds a `Transcript`
 from the turns ahead of the newest user message and streams the rest as the prompt, so a conversation
@@ -472,8 +364,8 @@ nothing at all while the feature is off. The palette search field becomes the si
 The footer pill and Return are one action, `activate`: Send, or Stop while a response streams; an
 empty composer sends nothing, so the pill never needs a disabled state. The header's trailing model
 switcher opens by click or ⌘P, uses the same in-window menu control as Clipboard's type filter and
-changes the chat route for the next message. For installed routes and OpenRouter models whose catalog
-reports the capability, it also shows the supported reasoning efforts and changes the chat effort for
+changes the chat route for the next message. For a model whose catalog reports the capability, or
+whose levels were declared in its connection, it also shows the supported reasoning efforts and changes the chat effort for
 the next message. Other API routes keep their provider default because their model catalogs expose no
 portable effort contract. Neither change interrupts a response already streaming; stopping one is
 the pill's job, so the header never has to fit a third control beside the switcher.
@@ -601,7 +493,7 @@ and the Actions menu's own chords, and dies with the window.
   solid under its glass so the transcript cannot show through. `ChatContextReport`
   lays it out: tokens in context of the window, input with its cached share, output with its
   thinking share and cost; then what the next message sends: model, history of budget, messages
-  sent of total, staged files, and whether the system prompt, web search and tools ride along. The model and reasoning menus are this chat's, as Quick AI's header is Quick AI's. Files arrive by ⌘V, a drop anywhere on the pane, or Attach Files…, and all three take
+  sent of total, staged files, and whether the system prompt and web search ride along. The model and reasoning menus are this chat's, as Quick AI's header is Quick AI's. Files arrive by ⌘V, a drop anywhere on the pane, or Attach Files…, and all three take
   the refusals a paste does. The text field takes a file drop itself and hands it to the same
   attach, since an `NSTextView` would otherwise type the file's path. The unsent text lives on `AIChatState.draft`, so it survives closing
   the window.
@@ -614,7 +506,8 @@ Assistant replies render Markdown and LaTeX math; user messages remain literal. 
 palette is hidden, the window is closed or showing another chat (the state is `AppCore`'s, not the
 view's), and is saved when it finishes.
 
-Tool activity persists in `message_tools` beside `message_searches`, and `ChatMessage.segments`
+Tool activity from chats saved by builds that could call tools still persists in `message_tools`
+beside `message_searches`, and still renders; no reply records any now. `ChatMessage.segments`
 interleaves the two by text offset so a reply renders what it did in the order it did it. Offsets tie
 whenever no text arrived between two of them, so each search and call also takes a `sequence` (its
 place among the reply's searches and calls) as it is created, and that breaks the tie. Both tables
@@ -649,9 +542,7 @@ fourth `OpenMenu` case, `.topTrailing` like the type filter, and it opens on the
 row leads with the vendor's mark; `AIBrand` resolves it from a native connection's provider, or for
 OpenRouter and OpenAI-compatible endpoints from the model id (`anthropic/claude-…`, `deepseek-chat`,
 `o4-mini`). The marks are ~300 B–2 KB monochrome template SVGs in `Assets.xcassets` (`AIBrand*`),
-thirteen from Simple Icons, Grok and Z.ai from `@lobehub/icons` and OpenCode drawn after its own, so
-they tint with the row like a symbol. OpenCode's inner block is the one second tone among them, and
-is drawn with `opacity`: the asset compiler drops `fill-opacity` without a warning. An
+twelve from Simple Icons and Z.ai from `@lobehub/icons`, so they tint with the row like a symbol. An
 unrecognised model keeps the generic sparkle. Provenance, the MIT notice and the trademark position
 are recorded in [`NOTICE.md`](../../NOTICE.md); the CC0 on the Simple Icons project does not extend
 to the brands it depicts. The header's model switcher shows the selected model's mark the same way.
@@ -663,8 +554,8 @@ them until an unrelated render or a window exit/re-enter recomputed hover. It di
 `DragGesture(minimumDistance: 0)` rather than a tap, so a press that drifts a few points still closes
 the menu, as a native menu's click-away does.
 
-Six more `@MainActor @Observable` types join the shared state: `AISettingsStore`, `ChatPresetStore`,
-`ChatGPTSubscriptionManager`, `InstalledAIManager`, `ChatHistoryStore` and `AIChatSurfacesState` (which
+Four more `@MainActor @Observable` types join the shared state: `AISettingsStore`, `ChatPresetStore`,
+`ChatHistoryStore` and `AIChatSurfacesState` (which
 owns every live `AIChatState`). `AIChatCoordinator` (the
 window, and every chat action either surface sends) is the nineteenth feature coordinator and
 `QuickAICoordinator` the twentieth.
@@ -691,13 +582,11 @@ window, and every chat action either surface sends) is the nineteenth feature co
   Settings…, which lands on the Apple Intelligence & Siri pane.
 - On a Mac that does not support Apple Intelligence, its toggle in the providers panel reads off and
   cannot be changed, and no Open System Settings… button appears.
-- Install and sign in to each supported command outside Tinycast, choose one of its discovered models,
-  and confirm Chat and each model-backed Quick Action use it without showing a credential field.
-- Sign out of an installed command, press Check Again, and confirm its models leave both pickers while
-  the stored selection is repaired according to the normal routing rule.
-- On Codex and on the Claude command, with an MCP server enabled, a question answered with a tool
-  shows the same rows the API routes show and the reply continues after them; with MCP off, both
-  routes stream exactly as they did before.
+- Add an OpenAI Compatible connection pointed at a local LiteLLM or Ollama (`http://localhost:4000/v1`),
+  type a model ID, Save, and confirm Chat and each model-backed Quick Action use it. Opening the
+  editor, typing a key and saving send no request; only Load Models does.
+- Try to save `http://` pointed at any other host: the editor refuses it with "Remote AI providers
+  require an HTTPS base URL."
 - With `Opens to: Recent Conversation` and a five-minute window, Escape out and summon again inside
   five minutes resumes the transcript; past it, the composer is empty. Quitting and relaunching still
   reopens the last conversation. `A New Conversation` is always empty. The AI Chat window does the
@@ -741,36 +630,31 @@ window, and every chat action either surface sends) is the nineteenth feature co
   next Escape. Find in Chat cancels before a second Escape closes the window.
 - On a fresh install, an empty chat's preset menu offers only Add Chat Preset…, which opens Settings
   → AI on the Chat Presets section.
-- Add a chat preset with its own model and one tool server switched off, and pick it from an empty
-  chat's preset menu: the composer names the preset, the model and the tools menu match it, and
-  asking "what are your instructions?" quotes the preset. After a relaunch the chat reopens on the
-  same instructions, model and tools.
+- Add a chat preset with its own model, and pick it from an empty chat's preset menu: the composer
+  names the preset, the model matches it, and asking "what are your instructions?" quotes the
+  preset. After a relaunch the chat reopens on the same instructions and model.
 - Edit that preset's instructions: the old chat still answers with the old ones; a new one, and an
   empty chat that had already picked it, gets the new ones. With `Send a system prompt` off, a
   preset chat still follows its instructions.
-- In a preset chat, switch a server the preset turned off back on and send. After a relaunch the chat
-  reopens with that server on.
 - Switch an empty chat to Apple Intelligence: the preset menu goes away, and the preset editor's model
   menu offers no Apple Intelligence.
 - Pick a preset in an empty chat and press ⌘N: the chat goes back to No Preset. Pick it again, close
   the window and reopen it with Recent Conversation set: the preset is still picked.
-- In an empty chat, pick a preset from the composer menu, then No Preset: the model and tools go back
-  to the defaults. After the first message the menu is a label and cannot be changed.
+- In an empty chat, pick a preset from the composer menu, then No Preset: the model goes back
+  to the default. After the first message the menu is a label and cannot be changed.
 - Delete a preset: the dialog asks first, the row leaves Settings and the composer menu, and chats it
   started keep their instructions.
 - Harnesses: `AIProviderTests` (instruction composition and its enable/disable setting, a preset's
   instructions, `ChatPresetStore`'s validation and unreadable-file refusal, endpoints,
   request bodies, stream decoding including leading
-  think tags across content and SSE splits, persistence repair,
-  Codex framing, on-device routing, the two MCP launch encodings and the two consent channels, the
-  shown-model and switched-off-route rules, and a tool's override from settings to launch),
-  `OpenCodeMCPTests` (bridge authentication, scoped catalog, exact permissions, calls and limits),
+  think tags across content and SSE splits, persistence repair, on-device routing, and the
+  shown-model and switched-off-route rules), `AIEndpointPolicyTests` (HTTPS anywhere, plain HTTP only
+  to loopback),
   `SyntaxHighlightTests` (every grammar's tokens, language aliases, the size limit, and that every
   prefix of a streaming block scans in order and inside its own bounds),
   `AIChatTests` (`ChatSession`, `MarkdownBlock` with its math delimiters, LaTeX subset and
   mid-stream hold-back, `ChatHistoryStore` with renames, pins and preset stamps, an empty chat
-  following its preset,
-  `AIToolLoopProvider`, regenerate, `ChatReasoning`'s display text, the window's open policy and
+  following its preset, regenerate, `ChatReasoning`'s display text, the window's open policy and
   `AIChatSurfacesState`'s one-live-place rule),
   and `AppleIntelligenceTests` (status copy, snapshot deltas,
   transcript assembly and error mapping, plus an optional real generation enabled with
@@ -783,24 +667,18 @@ window, and every chat action either surface sends) is the nineteenth feature co
 route maps them itself:
 
 A text-ish file is deliberately absent from this table: it is inlined as text before any transport
-sees the turn, so every route (the on-device model and all installed CLI transports included) takes one with no
-transport code at all.
+sees the turn, so every route (the on-device model included) takes one with no transport code at all.
 
-| Route               | Web search                                                                               | Images                                                                                          | PDFs                                                                                    | MCP tools                                                                                                                                                  |
-| ------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Apple Intelligence  | never: it reaches nothing                                                                | never: the model is text-only                                                                   | never                                                                                   | never                                                                                                                                                      |
-| Codex               | thread-scoped `web_search` config                                                        | `image` input part                                                                              | never: the app-server takes no document part                                            | Tinycast's servers, added as launch overrides; the reader's own are disabled by name                                                                       |
-| Claude command      | never                                                                                    | base64 `image` block in its stream-json user message                                            | never                                                                                   | Tinycast's servers, through `--strict-mcp-config` and a private config file: an empty one when there are none, and neither flag under a managed MCP policy |
-| Grok command        | never                                                                                    | never                                                                                           | never                                                                                   | the global config still loads; `--deny *` refuses the call                                                                                                 |
-| OpenCode command    | never                                                                                    | a private file per picture, through `--file`, only for models whose catalog lists `image` input | never                                                                                   | selected Tinycast tools through a per-turn authenticated loopback bridge; all other tools denied                                                           |
-| Cursor command      | never                                                                                    | never                                                                                           | never                                                                                   | the global config still loads; ask mode and withheld approval refuse the call                                                                              |
-| OpenRouter          | `plugins: [{id: "web"}]` (OpenRouter's own layer, any model)                             | `image_url` part, only for models whose catalog lists the `image` modality                      | never yet: its catalog publishes a `file` modality Tinycast does not read               | `tools` + `role: "tool"` turns                                                                                                                             |
-| OpenAI              | the hosted `web_search` tool on the Responses route, never on a gateway                  | `image_url` part, assumed supported                                                             | `file` part with `filename` and a `file_data` data URL                                  | `tools` + `role: "tool"` turns                                                                                                                             |
-| Gemini / compatible | not offered                                                                              | `image_url` part, assumed supported                                                             | never: a gateway that has not implemented the part bills the upload before rejecting it | `tools` + `role: "tool"` turns; a call's `extra_content.google.thought_signature` goes back unchanged, or Gemini 3 rejects the next turn                   |
-| Anthropic           | the `web_search_20250305` server tool, five searches a turn, at `api.anthropic.com` only | base64 `image` block                                                                            | base64 `document` block, ahead of the text block                                        | `tools` + `tool_use` / `tool_result` blocks                                                                                                                |
+| Route               | Web search                                                                               | Images                                                                                          | PDFs                                                                                    |
+| ------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Apple Intelligence  | never: it reaches nothing                                                                | never: the model is text-only                                                                   | never                                                                                   |
+| OpenRouter          | `plugins: [{id: "web"}]` (OpenRouter's own layer, any model)                             | `image_url` part, only for models whose catalog lists the `image` modality                      | never yet: its catalog publishes a `file` modality Tinycast does not read               |
+| OpenAI              | the hosted `web_search` tool on the Responses route, never on a gateway                  | `image_url` part, assumed supported                                                             | `file` part with `filename` and a `file_data` data URL                                  |
+| Gemini / compatible | not offered                                                                              | `image_url` part, assumed supported                                                             | never: a gateway that has not implemented the part bills the upload before rejecting it |
+| Anthropic           | the `web_search_20250305` server tool, five searches a turn, at `api.anthropic.com` only | base64 `image` block                                                                            | base64 `document` block, ahead of the text block                                        |
 
-A search is part of the reply, not a status: `item/started` for a `webSearch` item appends a
-`ChatSearch` to the streaming message pinned at the text length so far, `item/completed` (or the
+A search is part of the reply, not a status: its start appends a
+`ChatSearch` to the streaming message pinned at the text length so far, and its finish (or the
 next text delta, or the turn ending) marks it finished and fills in the query if the start didn't
 carry it. `ChatMessage.segments` splits the text around its searches so the transcript renders
 text, a search row (spinner → globe, "Searching web" → "Searched web · query"), then the rest, in
@@ -887,11 +765,9 @@ A text file is already in the message's text and needs no table. The schema is
 `CREATE TABLE IF NOT EXISTS` re-applied on every open, so the table needed no migration, and its
 `ON DELETE CASCADE` leaves `prune` unchanged.
 
-The switcher's glyph comes from the selection. Codex uses OpenAI's mark; Claude and Grok use their own
-marks; OpenCode resolves a brand from the model id or falls back to a sparkle; Cursor uses an SF Symbol;
-an API model resolves through its connection. It never depends on `modelOptions`, which for
-Codex is empty until the app-server has answered `model/list`; opening the chat on a Codex model warms that list so the title is the
-display name from the first frame. Tab hands Quick AI on to the clipboard, and Escape on an empty
+The switcher's glyph comes from the selection: Apple Intelligence's symbol, or for an API model the
+mark its connection resolves. It never depends on `modelOptions`, so the title is right from the
+first frame. Tab hands Quick AI on to the clipboard, and Escape on an empty
 composer takes its own back step: to whatever opened it, or out of the palette when its hotkey
 did; either way the unsent draft is dropped rather than carried into a field that would search it.
 History is pushed over Quick AI and pops back to it, and Tab carries its query to the launcher
@@ -904,8 +780,9 @@ width and clipped the search field well short of the button.
 
 ## Chat presets
 
-A preset is a name, a glyph, instructions, an optional model (`nil` follows AI Chat's default) and a
-`ChatToolScope`. `ChatPresetStore` keeps them as `chat-presets.json` in Application Support, ordered
+A preset is a name, a glyph, instructions and an optional model (`nil` follows AI Chat's default).
+A model on a route this build no longer offers decodes as `nil`, so the preset survives it.
+`ChatPresetStore` keeps them as `chat-presets.json` in Application Support, ordered
 by `createdAt`, under the same rules as `CustomQuickActionStore`: name and instructions must be
 non-empty, a write lands on disk before the list moves, and a file that will not decode makes every
 mutation refuse rather than write over it.
@@ -919,7 +796,6 @@ Manage Presets…; with none saved it offers only Add Chat Preset…, which reve
 Once the first message is sent the menu becomes a plain label naming the chat's preset. Neither
 shows while the chat's route is Apple Intelligence.
 
-A plain chat started after a preset chat, in the same state, goes back to every tool server on.
 ⌘N in an empty chat drops the preset picked in it, and the window's open policy never replaces an
 empty chat that has one. Presets live outside `UserDefaults` and so never travel in
 `settings.json`.
@@ -933,36 +809,23 @@ pick in Quick AI's header or the AI Chat composer sets that chat's model and mov
 it, while Quick Actions keeps its own model selection.
 
 Provider management opens as an editor panel laid out like Mail's Accounts: every route in a list on
-the left (**On This Mac**, **Installed**, **API Connections**), each with its mark and a one-line
-state, and the selected one's detail on the right. `+` under the list is a menu of the five
-connection presets and `−` removes the selected connection; an installed tool cannot be removed,
-only switched off, from the switch in its detail header. The detail has pages behind a segmented
+the left (**On This Mac**, **API Connections**), each with its mark and a one-line state, and the
+selected one's detail on the right. `+` under the list is a menu of the five connection presets,
+OpenAI Compatible first, and `−` removes the selected connection; Apple Intelligence cannot be
+removed, only switched off, from the switch in its detail header. The detail has pages behind a segmented
 control (`AIProviderTab`), and the chosen page is kept from one provider to the next:
 
-- **Overview** reports an installed tool as checking, ready, sign-in required, missing or failed,
-  with the account, Codex's usage windows and the command that ran. It never contains a credential
-  field: installation and sign-in happen in each command's own flow. For a connection it shows the
+- **Overview** reports Apple Intelligence's status. For a connection it shows the
   provider, base URL, whether a key is stored and whether request headers are; **Edit…** in the header opens the connection
   editor, which remains the explicit Keychain-backed path.
 - **Models** is the checklist behind the second invariant above, with Show All, Hide All and a
   filter once a route offers more than eight. The rows are an `NSTableView` in one `Form` row
-  (`AIModelChecklist`): a `Form` realizes every row it holds, and OpenCode offers over four hundred.
-- **Advanced**, on an installed tool only, holds the command path and the variables, saved as each
-  field is left. It stays while the tool is off, so a wrong path can be fixed before it is switched
-  on. A name Tinycast sets itself says its value is not used.
+  (`AIModelChecklist`): a `Form` realizes every row it holds, and a gateway can offer hundreds.
 
 An API connection has the first two pages, and the on-device model, with one, shows no control. The
 panel draws its Liquid Glass behind its content rather than around it
 (`settingsEditorPanelSurface(controlsOnGlass: false)`), because the page control sits directly on the
 surface and a segmented control drawn on glass loses its accent colour.
-
-The signed-in Codex or Claude address is the one thing on the pane that names a person, and a Settings pane
-is what gets screenshotted into a bug report or left on screen in a recording, so `RedactedText`
-shows it scrambled and blurred until it is clicked. `RedactedPlaceholder` derives the stand-in from
-the address itself (stable across redraws, same length, `@ . - _` left in place) because a blurred
-real address can be recovered from a still frame while a blurred fake one cannot. It hides an
-address from a camera, not a secret from an attacker: the length still shows and one click undoes
-it. The scramble is not selectable, since dragging it out would only ever yield the stand-in.
 
 The System prompt box appends to the preamble rather than replacing it, so the model never loses
 the ground truth about where it is. `SystemPromptEditor` opens blurred and non-editable whenever it
@@ -973,15 +836,9 @@ rides along on every turn, because it is billed on every turn and nothing else i
 `Send a system prompt` governs the whole instruction, not just the half the user typed. Clearing the
 box already withholds their own text, so a switch that spared the preamble would add nothing; the
 preamble is the part that is billed on every turn for every user and has no other way off. Off
-disables the editor rather than hiding it, so what is being withheld stays readable. One thing it
-deliberately cannot reach: every installed CLI route prepends its own instruction never to run
-commands or touch files, and never to invoke a tool beyond the MCP tools an armed Codex or Claude
-turn supplies. That is a sandbox boundary on a local CLI, not Tinycast describing itself, and a user
-switch must not be able to lift it. An armed turn's instruction lets those MCP tools do anything they
-offer, commands and files included: the CLI's own tools are already off by flag and every call
-passes consent, so forbidding it there would only make the model refuse a server the user chose.
+disables the editor rather than hiding it, so what is being withheld stays readable.
 
-`aiShownModels` and `aiDisabledRoutes` name this Mac's own tools, connections and their models, which
-another Mac may not have. `aiInstalledOverrides` names a command to run and the variables to run it
-with. None of the three has a `settings.json` key: they are machine state, and the last grants a
-capability.
+`aiShownModels` and `aiDisabledRoutes` name this Mac's own connections and their models, which
+another Mac may not have. Neither has a `settings.json` key: they are machine state. Nor does any
+connection, key or header: connections live in `UserDefaults` without their keys, and keys and
+header values live only in the Keychain.

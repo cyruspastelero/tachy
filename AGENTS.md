@@ -92,7 +92,7 @@ feature's doc, under its own `## Invariants`.
   the one exception: a stock titled window, its panes ask with SwiftUI's `confirmationDialog` or
   `alert`, which present as a sheet on it.
 - **A networked feature fetches on a private `.ephemeral`, `urlCache = nil` session**, never
-  `URLSession.shared`, so its own cache file stays the only copy on disk. `CurrencyRateStore` is the
+  `URLSession.shared`, so its own cache file stays the only copy on disk. `HTTPAIProvider` is the
   reference: copy it rather than inventing a second shape. A flag that grants a capability is never
   carried by `settings.json`: `snippetsEnabled` has no key there, so an import cannot grant keystroke
   listening.

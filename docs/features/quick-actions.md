@@ -45,15 +45,14 @@ selectable Markdown renderer with AI Chat.
   `QuickActionSettingsStore.model(for:)`. An absent entry follows `quickActionModel`, so nothing
   changes until the reader picks a model in the action's sheet. Translate never takes one.
 - **A dead override is dropped, never rerouted.** Repair walks every override beside the shared
-  route: a vanished catalog model moves to its command's first model, like the shared route, but a
-  removed connection or an unavailable command deletes the entry instead of borrowing chat's model.
-  The action then follows the route its pane names, not one the reader never chose for it.
-- **Installed providers are ordinary routes.** The model picker reads the same live Codex, Claude, Grok,
-  OpenCode and Cursor catalogs as AI Settings. Execution still goes through `AIProviderFactory`, so Quick Actions
-  inherit the same installed login, tool restrictions and process cleanup without owning CLI logic.
+  route: a removed connection deletes the entry instead of borrowing chat's model. The action then
+  follows the route its pane names, not one the reader never chose for it.
+- **Routes are the AI pane's.** Quick Actions run on Apple Intelligence or a saved API connection,
+  through `AIProviderFactory` and `HTTPAIProvider`, so they take the same Keychain key, HTTPS-or-localhost
+  endpoint rule and private ephemeral session as chat. Nothing is sent until an action runs.
 - **The model picker is the AI picker.** Both panes render `AIModelOption.groupedCatalog`, with the
-  same provider sections, model labels and provider-supported reasoning levels. An installed-model
-  selection stores its effort in `quickActionModel`, independently of chat's effort. The sheets use the
+  same provider sections, model labels and provider-supported reasoning levels. A selection stores
+  its effort in `quickActionModel`, independently of chat's effort. The sheets use the
   same `AIModelSelectionRows`, with **Same as Quick Actions** as the `nil` choice.
 - **The reader's own text gets permissive guardrails.** `AppCore.quickActionProvider()` asks for
   `SystemLanguageModel.Guardrails.permissiveContentTransformations`. The default filter is tuned for
