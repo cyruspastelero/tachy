@@ -30,7 +30,6 @@ final class AppCore {
     let aliases = AliasStore()
     let fallbacks = FallbackStore()
     let calcHistory = CalculatorHistoryStore()
-    let currencyRates = CurrencyRateStore()
     let regionNumberFormat = RegionNumberFormatMonitor()
     let runningApps = RunningAppsMonitor()
     let palette = PaletteState()
@@ -138,7 +137,6 @@ final class AppCore {
                 self?.quickActionCoordinator.applyCustomQuickActionsPresence()
             }
             quickActionCoordinator.applyEnabled()
-            currencyRates.start()
 
             hyperKey.healthTicker = healthTicker
             hotKeys.modifierTapMonitor.healthTicker = healthTicker

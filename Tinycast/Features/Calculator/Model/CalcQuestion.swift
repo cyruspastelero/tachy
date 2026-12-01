@@ -28,11 +28,9 @@ enum CalcQuestion {
         switch lead {
         case "convert":
             let rest = tokens.dropFirst().map { $0 == .ident("into") ? .ident("to") : $0 }
-            return rest.contains(where: CalcUnits.isConnector) || CalcCurrency.isPair(rest) ? rest : nil
+            return rest.contains(where: CalcUnits.isConnector) ? rest : nil
         case "how":
             return howMany(tokens)
-        case "exchange", "rate":
-            return exchangeRate(tokens)
         default:
             return unitIn(tokens) ?? askedWhat(tokens)
         }
@@ -72,20 +70,5 @@ enum CalcQuestion {
         }
         guard source.count >= 2 else { return nil }
         return source + [.ident("to"), tokens[0]]
-    }
-
-    private static func exchangeRate(_ tokens: [CalcToken]) -> [CalcToken]? {
-        var rest = tokens[...]
-        if rest.first == .ident("exchange") { rest.removeFirst() }
-        guard rest.first == .ident("rate") else { return nil }
-        rest.removeFirst()
-        if let lead = rest.first, [.ident("for"), .ident("from"), .ident("of")].contains(lead) {
-            rest.removeFirst()
-        }
-        guard rest.count == 3, case .ident(let from) = rest.first, case .ident(let to) = rest.last,
-            CalcUnits.isConnector(rest[rest.startIndex + 1]),
-            CalcCurrency.byName[from] != nil, CalcCurrency.byName[to] != nil
-        else { return nil }
-        return [.number(1)] + rest
     }
 }

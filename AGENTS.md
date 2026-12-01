@@ -72,7 +72,7 @@ feature's doc, under its own `## Invariants`.
   pane writes outside `UserDefaults` is a `SharedDomain`, or the main app writes its stale copy back.
   See [architecture.md](docs/architecture.md#processes).
 - **A file under `Features/*/Model/` may not import AppKit or SwiftUI**, and takes every environment
-  fact (clock, filesystem, home directory, rates) as an injected parameter. The harnesses compile the
+  fact (clock, filesystem, home directory) as an injected parameter. The harnesses compile the
   shipped sources, so this is enforced by compilation rather than convention.
 - **Swift 6 language mode: data-race violations are hard errors.** `@MainActor` is the default,
   model values shared across isolation boundaries are `Sendable`, and exclusive ownership transfer

@@ -32,14 +32,14 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ AppIndex · SettingsPaneScanner ·                                           │
 │ IconCache ·                                                                │
 │ SystemActionRunner · TextInjector ·                                        │
-│ SnippetKeywordListener · CurrencyRateStore · Paster ·                      │
+│ SnippetKeywordListener · Paster ·                                          │
 │ HotKeyCenter · HyperKeyTap · KeyboardRemapper · ModifierTapMonitor ·       │
 │ SecureInputMonitor · RunningAppsMonitor ·                                  │
 │ SettingsFileRepository · SettingsFileMonitor                               │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ published through
 ┌─ OBSERVABLE STATE ───────────────▼─────────────────────────────────────────┐
-│ 39 @MainActor @Observable stores, sessions, indices and State types        │
+│ 38 @MainActor @Observable stores, sessions, indices and State types        │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ rendered by
 ┌─ VIEW ───────────────────────────▼─────────────────────────────────────────┐
@@ -51,7 +51,7 @@ In the folder tree those become `Model/`, `Service/`, and `UI/` plus `Settings/`
 in whichever of the two owns it.
 
 - **`Model/`: pure.** Foundation only, plus SQLite3 or CoreGraphics where the data demands it.
-  Everything from the environment is **injected**: `CalcEngine` takes `now` / `calendar` / `rates`,
+  Everything from the environment is **injected**: `CalcEngine` takes `now` / `calendar`,
   `LauncherRankingStore` takes `now` and its file URL, `WindowActionMemory` takes `now` as a parameter,
   and `LinkDestination` is handed the home directory. This is the layer that **decides** things.
 - **`Service/`: effects.** Stores, monitors, runners, scanners and AppKit glue. Every `AXUIElement`
@@ -63,8 +63,8 @@ The rule is checkable, which is the point: **a file under `Model/` may not impor
 because the harnesses compile the shipped sources rather than a copy. A harness that stops compiling is
 the signal that a decision leaked into the effect layer, or an effect into the decision layer.
 
-The boundary keeps effects out of decisions: `CalcEngine.evaluate` is handed a finished
-`CurrencyRates?` rather than reaching for one, which is what keeps it Foundation-only and testable.
+The boundary keeps effects out of decisions: `CalcEngine.evaluate` is handed `now` and `calendar`
+rather than reading the clock, which is what keeps it Foundation-only and testable.
 Confirmation gates live in the coordinator, never in the runner, which is why
 `SystemActionRunner` stays harness-compilable while the "are you sure?" step still cannot be bypassed.
 
@@ -76,8 +76,8 @@ the shared primitives and system shims every feature draws on. Neither may depen
 
 `AppCore.shared` (`App/AppCore.swift`) is a `@MainActor` singleton owning every long-lived thing in the
 app: the stores (`AppIndex`, `ClipboardStore`, `SnippetsStore`,
-`FavoritesStore`, `VisibilityStore`, `AliasStore`, `LauncherRankingStore`, `CalculatorHistoryStore`,
-`CurrencyRateStore`), the managers, monitors and clocks
+`FavoritesStore`, `VisibilityStore`, `AliasStore`, `LauncherRankingStore`, `CalculatorHistoryStore`),
+the managers, monitors and clocks
 (`ClipboardManager`, the opt-in `ClipboardTextIndexer`, the opt-in `SettingsFileRepository`, the
 `SettingsBindingSet`,
 `HotKeyManager`, `HyperKeyManager`, `RunningAppsMonitor`,

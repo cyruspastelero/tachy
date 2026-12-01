@@ -6,21 +6,17 @@ struct CalcExpressionParser {
         return value.effective
     }
 
-    /// A phrase operand with its unit or currency kept; no exchange rates, so no conversion.
+    /// A phrase operand with its unit or currency kept.
     static func value(_ tokens: [CalcToken]) -> CalcValue? {
-        var parser = CalcExpressionParser(tokens: tokens, rates: nil)
+        var parser = CalcExpressionParser(tokens: tokens)
         guard let value = parser.parse(), !value.isBoolean else { return nil }
         return value
     }
 
     let tokens: [CalcToken]
-    let rates: CurrencyRates?
     var position = 0
     var operationCount = 0
     var dimensionCount = 0
-    var usedCurrency = false
-    var usedCurrencyRate = false
-    var currencyCodes: [String] = []
     var issue: String?
 
     private static let unaryBindingPower = 25
@@ -262,7 +258,6 @@ struct CalcExpressionParser {
             guard let unit = arithmeticUnit(right.kind), let inverted = CalcUnitExpression.power(unit, -1),
                 let dimension = inverted.dimension
             else { return nil }
-            if inverted.currency != nil { usedCurrencyRate = true }
             return derived(
                 left.effective / (right.effective * unit.factor), dimension: dimension,
                 unit: CalcUnits.baseUnits[dimension] ?? inverted)
@@ -324,7 +319,6 @@ struct CalcExpressionParser {
         else {
             return fail(String(localized: "Multiplication of these unit values is not supported."))
         }
-        if lhs.currency != nil || rhs.currency != nil { usedCurrencyRate = true }
         let base =
             dividing
             ? left.effective * lhs.factor / (amount * rhs.factor)
@@ -398,7 +392,6 @@ struct CalcExpressionParser {
                     let combined = CalcUnitExpression.combine(unit, next.unit, dividing: op == .divide)
                 else { return value }
                 value.kind = .unit(combined)
-                if combined.currency != nil { usedCurrencyRate = true }
                 dimensionCount += 1
                 position = next.end
             case .op(.percent):
@@ -509,7 +502,6 @@ struct CalcExpressionParser {
                 let amount = number(at: position + 1)
             else { return nil }
             position += 2
-            recordCurrency(definition.code)
             dimensionCount += 1
             return CalcValue(amount: amount, kind: .currency(definition))
         default:
@@ -597,7 +589,6 @@ struct CalcExpressionParser {
         {
             position = end
             dimensionCount += 1
-            if unit.currency != nil { usedCurrencyRate = true }
             return CalcValue(amount: 1, kind: .unit(unit))
         }
         guard let value = parseExpression(minBindingPower: 0), position == end else { return nil }
@@ -709,34 +700,12 @@ struct CalcExpressionParser {
             return .unit(unit)
         }
         guard let definition = CalcCurrency.byName[name] else { return nil }
-        recordCurrency(definition.code)
         return .currency(definition)
     }
 
-    private mutating func convertedCurrency(
-        _ amount: Double, from: CurrencyDef, to: CurrencyDef
-    ) -> Double? {
-        recordCurrency(from.code)
-        recordCurrency(to.code)
-        if from.code == to.code { return amount }
-        guard let rates else {
-            issue = String(localized: "Exchange rates unavailable — check your connection.")
-            return nil
-        }
-        guard rates.rate(for: from.code) != nil else {
-            issue = String(localized: "No exchange rate for \(from.code).")
-            return nil
-        }
-        guard rates.rate(for: to.code) != nil else {
-            issue = String(localized: "No exchange rate for \(to.code).")
-            return nil
-        }
-        return rates.convert(amount, from: from.code, to: to.code)
-    }
-
-    private mutating func recordCurrency(_ code: String) {
-        usedCurrency = true
-        if !currencyCodes.contains(code) { currencyCodes.append(code) }
+    /// Within one currency only: crossing two would need a rate table.
+    private func convertedCurrency(_ amount: Double, from: CurrencyDef, to: CurrencyDef) -> Double? {
+        from.code == to.code ? amount : nil
     }
 
     private func number(at index: Int) -> Double? {

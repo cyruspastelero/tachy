@@ -56,7 +56,7 @@ enum CalcSplit {
     }
 
     /// Divides before rounding and before any `to`, so `$1 / 6 split 2` matches `$1 / 6 / 2`.
-    static func evaluate(_ query: String, rates: CurrencyRates?, region: String?) -> CalcResult? {
+    static func evaluate(_ query: String) -> CalcResult? {
         guard let phrase = parse(query), let tokens = CalcTokenizer.tokenize(phrase.amount), !tokens.isEmpty
         else { return nil }
         let expression = query.split(whereSeparator: \.isBlank).joined(separator: " ")
@@ -65,19 +65,17 @@ enum CalcSplit {
             share.amount /= count
             return CalcResult(
                 expression: expression, sourceBadge: String(localized: "Expression"),
-                targetBadge: String(localized: "Per Person"), payload: .quantity(share),
-                isCurrency: share.isCurrency)
+                targetBadge: String(localized: "Per Person"), payload: .quantity(share))
         }
         let end = CalcQuantity.conversionTarget(tokens, from: 0, to: tokens.count)?.start ?? tokens.count
         let divided =
             [.op(.open)] + tokens[..<end] + [.op(.close), .op(.divide), .number(count)] + tokens[end...]
         guard
-            let each = CalcQuantity.evaluate(
-                divided, query: phrase.amount, rates: rates, region: region, preserveStandaloneUnit: true),
+            let each = CalcQuantity.evaluate(divided, query: phrase.amount, preserveStandaloneUnit: true),
             case .value = each.payload, each.canChain
         else { return nil }
         return CalcResult(
             expression: expression, sourceBadge: each.sourceBadge,
-            targetBadge: String(localized: "Per Person"), payload: each.payload, isCurrency: each.isCurrency)
+            targetBadge: String(localized: "Per Person"), payload: each.payload)
     }
 }

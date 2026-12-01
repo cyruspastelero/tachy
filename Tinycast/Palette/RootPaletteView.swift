@@ -8,8 +8,6 @@ struct RootPaletteView: View {
     @Environment(FavoritesStore.self) private var favorites
     @Environment(VisibilityStore.self) private var visibility
     @Environment(CalculatorHistoryStore.self) private var calcHistory
-    /// Observed so the card re-evaluates when a snapshot lands or consent changes.
-    @Environment(CurrencyRateStore.self) private var currencyRates
     @Environment(SnippetsStore.self) private var snippets
     @Environment(AppSettings.self) private var settings
     @Environment(\.metrics) private var metrics
@@ -42,7 +40,7 @@ struct RootPaletteView: View {
         case .launcher:
             return LauncherScreen(
                 appIndex: appIndex, favorites: favorites, visibility: visibility,
-                currencyRates: currencyRates, core: core, vm: vm, running: selectionIsRunning,
+                core: core, vm: vm, running: selectionIsRunning,
                 openActions: openActions, openArgumentOptions: openArgumentOptions,
                 scrollToFollow: { scroll = ScrollIntent(kind: .follow) })
         case .snippets:
@@ -67,8 +65,7 @@ struct RootPaletteView: View {
                 vm: vm, openActions: openActions, metrics: metrics)
         case .calculatorHistory:
             return CalculatorHistoryScreen(
-                history: calcHistory, currencyRates: currencyRates, core: core, vm: vm,
-                openActions: openActions)
+                history: calcHistory, core: core, vm: vm, openActions: openActions)
         }
     }
 

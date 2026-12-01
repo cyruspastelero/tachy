@@ -5,8 +5,7 @@
 // Downloads the sources when paths aren't given. Run occasionally, commit the output.
 //
 // Three sources, joined on the ISO code:
-//   - The fiat rate feed decides *which* currencies exist — the same feed CurrencyRateStore pulls
-//     rates from, so the table can never list a currency the app can't price.
+//   - The fiat rate feed decides *which* currencies exist, so the table lists only codes still quoted.
 //   - CLDR's supplemental currency data decides which of those are still *in use*. The feed carries
 //     no retirement dates and happily quotes codes their countries abandoned years ago.
 //   - CLDR's `en` numbers data decides what humans *call* them: display name, currency sign, and the

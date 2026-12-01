@@ -130,8 +130,7 @@ enum CalcSpokenMath {
                 [.ident("max"), .op(.open)] + parts[1] + [.comma, .ident("min"), .op(.open)] + parts[0]
                     + [.comma] + parts[2] + [.op(.close), .op(.close)])
         else { return nil }
-        return .phrase(
-            query, .quantity(clamped), target: String(localized: "Clamped"), isCurrency: clamped.isCurrency)
+        return .phrase(query, .quantity(clamped), target: String(localized: "Clamped"))
     }
 
     // MARK: - Roots
@@ -169,8 +168,7 @@ enum CalcSpokenMath {
             return nil
         }
         guard let value = CalcExpressionParser.value(product), value.amount.isFinite else { return nil }
-        return .phrase(
-            query, .quantity(value), target: String(localized: "Proportion"), isCurrency: value.isCurrency)
+        return .phrase(query, .quantity(value), target: String(localized: "Proportion"))
     }
 
     // MARK: - Combinations and permutations

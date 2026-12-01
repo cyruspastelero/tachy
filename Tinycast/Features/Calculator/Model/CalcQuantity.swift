@@ -2,8 +2,7 @@ import Foundation
 
 enum CalcQuantity {
     static func evaluate(
-        _ tokens: [CalcToken], query: String, rates: CurrencyRates?, region: String? = nil,
-        preserveStandaloneUnit: Bool = false
+        _ tokens: [CalcToken], query: String, preserveStandaloneUnit: Bool = false
     ) -> CalcResult? {
         if tokens.count == 1, case .intLiteral = tokens[0] { return nil }
         let split = splitConversion(tokens)
@@ -14,7 +13,7 @@ enum CalcQuantity {
             return nil
         }
 
-        var parser = CalcExpressionParser(tokens: split.expressionTokens, rates: rates)
+        var parser = CalcExpressionParser(tokens: split.expressionTokens)
         guard let value = parser.parse() else {
             guard let message = parser.issue else { return nil }
             return CalcResult(expression: query, payload: .error(message: message))
@@ -35,20 +34,6 @@ enum CalcQuantity {
                 sourceBadge: String(localized: "Expression"), targetBadge: String(localized: "Boolean"),
                 payload: .value(display: text, copyText: text),
                 canChain: false)
-        }
-
-        if parser.usedCurrency && !parser.usedCurrencyRate {
-            guard let rates else {
-                return CalcResult(
-                    expression: query,
-                    payload: .error(
-                        message: String(localized: "Exchange rates unavailable — check your connection.")))
-            }
-            if let code = parser.currencyCodes.first(where: { rates.rate(for: $0) == nil }) {
-                return CalcResult(
-                    expression: query,
-                    payload: .error(message: String(localized: "No exchange rate for \(code).")))
-            }
         }
 
         if let targetName = split.targetName {
@@ -100,12 +85,6 @@ enum CalcQuantity {
             guard parser.operationCount > 0 || parser.dimensionCount > 1 || preserveStandaloneUnit else {
                 return nil
             }
-            if !preserveStandaloneUnit,
-                let rate = regionRate(
-                    split.expressionTokens, unit: unit, value: value, parser: &parser, region: region)
-            {
-                return rate
-            }
             return measurementResult(
                 value.amount, unit: unit, expression: expressionText(split.expressionTokens))
         case .currency(let definition):
@@ -114,48 +93,11 @@ enum CalcQuantity {
                     value.amount, definition: definition,
                     expression: expressionText(split.expressionTokens))
             }
+            // A bare `$20` is no question; only a kept one (`$10 +`, `($20)`) echoes its amount.
+            guard preserveStandaloneUnit else { return nil }
             let expression = "\(CalcFormatter.display(value.amount)) \(definition.code)"
-            // A bare amount names no target, so the Mac's own currency becomes one once it's typed.
-            guard !preserveStandaloneUnit, let target = regionTarget(region, from: definition),
-                let output = rates?.convert(value.amount, from: definition.code, to: target.code)
-            else {
-                return currencyResult(value.amount, definition: definition, expression: expression)
-            }
-            return currencyResult(
-                output, definition: target, expression: expression, sourceBadge: definition.name)
+            return currencyResult(value.amount, definition: definition, expression: expression)
         }
-    }
-
-    /// `5 usd per gallon` names no target, so its currency becomes the Mac's own and the unit stays.
-    private static func regionRate(
-        _ tokens: [CalcToken], unit: UnitDef, value: CalcValue, parser: inout CalcExpressionParser,
-        region: String?
-    ) -> CalcResult? {
-        guard let source = unit.currency, tokens.count > 3, tokens[2] == .op(.divide),
-            unit.symbol.hasPrefix(source.code + "/"), isAmountOf(tokens[0], tokens[1]),
-            CalcUnitExpression.parse(Array(tokens[3...])) != nil,
-            let target = regionTarget(region, from: source)
-        else { return nil }
-        let rest = unit.symbol.dropFirst(source.code.count + 1)
-        guard let converted = parser.converted(value, to: "\(target.code) / \(rest)") else { return nil }
-        return convertedResult(converted, expression: expressionText(tokens))
-    }
-
-    private static func isAmountOf(_ first: CalcToken, _ second: CalcToken) -> Bool {
-        switch (first, second) {
-        case (.number, .ident(let name)), (.ident(let name), .number):
-            return CalcUnits.byName[name] == nil && CalcCurrency.byName[name] != nil
-        default:
-            return false
-        }
-    }
-
-    /// Converting is the only reason to type a lone amount, so it pairs with the region's own.
-    private static func regionTarget(_ region: String?, from: CurrencyDef) -> CurrencyDef? {
-        guard let regional = region.flatMap({ CalcCurrency.byName[$0.lowercased()] })
-        else { return nil }
-        guard regional.code == from.code else { return regional }
-        return CalcCurrency.byName[from.code == "USD" ? "eur" : "usd"]
     }
 
     private static func convertedResult(
@@ -181,14 +123,12 @@ enum CalcQuantity {
     }
 
     private static func currencyResult(
-        _ amount: Double, definition: CurrencyDef, expression: String,
-        sourceBadge: String = String(localized: "Expression")
+        _ amount: Double, definition: CurrencyDef, expression: String
     ) -> CalcResult {
         CalcResult(
             expression: expression,
-            sourceBadge: sourceBadge, targetBadge: definition.name,
-            payload: .money(amount, code: definition.code),
-            isCurrency: true)
+            sourceBadge: String(localized: "Expression"), targetBadge: definition.name,
+            payload: .money(amount, code: definition.code))
     }
 
     static func convertUnit(_ amount: Double, from: UnitDef, to: UnitDef) -> Double {

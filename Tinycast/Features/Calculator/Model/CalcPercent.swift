@@ -5,9 +5,7 @@ enum CalcPercent {
     static func evaluate(_ tokens: [CalcToken], query: String) -> CalcResult? {
         let tokens = withoutComment(tokens)
         if let adjusted = adjusted(tokens) ?? ruleOfThreeAmount(tokens) ?? withTax(tokens) {
-            return .phrase(
-                query, .quantity(adjusted.value), target: adjusted.badge,
-                isCurrency: adjusted.value.isCurrency)
+            return .phrase(query, .quantity(adjusted.value), target: adjusted.badge)
         }
         if let percentage = percentage(tokens) ?? ruleOfThreePercentage(tokens) {
             return .phrase(query, .number(percentage.value, suffix: "%"), target: percentage.badge)

@@ -153,8 +153,7 @@ grep -rln 'import AppKit\|import SwiftUI\|import Cocoa' Tinycast/Features/*/Mode
 Beyond the imports, the injected-environment half is not mechanically checkable, so it is worth an eye
 when touching a pure file:
 
-- `Calculator/Model/` still takes its clock via `now`/`calendar`, its rates via `rates` and its
-  separators via `format`
+- `Calculator/Model/` still takes its clock via `now`/`calendar` and its separators via `format`
 - `HotKeys/Model/DoubleTap*` still take the clock as a parameter
 - `Features/PaletteRowIndex.swift` still imports Foundation alone, despite living under `Features/`
 
@@ -466,13 +465,9 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 
 - `2+2` shows a card; ↵ copies and records to history; unit and date conversions work
 - In Calculator History, ⌃X deletes a row and ⌃⇧X clears the history behind a confirmation
-- A currency query answers from the cached snapshot; with the cache cleared and no network it reports
-  rates unavailable rather than guessing
-- A bare amount (`1 usd`) answers in the Mac's region currency, and follows a change to
-  System Settings ▸ General ▸ Language & Region without a relaunch, and nothing prompts for location
-- A crypto query (`1 btc`, `0.5 sol to eur`) answers, and `1 usd to btc` stays in plain notation
-- `1000 usd in eur/12` converts and then divides; copying preserves the euro amount and code.
-  `100km/h in m/s / 2` retains the compound target, and `1000 usd in eur / 0` stays silent
+- `$10 + $5` answers `15.00 USD`; `1 usd to eur` and `$10 + €5` show no card, and no request leaves
+  the Mac
+- `100km/h in m/s / 2` retains the compound target
 
 ### Favorites
 

@@ -30,7 +30,7 @@ struct LauncherScreen: PaletteScreen {
 
     init(
         appIndex: AppIndex, favorites: FavoritesStore, visibility: VisibilityStore,
-        currencyRates: CurrencyRateStore, core: AppCore, vm: PaletteState, running: Bool,
+        core: AppCore, vm: PaletteState, running: Bool,
         openActions: @escaping () -> Void, openArgumentOptions: @escaping (String) -> Void,
         scrollToFollow: @escaping () -> Void
     ) {
@@ -55,8 +55,7 @@ struct LauncherScreen: PaletteScreen {
             results.insert(browser, at: 0)
             matchCount += 1
         }
-        let calc = CalcMemo.evaluate(
-            vm.query, rates: currencyRates.rates, format: core.calcNumberFormat)
+        let calc = CalcMemo.evaluate(vm.query, format: core.calcNumberFormat)
         // After the calculator: `#FF5733` is never arithmetic, so the two can't both answer.
         let color = calc == nil ? ColorValue.parse(vm.query) : nil
         let fallbacks = core.fallbackCoordinator.entries(for: vm.query)

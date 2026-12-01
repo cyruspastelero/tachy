@@ -23,7 +23,7 @@ struct CalcPerformanceTests {
                 "10kg + 500g to lb", "100km/h to mph", "1 gal to L", "5 feet 3 inches", "55h in workdays",
                 "1GB to MB", "20c to f", "1m"
             ]),
-        Group(name: "currency", queries: ["20 eur to usd", "$10 + €5", "1 btc to eur", "25 eur"]),
+        Group(name: "currency", queries: ["$10 + $5", "€20 * 3", "$120 split 4", "25 eur +"]),
         Group(
             name: "dates",
             queries: [
@@ -52,10 +52,8 @@ struct CalcPerformanceTests {
         calendar.timeZone = TimeZone(identifier: "Europe/Vienna")!
         calendar.locale = Locale(identifier: "en_US_POSIX")
         let now = Date(timeIntervalSince1970: 1_788_775_200)
-        let rates = CurrencyRates(
-            base: "EUR", rates: ["USD": 1.1, "GBP": 0.85, "BTC": 0.00002], fetchedAt: now)
         func evaluate(_ query: String) -> CalcResult? {
-            CalcEngine.evaluate(query, now: now, calendar: calendar, rates: rates, region: "EUR")
+            CalcEngine.evaluate(query, now: now, calendar: calendar)
         }
         func output(_ result: CalcResult?) -> [String] {
             guard let result else { return ["nil"] }

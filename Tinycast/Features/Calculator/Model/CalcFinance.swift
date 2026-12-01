@@ -46,7 +46,7 @@ enum CalcFinance {
             }
         }
         guard answer.amount.isFinite else { return nil }
-        return .phrase(query, .quantity(answer), target: badge, isCurrency: answer.isCurrency)
+        return .phrase(query, .quantity(answer), target: badge)
     }
 
     private enum Question: Equatable {
@@ -206,8 +206,7 @@ enum CalcFinance {
         else { return nil }
         yearly.amount /= rate / 100
         guard yearly.amount.isFinite else { return nil }
-        return .phrase(
-            query, .quantity(yearly), target: String(localized: "Investment"), isCurrency: yearly.isCurrency)
+        return .phrase(query, .quantity(yearly), target: String(localized: "Investment"))
     }
 
     private static func ratio(_ a: [CalcToken], _ b: [CalcToken]) -> Double? {

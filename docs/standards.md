@@ -52,7 +52,7 @@ Full detail in [architecture.md](architecture.md); the rules a new feature has t
   coordinator) and `Settings/` (its panes). A small one stays flat. Split when the flat folder stops being
   scannable, not on principle.
 - **`Model/` may not import AppKit or SwiftUI.** Everything from the environment is injected: the clock,
-  the filesystem, the home directory, the rates table. This is the enforced rule below.
+  the filesystem, the home directory. This is the enforced rule below.
 - New long-lived state belongs on `AppCore`, wired in `load()` or `start()`. Do not create a second
   singleton.
 - A Settings pane lives with its feature. Only a pane no feature owns lives in `Settings/Panes/`.

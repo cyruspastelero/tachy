@@ -43,28 +43,26 @@ struct CalcResult: Equatable, Sendable {
     let payload: Payload
     /// False when the copy text, typed back as a query, is not this answer: dates, times, booleans.
     let canChain: Bool
-    let isCurrency: Bool
 
     init(
         expression: String, sourceBadge: String? = nil, targetBadge: String? = nil, payload: Payload,
-        canChain: Bool = true, isCurrency: Bool = false
+        canChain: Bool = true
     ) {
         self.expression = expression
         self.sourceBadge = sourceBadge
         self.targetBadge = targetBadge
         self.payload = payload
         self.canChain = canChain
-        self.isCurrency = isCurrency
     }
 
     /// A phrase's card: the query echoed with its spacing collapsed, badged by what it answers.
     static func phrase(
-        _ query: String, _ payload: Payload, target: String, canChain: Bool = true, isCurrency: Bool = false
+        _ query: String, _ payload: Payload, target: String, canChain: Bool = true
     ) -> CalcResult {
         CalcResult(
             expression: query.split(whereSeparator: \.isBlank).joined(separator: " "),
             sourceBadge: String(localized: "Expression"), targetBadge: target, payload: payload,
-            canChain: canChain, isCurrency: isCurrency)
+            canChain: canChain)
     }
 
     /// True only for a copyable value; an error card has no primary action and no actions menu.
@@ -77,8 +75,7 @@ struct CalcResult: Equatable, Sendable {
 enum CalcEngine {
     /// Every environment fact is injected; the answer is canonical, for `format` to localize.
     static func evaluate(
-        _ raw: String, now: Date, calendar: Calendar, rates: CurrencyRates? = nil,
-        region: String? = nil, format: CalcNumberFormat = .english
+        _ raw: String, now: Date, calendar: Calendar, format: CalcNumberFormat = .english
     ) -> CalcResult? {
         let trimmed = withoutQuestionMark(raw.trimmingCharacters(in: .whitespacesAndNewlines))
         guard !trimmed.isEmpty, trimmed.count <= 256 else { return nil }
@@ -86,43 +83,37 @@ enum CalcEngine {
             return text
         }
         guard let query = format.canonical(trimmed) else { return nil }
-        if let answer = solve(query, now: now, calendar: calendar, rates: rates, region: region) {
+        if let answer = solve(query, now: now, calendar: calendar) {
             return answer
         }
         guard query.utf8.contains(0x28) else { return nil }
-        let inlined = phrasesInBrackets(query, now: now, calendar: calendar, rates: rates, region: region)
+        let inlined = phrasesInBrackets(query, now: now, calendar: calendar)
         guard
-            let answer = wrappedQuantity(inlined ?? query, rates: rates, region: region)
-                ?? inlined.flatMap({ solve($0, now: now, calendar: calendar, rates: rates, region: region) })
+            let answer = wrappedQuantity(inlined ?? query)
+                ?? inlined.flatMap({ solve($0, now: now, calendar: calendar) })
         else { return nil }
         return CalcResult(
             expression: CalcFormatter.expression(query), sourceBadge: answer.sourceBadge,
-            targetBadge: answer.targetBadge, payload: answer.payload, canChain: answer.canChain,
-            isCurrency: answer.isCurrency)
+            targetBadge: answer.targetBadge, payload: answer.payload, canChain: answer.canChain)
     }
 
     /// `(2m)` is `2 m`, where a bare `2m` converts.
-    private static func wrappedQuantity(
-        _ text: String, rates: CurrencyRates?, region: String?
-    ) -> CalcResult? {
+    private static func wrappedQuantity(_ text: String) -> CalcResult? {
         guard text.hasPrefix("("), text.hasSuffix(")"), text.utf8.contains(where: { (48...57).contains($0) }),
             let tokens = CalcTokenizer.tokenize(text),
-            let quantity = CalcQuantity.evaluate(
-                tokens, query: text, rates: rates, region: region, preserveStandaloneUnit: true),
+            let quantity = CalcQuantity.evaluate(tokens, query: text, preserveStandaloneUnit: true),
             quantity.isActionable
         else { return nil }
         return quantity
     }
 
-    private static func solve(
-        _ query: String, now: Date, calendar: Calendar, rates: CurrencyRates?, region: String?
-    ) -> CalcResult? {
+    private static func solve(_ query: String, now: Date, calendar: Calendar) -> CalcResult? {
         if query.utf8.allSatisfy({ (65...90).contains($0) || (97...122).contains($0) }) {
             return CalcDateTime.namedMoment(query, now: now, calendar: calendar).map(unchained)
         }
         // The remainder is already canonical, so it must not be re-read in the localized format.
         if let asked = CalcQuestion.asked(query),
-            let answer = evaluate(asked, now: now, calendar: calendar, rates: rates, region: region)
+            let answer = evaluate(asked, now: now, calendar: calendar)
         {
             return answer
         }
@@ -142,7 +133,7 @@ enum CalcEngine {
         }
 
         if let science = CalcScience.evaluate(
-            query, solve: { evaluate($0, now: now, calendar: calendar, rates: rates, region: region) })
+            query, solve: { evaluate($0, now: now, calendar: calendar) })
         {
             return science
         }
@@ -150,13 +141,11 @@ enum CalcEngine {
         guard let typed = CalcTokenizer.tokenize(paceInMinutes(query)), !typed.isEmpty else { return nil }
         let tokens = CalcQuestion.conversion(typed) ?? typed
 
-        if CalcSplit.mentions(tokens), let share = CalcSplit.evaluate(query, rates: rates, region: region) {
+        if CalcSplit.mentions(tokens), let share = CalcSplit.evaluate(query) {
             return share
         }
 
-        if let partial = partialResult(
-            tokens, query: query, now: now, calendar: calendar, rates: rates, region: region)
-        {
+        if let partial = partialResult(tokens, query: query, now: now, calendar: calendar) {
             return partial
         }
 
@@ -182,9 +171,7 @@ enum CalcEngine {
         if let form = CalcNumberForm.evaluate(tokens, query: query) { return form }
 
         // Typed arithmetic first, so aliases such as `pounds` keep winning in multi-term exprs.
-        if let quantity = CalcQuantity.evaluate(tokens, query: query, rates: rates, region: region),
-            quantity.isActionable || !CalcCurrency.isPair(tokens)
-        {
+        if let quantity = CalcQuantity.evaluate(tokens, query: query) {
             return quantity
         }
 
@@ -209,29 +196,11 @@ enum CalcEngine {
         }
 
         // After units, so `10 pounds to kg` stays weight.
-        if let conversion = CalcCurrency.parseConversion(tokens, rates: rates) {
-            switch conversion {
-            case .value(let input, let from, let to, let output):
-                return CalcResult(
-                    expression: "\(CalcFormatter.display(input)) \(from.code)",
-                    sourceBadge: from.name,
-                    targetBadge: to.name,
-                    payload: .money(output, code: to.code),
-                    isCurrency: true)
-            case .mismatch(let from, let to):
-                return CalcResult(
-                    expression: query,
-                    payload: .error(message: String(localized: "Cannot convert \(from) to \(to).")))
-            case .noRate(let code):
-                return CalcResult(
-                    expression: query,
-                    payload: .error(message: String(localized: "No exchange rate for \(code).")))
-            case .unavailable:
-                return CalcResult(
-                    expression: query,
-                    payload: .error(
-                        message: String(localized: "Exchange rates unavailable — check your connection.")))
-            }
+        if let mismatch = CalcCurrency.parseMismatch(tokens) {
+            return CalcResult(
+                expression: query,
+                payload: .error(
+                    message: String(localized: "Cannot convert \(mismatch.from) to \(mismatch.to).")))
         }
 
         if let bare = CalcUnits.parseBareConversion(tokens) {
@@ -267,16 +236,14 @@ enum CalcEngine {
         return query.replacingCharacters(in: range, with: CalcFormatter.copyText(minutes + seconds / 60))
     }
 
-    private static func phrasesInBrackets(
-        _ query: String, now: Date, calendar: Calendar, rates: CurrencyRates?, region: String?
-    ) -> String? {
+    private static func phrasesInBrackets(_ query: String, now: Date, calendar: Calendar) -> String? {
         var text = query
         var from = text.startIndex
         var changed = false
         while let close = text[from...].firstIndex(of: ")") {
             guard let open = text[..<close].lastIndex(of: "("),
                 case let inner = String(text[text.index(after: open)..<close]), isPhrase(inner),
-                let result = evaluate(inner, now: now, calendar: calendar, rates: rates, region: region),
+                let result = evaluate(inner, now: now, calendar: calendar),
                 case .value(_, let copy) = result.payload,
                 result.canChain || isSpan(copy)
             else {
@@ -314,8 +281,7 @@ enum CalcEngine {
 
     /// A trailing operator keeps the last complete prefix on the card while the user still types.
     private static func partialResult(
-        _ tokens: [CalcToken], query: String, now: Date, calendar: Calendar,
-        rates: CurrencyRates?, region: String?
+        _ tokens: [CalcToken], query: String, now: Date, calendar: Calendar
     ) -> CalcResult? {
         guard let trailing = tokens.last, let operatorText = partialOperatorText(trailing) else {
             return nil
@@ -330,17 +296,14 @@ enum CalcEngine {
         }
 
         if let quantity = CalcQuantity.evaluate(
-            prefixTokens, query: tokenQuery(prefixTokens), rates: rates, region: region,
-            preserveStandaloneUnit: true)
+            prefixTokens, query: tokenQuery(prefixTokens), preserveStandaloneUnit: true)
         {
             return replacingExpression(
                 quantity, with: "\(quantity.expression) \(operatorText)")
         }
 
         // A conversion's echo drops its target, so echo the typed text; the badges name both.
-        if let complete = evaluate(
-            tokenQuery(prefixTokens), now: now, calendar: calendar, rates: rates, region: region)
-        {
+        if let complete = evaluate(tokenQuery(prefixTokens), now: now, calendar: calendar) {
             return replacingExpression(complete, with: CalcFormatter.expression(query))
         }
 
@@ -388,8 +351,7 @@ enum CalcEngine {
             sourceBadge: result.sourceBadge,
             targetBadge: result.targetBadge,
             payload: result.payload,
-            canChain: result.canChain,
-            isCurrency: result.isCurrency)
+            canChain: result.canChain)
     }
 
     /// A day set by moon sighting can move by one, so the card says so; the copy stays exact.
@@ -401,8 +363,7 @@ enum CalcEngine {
             sourceBadge: result.sourceBadge,
             targetBadge: result.targetBadge,
             payload: .value(display: display + " " + String(localized: "(±1 day)"), copyText: copyText),
-            canChain: result.canChain,
-            isCurrency: result.isCurrency)
+            canChain: result.canChain)
     }
 
     private static func unchained(_ result: CalcResult) -> CalcResult {
