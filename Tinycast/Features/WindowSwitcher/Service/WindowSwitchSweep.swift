@@ -1,8 +1,8 @@
 import AppKit
 @preconcurrency import ApplicationServices
 
-/// Reads every switchable window over AX, once. Shallow enough to stay synchronous: unlike the
-/// menu walk it visits apps and their windows, never a tree.
+/// Reads every switchable window over AX, once. Shallow enough to stay synchronous: it visits
+/// apps and their windows, never a tree.
 @MainActor
 enum WindowSwitchSweep {
     /// A sweep walks every app, so one hung process must not cost the full messaging timeout.

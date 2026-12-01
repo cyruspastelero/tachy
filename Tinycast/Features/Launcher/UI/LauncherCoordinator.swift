@@ -13,7 +13,6 @@ final class LauncherCoordinator {
     private let windowLayoutCoordinator: WindowLayoutCoordinator
     private let snippetCoordinator: SnippetCoordinator
     private let fileSearchCoordinator: FileSearchCoordinator
-    private let menuSearchCoordinator: MenuSearchCoordinator
     private let windowSwitchCoordinator: WindowSwitchCoordinator
     private let extensionCoordinator: ExtensionCoordinator
     private unowned let core: AppCore
@@ -29,7 +28,6 @@ final class LauncherCoordinator {
         windowLayoutCoordinator: WindowLayoutCoordinator,
         snippetCoordinator: SnippetCoordinator,
         fileSearchCoordinator: FileSearchCoordinator,
-        menuSearchCoordinator: MenuSearchCoordinator,
         windowSwitchCoordinator: WindowSwitchCoordinator,
         extensionCoordinator: ExtensionCoordinator,
         core: AppCore
@@ -44,7 +42,6 @@ final class LauncherCoordinator {
         self.windowLayoutCoordinator = windowLayoutCoordinator
         self.snippetCoordinator = snippetCoordinator
         self.fileSearchCoordinator = fileSearchCoordinator
-        self.menuSearchCoordinator = menuSearchCoordinator
         self.windowSwitchCoordinator = windowSwitchCoordinator
         self.extensionCoordinator = extensionCoordinator
         self.core = core
@@ -160,8 +157,6 @@ final class LauncherCoordinator {
             core.clipboardCoordinator.pasteNextInSequence()
         case .searchFiles:
             fileSearchCoordinator.show()
-        case .searchMenuItems:
-            menuSearchCoordinator.show()
         case .switchWindows:
             windowSwitchCoordinator.show()
         case .switchWindowsBackwards:

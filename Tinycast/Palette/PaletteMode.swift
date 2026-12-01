@@ -7,7 +7,6 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     case aiHistory
     case calculatorHistory
     case fileSearch
-    case menuSearch
     case switchWindows
     case rooms
     /// Choosing a room's windows and apps; the room was named on the Rooms screen.
@@ -32,7 +31,6 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .aiHistory: return "clock.arrow.circlepath"
         case .calculatorHistory: return "plus.forwardslash.minus"
         case .fileSearch: return "doc.text.magnifyingglass"
-        case .menuSearch: return "menubar.rectangle"
         case .switchWindows: return "macwindow.on.rectangle"
         case .rooms: return "door.left.hand.open"
         case .roomWindows: return "macwindow.badge.plus"
@@ -50,7 +48,6 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .calculatorHistory:
             return String(localized: "Do math, convert units, or search your past calculations…")
         case .fileSearch: return String(localized: "Search files and folders…")
-        case .menuSearch: return String(localized: "Search menu bar items…")
         case .switchWindows: return String(localized: "Search open windows…")
         case .rooms: return String(localized: "Search rooms, or name a new one…")
         case .roomWindows: return String(localized: "Search windows, or type an app to add…")

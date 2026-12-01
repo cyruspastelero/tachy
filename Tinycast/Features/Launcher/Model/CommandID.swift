@@ -12,7 +12,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case clipboardHistory = "command:clipboard-history"
     case pasteSequentially = "command:paste-sequentially"
     case searchFiles = "command:search-files"
-    case searchMenuItems = "command:search-menu-items"
     case switchWindows = "command:switch-windows"
     case switchWindowsBackwards = "command:switch-windows-backwards"
     case openInBrowser = "command:open-in-browser"
@@ -69,7 +68,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .clipboardHistory: return "Clipboard History"
         case .pasteSequentially: return "Paste Sequentially"
         case .searchFiles: return "Search Files"
-        case .searchMenuItems: return "Search Menu Bar Items"
         case .switchWindows: return "Switch Windows"
         case .switchWindowsBackwards: return "Switch Windows Backwards"
         case .openInBrowser: return "Open in Browser"
@@ -102,7 +100,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .clipboardHistory: return "list.clipboard.fill"
         case .pasteSequentially: return "arrow.right.doc.on.clipboard"
         case .searchFiles: return "doc.text.magnifyingglass"
-        case .searchMenuItems: return "menubar.rectangle"
         case .switchWindows, .switchWindowsBackwards: return "macwindow.on.rectangle"
         case .openInBrowser: return "globe"
         case .runShellCommand, .createCustomCommand, .searchCustomCommands: return "terminal.fill"
@@ -128,7 +125,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .calculatorHistory: return .green
         case .searchFiles, .openInBrowser:
             return .blue
-        case .searchMenuItems, .switchWindows, .switchWindowsBackwards, .runShellCommand,
+        case .switchWindows, .switchWindowsBackwards, .runShellCommand,
             .createCustomCommand, .searchCustomCommands:
             return .graphite
         case .settings, .about: return .gray

@@ -7,7 +7,6 @@ final class PaletteCoordinator {
     private let settings: AppSettings
     private let appIndex: AppIndex
     private let fileSearch: FileSearchSession
-    private let menuSearch: MenuSearchSession
     private let windowSwitch: WindowSwitchSession
     private let windowController: PaletteWindowController
     /// Screens that snapshot other apps re-read them on every open, a restored one included.
@@ -18,7 +17,6 @@ final class PaletteCoordinator {
         settings: AppSettings,
         appIndex: AppIndex,
         fileSearch: FileSearchSession,
-        menuSearch: MenuSearchSession,
         windowSwitch: WindowSwitchSession,
         windowController: PaletteWindowController
     ) {
@@ -26,7 +24,6 @@ final class PaletteCoordinator {
         self.settings = settings
         self.appIndex = appIndex
         self.fileSearch = fileSearch
-        self.menuSearch = menuSearch
         self.windowSwitch = windowSwitch
         self.windowController = windowController
     }
@@ -97,7 +94,6 @@ final class PaletteCoordinator {
         onScreenOpening?(palette.mode)
         windowController.show()
         if palette.mode == .fileSearch { fileSearch.search(palette.query) }
-        if palette.mode == .menuSearch { menuSearch.filter(palette.query) }
         if palette.mode == .switchWindows { windowSwitch.filter(palette.query) }
         // Re-scan on open so an app uninstalled since the last scan drops out of the launcher.
         if palette.mode == .launcher {
@@ -117,7 +113,6 @@ final class PaletteCoordinator {
     }
 
     func hidePalette(restoreFocus: Bool = true) {
-        menuSearch.reset()
         windowSwitch.reset()
         windowController.hide(restoreFocus: restoreFocus)
     }

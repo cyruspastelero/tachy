@@ -44,8 +44,6 @@ enum AppSettingsKey: String, CaseIterable {
     case snippetsFolder = "snippetsFolder"
     case snippetDefaultAction = "snippetDefaultAction"
     case navigationEnabled = "navigationEnabled"
-    case menuSearchDisabledApps = "menuSearchDisabledApps"
-    case menuSearchShowsAppleMenu = "menuSearchShowsAppleMenu"
     case windowManagementEnabled = "windowManagementEnabled"
     case windowManagementShowInLauncher = "windowManagementShowInLauncher"
     case windowGap = "windowManagementGap"

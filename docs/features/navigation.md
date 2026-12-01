@@ -1,10 +1,8 @@
 # Navigation
 
 Commands that move you somewhere rather than changing something, behind one switch:
-**Switch Windows** raises any open window of any running app, **Switch Windows Backwards** walks the
-same list the other way, and **Search Menu Bar Items** presses any item in the front app's menu bar. The second has its own page,
-[menu-search.md](menu-search.md), because its internals are a menu walk; this page owns the
-switcher and the pane the two share.
+**Switch Windows** raises any open window of any running app, and **Switch Windows Backwards** walks the
+same list the other way.
 
 Ships **off**. Settings › Navigation is the switch, and while it is off none of them is in the
 launcher and a still-recorded shortcut for any does nothing.
@@ -12,7 +10,7 @@ launcher and a still-recorded shortcut for any does nothing.
 ## Invariants
 
 - **The sweep is synchronous, and that is deliberate.** `WindowSwitchSweep.snapshot` visits apps and
-  their windows (one level, two AX reads each), where the menu walk descends a tree. A
+  their windows (one level, two AX reads each). A
   `Task.detached` here would buy a "Reading windows…" state nobody would ever see, and cost a
   revision counter to keep superseded sweeps from publishing. `WindowInventory` made the same call.
 - **A live `AXUIElement` never leaves the main actor, and never outlives the show.** The pure entry
@@ -84,7 +82,7 @@ alone drops exactly the rows a switcher exists for. A sheet cannot minimize, so 
 is what still tells a minimized window from a real dialog. The policy is Foundation-only, so the
 harness covers the rule rather than the attribute reads.
 
-Each element gets a 0.2 s messaging timeout, the same as the layout inventory and the menu walk, so
+Each element gets a 0.2 s messaging timeout, the same as the layout inventory, so
 one hung app cannot stall the summon.
 
 The app icon rides on the entry as a `FileIconStamp` and its bundle URL, and the row draws it through
@@ -137,29 +135,16 @@ window's app quit between the sweep and the ↵.
 ## Wiring
 
 - **`CommandID.switchWindows`** (`command:switch-windows`), `CommandID.switchWindowsBackwards`
-  (`command:switch-windows-backwards`) and `CommandID.searchMenuItems` are all named by
+  (`command:switch-windows-backwards`) are named by
   `SettingsTab.navigation.ownedCommands`, which is the whole of what moves them out of
   Settings › Commands: `LauncherItemsSection` filters on `settingsOwner == nil`, and `VisibilityStore`
   skips the `Enable Commands` category gate for a pane-owned command. None adds an
   `AppEntry.Kind`, a `HotKeyAction` case or a `VisibilityStore` category; they are plain `.command`
   entries.
 - **`navigationEnabled`** (off) is the switch. `AppCore.observeFeatureSwitches` tracks it once and
-  reprojects into both coordinators; each owns only its own commands and its own palette mode, so
-  neither knows about the other. `AppIndex.isCommandEnabled` feeds `hotKeys.allowsAction`, so every
+  reprojects into the switcher's coordinator. `AppIndex.isCommandEnabled` feeds `hotKeys.allowsAction`, so every
   shortcut goes dead with the switch, and each `show()` re-guards the flag anyway.
-- **`menuSearchDisabledApps`** (empty) is the exclusion list. It ships with no seeded entries, unlike
-  the clipboard's: a menu read only ever happens because the user asked for one.
-- **`menuSearchShowsAppleMenu`** (off) lists the Apple menu's own items. Off by default because that
-  menu is identical under every app, so it would pad every snapshot with the same ~50 rows;
-  [menu-search.md](menu-search.md) owns how it is applied.
-- **Both ride in the pane's own `Search Menu Bar Items` section, beside the command row itself.**
-  `FeatureCommandsSection` takes `excluding: [.searchMenuItems]` and the section draws that one
-  command through `FeatureCommandRow`, so a command added to `ownedCommands` later still appears
-  under `Commands` without a second edit. A list of excluded apps in a box of its own read as
-  belonging to the pane rather than to one command, which is what this section exists to fix;
-  `DisabledApplicationsList` is the shared half (the rows and the picker) that Settings ›
-  Clipboard still wraps in a `DisabledApplicationsSection` of its own.
-- Neither setting grants a permission class of its own (Accessibility is
+- It grants a permission class of its own (Accessibility is
   already required for paste), which is the call `windowManagementEnabled` made, and the opposite of
   `snippetsEnabled`.
 - **There is deliberately no "Show in launcher" switch.** The per-command checkboxes in

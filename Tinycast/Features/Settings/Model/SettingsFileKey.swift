@@ -72,8 +72,6 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case snippetDefaultAction = "snippets.defaultAction"
     case snippetsCommands = "snippets.commands"
     case navigationEnabled = "navigation.enabled"
-    case menuSearchShowsAppleMenu = "navigation.menuSearchShowsAppleMenu"
-    case menuSearchDisabledApps = "navigation.menuSearchDisabledApps"
     case navigationCommands = "navigation.commands"
     case windowManagementEnabled = "windowManagement.enabled"
     case windowManagementShowInLauncher = "windowManagement.showInLauncher"

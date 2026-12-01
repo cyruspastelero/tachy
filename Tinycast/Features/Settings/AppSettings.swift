@@ -343,17 +343,6 @@ final class AppSettings {
         didSet { defaults.set(navigationEnabled, forKey: Key.navigationEnabled.rawValue) }
     }
 
-    var menuSearchDisabledApps: [String] {
-        didSet { defaults.set(menuSearchDisabledApps, forKey: Key.menuSearchDisabledApps.rawValue) }
-    }
-
-    /// Off: the Apple menu is the same on every app, so it would only pad every snapshot.
-    var menuSearchShowsAppleMenu: Bool {
-        didSet {
-            defaults.set(menuSearchShowsAppleMenu, forKey: Key.menuSearchShowsAppleMenu.rawValue)
-        }
-    }
-
     /// Consent to run third-party JavaScript: it confirms, defaults off, rides no settings file.
     var extensionsEnabled: Bool {
         didSet { defaults.set(extensionsEnabled, forKey: Key.extensionsEnabled.rawValue) }
@@ -491,8 +480,6 @@ final class AppSettings {
         case .snippetsFolder: adopt(\.snippetsFolder, from: stored)
         case .snippetDefaultAction: adopt(\.snippetDefaultAction, from: stored)
         case .navigationEnabled: adopt(\.navigationEnabled, from: stored)
-        case .menuSearchDisabledApps: adopt(\.menuSearchDisabledApps, from: stored)
-        case .menuSearchShowsAppleMenu: adopt(\.menuSearchShowsAppleMenu, from: stored)
         case .windowManagementEnabled: adopt(\.windowManagementEnabled, from: stored)
         case .windowManagementShowInLauncher: adopt(\.windowManagementShowInLauncher, from: stored)
         case .windowGap: adopt(\.windowGap, from: stored)
@@ -692,9 +679,6 @@ final class AppSettings {
         extensionCustomSearchPaths =
             defaults.stringArray(forKey: Key.extensionCustomSearchPaths.rawValue) ?? []
         navigationEnabled = defaults.bool(forKey: Key.navigationEnabled.rawValue)
-        menuSearchDisabledApps =
-            defaults.stringArray(forKey: Key.menuSearchDisabledApps.rawValue) ?? []
-        menuSearchShowsAppleMenu = defaults.bool(forKey: Key.menuSearchShowsAppleMenu.rawValue)
         windowManagementEnabled = defaults.bool(forKey: Key.windowManagementEnabled.rawValue)
         windowManagementShowInLauncher =
             defaults.object(forKey: Key.windowManagementShowInLauncher.rawValue) == nil

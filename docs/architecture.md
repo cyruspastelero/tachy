@@ -28,7 +28,6 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ AppSettingsKey ·                                                           │
 │ SettingsFile{JSON,Key,Value,Format,Binding,Issue,Identity} ·               │
 │ HotKeySpelling · WindowManagementFileFormat ·                              │
-│ MenuSearch{Item,Shortcut,Query,TreeNode,SnapshotPolicy,Target} ·           │
 │ WindowSwitch{Entry,Order,Query}                                            │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ consumed by
@@ -42,7 +41,7 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ SnippetKeywordListener · CurrencyRateStore · Paster ·                      │
 │ HotKeyCenter · HyperKeyTap · KeyboardRemapper · ModifierTapMonitor ·       │
 │ SecureInputMonitor · RunningAppsMonitor ·                                  │
-│ AXMenuAccess · WindowZOrder · WindowSwitchSweep ·                          │
+│ WindowZOrder · WindowSwitchSweep ·                                         │
 │ SettingsFileRepository · SettingsFileMonitor ·                             │
 │ WindowManagementSettingsFile                                               │
 └──────────────────────────────────┬─────────────────────────────────────────┘
@@ -91,7 +90,7 @@ app: the stores (`AppIndex`, `ClipboardStore`, `SnippetsStore`, `CustomCommandSt
 `SettingsBindingSet`,
 `HotKeyManager`, `HyperKeyManager`, `RunningAppsMonitor`,
 `SnippetKeywordListener`), the shared state
-(`AppSettings`, `PaletteState`, `FileSearchSession`, `MenuSearchSession`),
+(`AppSettings`, `PaletteState`, `FileSearchSession`),
 `NotesStore`, the twenty-two feature coordinators and the
 window controllers.
 
@@ -323,7 +322,7 @@ Tinycast/
   Migrations/       one-shot repairs, each deleted after one stable release (migrations.md)
   Features/
     PaletteRowIndex.swift   the flat selection index, palette-owned, so it sits at the top
-    Launcher/ Clipboard/ Calculator/ FileSearch/ MenuSearch/
+    Launcher/ Clipboard/ Calculator/ FileSearch/
     Snippets/ SystemActions/ CustomCommands/ HotKeys/
     WindowManagement/ Onboarding/ AI/ Settings/
     Extensions/
