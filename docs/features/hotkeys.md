@@ -80,8 +80,8 @@ Shortcuts are also spelled as typeable chords (`ctrl+option+left`) in the opt-in
 `HotKeySpelling` is that grammar; `HotKeySettingsFile` applies through `setBinding`, so `UserDefaults`
 stays the one store either way.
 
-System Settings panes use `boundPaneBundleIDs`; custom commands use their stable UUIDs in
-`boundCustomCommandIDs`. That is the per-item case (unlike a fixed catalog, there is no `allCases` to walk), so it needs an index for `start()`
+System Settings panes use `boundPaneBundleIDs`; custom Quick Actions use their stable UUIDs in
+`boundQuickActionIDs`. That is the per-item case (unlike a fixed catalog, there is no `allCases` to walk), so it needs an index for `start()`
 to re-register from
 and to prune bindings whose record was deleted while Tinycast wasn't running.
 
@@ -97,7 +97,7 @@ gone. A rename outside Tinycast or a new Snippets Folder therefore drops the sho
 but the guarantee that every decode runs through the initializer that masks device modifier bits off.
 
 Every built-in command is bindable: `CommandID.hotKeyAction` answers `.command(self)` by default, and
-names the three exceptions. Open in Browser and Run Shell Command are query-driven (their input is the
+names the two exceptions. Open in Browser is query-driven (its input is the
 typed text a chord has none of), and Quit is withheld so no chord can terminate the app outright. The
 list is a deny-list rather than an allow-list, so a new command still arrives bindable without an edit
 there. A binding therefore persists under `hotkey.<command raw value>`, as in
@@ -110,7 +110,7 @@ action exactly as its command row does.
 The chord registers regardless of the launcher row. A hidden launcher row does not disable its shortcut, but
 disabling the feature does: whatever `AppCore.allowsHotKeyAction` refuses, `HotKeyManager.applyAllowance`
 unregisters from Carbon, so the key reaches other apps rather than being swallowed and ignored.
-Disabling one snippet or custom command does the same for its own shortcut. Snippets load
+Disabling one snippet does the same for its own shortcut. Snippets load
 after `start()`, so their shortcuts register once the store's `snippets` arrive.
 
 System actions are the fixed-catalog case: they persist under `hotkey.systemAction.<raw-id>`

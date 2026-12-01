@@ -30,7 +30,6 @@ open with an `## Invariants` section; read it before changing anything in that a
 [calculator](features/calculator.md) ·
 [snippets](features/snippets.md) ·
 [hotkeys](features/hotkeys.md) ·
-[custom commands](features/custom-commands.md) ·
 [settings file](features/settings-file.md) ·
 [Raycast extensions](features/extensions.md)
 

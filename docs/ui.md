@@ -112,12 +112,11 @@ section's closing padding). See "Section headers" below.
 
 `panel 26` · `row 10` · `formField 10` · `card 10` · `codeBlock 14` · `dialog 20` · `dialogSymbol 16` · `menuPanel 16` · `menu 6` · `menuRow 10` · `barControl 8` · `thumbnail 6` · `keyCap 6` · `recorderKeyCap 4`
 
-`formField` dresses the native Snippet, Event and Custom Command editor fields; it does not change settings controls
+`formField` dresses the native Snippet and Event editor fields; it does not change settings controls
 or extension forms.
 
 Native editor fields keep the same border ink at focus, thickened to 2pt. Single-line text is centred
 by the font's cap height and AppKit's rounded baseline; multiline editors keep their standard top inset.
-The Custom Command script textarea uses a monospaced font at the same body size.
 Their input menus have a 200pt minimum width and expand to the triggering control's width. Capped
 form menus show 20pt more rows than other native menus; their chevrons use `MenuMotion.chevronAnimation`
 and follow the palette's open menu, without separate presentation state.
@@ -365,16 +364,16 @@ the way System Settings draws its sidebar. The Settings sidebar uses the same ti
   `CommandID.sfSymbol` and `.tint`, `SystemActionCatalog.symbol(for:)` and `tint(for:)`. The
   switches are exhaustive, so a new case fails the build until it has both.
 - **User-made entries** keep the symbol the user picked and take their feature tab's tint:
-  `SettingsTab.commands.tint` for a custom command, `.extensions` for an extension's icon override.
+  `.extensions` for an extension's icon override.
   There is no colour to choose. Each feature's
-  own list (Custom Commands, Snippets, Calculator History, chat history) draws the
+  own list (Snippets, Calculator History, chat history) draws the
   same tile. `AppEntry.iconSource` turns either kind into `EntryIcon.tile`.
 - **Not in the pack.** Clipboard rows keep the plain tile, since their glyph names the content's type.
   Menus, icon pickers, dialogs, HUDs, the compact bar and menu-bar items draw the symbol with no tile.
 - **Settings list rows** draw a tile through `SettingsSymbolTile`: `.row` at an app icon's body size
   so it matches the app icons in other lists, `.feature` at a feature switch's size for a row with a
   subtitle. A Settings list of user-made items or quick actions draws the same
-  symbol and tint as the launcher row; a custom command row has no subtitle. The
+  symbol and tint as the launcher row. The
   Permissions pane's rows are `.feature`: Accessibility takes the Permissions tab's tint and
   Microphone the Dictation tab's tint.
 - **Vector only.** `IconCache` cannot draw the rounded design off-main, so `AppIconView` draws
@@ -455,7 +454,7 @@ alike.
 - **Icon.** `DialogRequest.symbol` is required and is always the subject's own glyph: a system
   command passes its `SystemAction.sfSymbol`, so the Restart dialog shows `arrow.clockwise` and
   Empty Trash shows `trash.slash`, the same glyph as the launcher row the user just activated.
-  Custom commands use `terminal`. Symbols render
+  Symbols render
   through `SymbolImage` (`DesignSystem/SymbolImage.swift`), never raw `Image(systemName:)`, because some
   catalog symbols are bundled template assets rather than SF Symbols; `toggleBluetooth` ships its
   own artwork since the logo is a SIG trademark, and a raw `Image(systemName:)` draws nothing for it.
@@ -475,8 +474,7 @@ alike.
   `primaryAction`, another `.standard` uses `Color.primary`, `.destructive` uses
   `Theme.Colors.destructive`, and `.cancel` uses `textSecondary`. Because role is independent of tone, a
   red-glyph security warning can carry a plain white button ("Import executable commands?" does,
-  since importing a file destroys nothing), and running a shell command the user wrote themselves is
-  `.neutral` + `.standard` rather than a red alarm.
+  since importing a file destroys nothing).
 - **Surface.** A dialog draws one system `.glassEffect(.regular)` in a
   `RoundedRectangle(panel 26)` behind its content. Confirmations and notices use `dialogCompactWidth 290`, including the
   volume slider; form dialogs use `dialogWidth 420`. `panelScrim` sits between the glass and the content, so the
@@ -542,7 +540,7 @@ alike.
   `HUDPresenter.extend()`, so the bar slides to its new value in place instead of replaying the
   entrance.
 - **`MessageHUDController`'s pill** is every _other_ transient
-  confirmation: Custom Commands and Snippets confirming a run, and every system action whose effect
+  confirmation: Snippets confirming a run, and every system action whose effect
   is invisible (`Trash Emptied`, `Hidden Files Shown`, `Bluetooth Off`). One capsule shape, sized to
   its message (`hudMaxWidth 420` ceiling), clipped to a `Capsule()`, with a plain glyph leading the
   message: `checkmark` green for `.success`, `exclamationmark` red for `.danger`,
@@ -691,7 +689,7 @@ system-drawn and a pane reads exactly as macOS System Settings does.
   transcript scrolls under it. `.fullSizeContentView` and `titlebarSeparatorStyle = .none` stay; the
   content still runs under the bar, and a hairline would split the surface the band unifies. Both also
   clear `isMovableByWindowBackground`: stock Settings isn't dragged by its content, and a drag across a
-  transcript selects text. Onboarding, Updates and Command Output keep the transparent
+  transcript selects text. Onboarding and Updates keep the transparent
   titlebar they were tuned for. Never hand-draw a header band; a main surface takes the system's
   material, not `glassEffect`.
 - `SettingsComponents.swift` holds only what more than one pane or editor needs: **`SettingsRow`**,
@@ -713,8 +711,7 @@ system-drawn and a pane reads exactly as macOS System Settings does.
   never carries the editor's buttons off screen. The
   presenting binding remains the dismissal source of truth, while launcher handoffs are consumed into
   pane-local state so opening an editor does not repaint the split view. A list that can keep growing
-  scrolls at a stated row count instead (Custom Commands caps its arguments at `visibleArgumentRows`),
-  so a panel's height stays a property of the editor, not of what has been typed into it. Extension
+  scrolls at a stated row count instead, so a panel's height stays a property of the editor, not of what has been typed into it. Extension
   editor visuals stay inside `Features/Extensions/`; the shared presenter treats them as opaque content.
 - **The sidebar searches every pane _and_ its rows.** `.searchable(placement: .sidebar)` sits above the list and
   swaps it for a flat, ranked result list; each result carries the pane's `systemImage`, the row's

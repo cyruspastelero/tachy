@@ -25,7 +25,7 @@ in `Features/Settings/` (`Model/`, `Service/`, `SettingsFileSchema.swift`), and 
   record's field left out or of the wrong type keeps its value, and `null` clears it.
 - **Applying the file never writes it.** Only a change made in the app rewrites the file, so hand
   formatting stays until then.
-- **Content and machine state never enter it.** Snippets, custom commands, MCP
+- **Content and machine state never enter it.** Snippets, MCP
   servers and AI connections stay where they are (the file can say which folder snippets
   live in, never what is in them), as do the palette's position, the extension toolchain,
   and the shortcuts and aliases of content and extensions.
@@ -163,7 +163,7 @@ in `commands.builtIn`) by their ID after `command:`. App Launcher and Dictation 
 - Partial edits to a waiting record keep its other fields. An applied record stays in the mirror
   after its last shortcut is cleared, even outside the search scopes.
 - `applications.enabled`, `systemSettings.enabled`, `systemActions.enabled` and
-  `commands.builtInEnabled` are each pane's category switch; `commands.enabled` stays custom commands'.
+  `commands.builtInEnabled` are each pane's category switch.
 
 ## Adding a setting
 

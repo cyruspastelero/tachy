@@ -375,10 +375,6 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
         installPasteMonitor()
         panel.onEscape = { [weak self] in
             guard let self else { return false }
-            if core.palette.mode == .customCommandEditor, !core.palette.isComposing {
-                core.customCommandCoordinator.cancelCustomCommandEditing()
-                return true
-            }
             if core.palette.mode == .snippetEditor, !core.palette.isComposing {
                 core.snippetCoordinator.cancelSnippetEditing()
                 return true
@@ -396,8 +392,6 @@ final class PaletteWindowController: NSObject, NSWindowDelegate {
                 switch core.palette.mode {
                 case .snippetEditor:
                     core.snippetCoordinator.requestSnippetSave()
-                case .customCommandEditor:
-                    core.customCommandCoordinator.saveCustomCommand()
                 default: break
                 }
                 return true

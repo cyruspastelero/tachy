@@ -8,7 +8,6 @@ final class AppCore {
 
     let launcherRanking: LauncherRankingStore
     let appIndex: AppIndex
-    let customCommands = CustomCommandStore()
     let clipboardStore = ClipboardStore(opensDatabase: ProcessRole.current == .main)
     @ObservationIgnored private var clipboardTextIndexer: ClipboardTextIndexer?
     let clipboardManager: ClipboardManager
@@ -96,16 +95,10 @@ final class AppCore {
     @ObservationIgnored private(set) lazy var extensionCoordinator = ExtensionCoordinator(
         extensions: extensions, palette: palette, paletteCoordinator: paletteCoordinator,
         settingsCoordinator: settingsCoordinator, settings: settings, core: self)
-    @ObservationIgnored private(set) lazy var customCommandCoordinator = CustomCommandCoordinator(
-        store: customCommands, settings: settings, appIndex: appIndex,
-        paletteCoordinator: paletteCoordinator, settingsCoordinator: settingsCoordinator,
-        hotKeys: hotKeys, favorites: favorites, visibility: visibility,
-        ranking: launcherRanking, aliases: aliases, activationPolicy: activationPolicy, core: self)
     @ObservationIgnored private(set) lazy var launcherCoordinator = LauncherCoordinator(
         ranking: launcherRanking, windowController: windowController,
         paletteCoordinator: paletteCoordinator,
         settingsCoordinator: settingsCoordinator,
-        customCommandCoordinator: customCommandCoordinator,
         systemActionCoordinator: systemActionCoordinator,
         snippetCoordinator: snippetCoordinator,
         extensionCoordinator: extensionCoordinator,
@@ -190,10 +183,6 @@ final class AppCore {
                 self?.quickActionCoordinator.applyCustomQuickActionsPresence()
             }
             quickActionCoordinator.applyEnabled()
-            customCommands.onChange = { [weak self] _ in
-                self?.customCommandCoordinator.applyCustomCommandsPresence()
-            }
-            customCommandCoordinator.applyCustomCommandsPresence()
             currencyRates.start()
 
             hyperKey.healthTicker = healthTicker
@@ -205,9 +194,6 @@ final class AppCore {
             hotKeys.onDictationReleased = { [weak self] in self?.dictationCoordinator.released() }
             hotKeys.onDictationCancelled = { [weak self] in self?.dictationCoordinator.cancel() }
             hotKeys.onRunCommand = { [weak self] id in self?.launcherCoordinator.runCommand(id) }
-            hotKeys.onRunCustomCommand = { [weak self] id in
-                self?.customCommandCoordinator.runCustomCommand(id: id)
-            }
             hotKeys.onRunSystemAction = { [weak self] id in
                 self?.systemActionCoordinator.runSystemAction(id: id)
             }
@@ -314,16 +300,13 @@ final class AppCore {
     }
 
     private func loadHotKeys() {
-        hotKeys.load(
-            customCommandIDs: Set(customCommands.commands.map(\.id)),
-            quickActionIDs: Set(customQuickActions.actions.map(\.id)))
+        hotKeys.load(quickActionIDs: Set(customQuickActions.actions.map(\.id)))
     }
 
     func handleReopen() {
         if settingsCoordinator.focusExisting() { return }
         if aiChatCoordinator.focusExisting() { return }
         if onboardingCoordinator.focusExisting() { return }
-        if customCommandCoordinator.focusOutputWindow() { return }
         paletteCoordinator.showPalette(mode: .launcher, restoreAnyMode: true)
     }
 
@@ -333,8 +316,6 @@ final class AppCore {
         switch action {
         case .dictation: return settings.dictationEnabled
         case .command(let id): return appIndex.isCommandEnabled(id)
-        case .customCommand(let id):
-            return settings.customCommandsEnabled && customCommands.command(id: id)?.isEnabled == true
         // Snippets load after `start()`; observing `snippets` re-registers them once they arrive.
         case .snippet(let id):
             return settings.snippetsEnabled && snippetsStore.record(id: id)?.snippet.isEnabled == true
@@ -352,8 +333,6 @@ final class AppCore {
         case .settingsPane(let bundleID):
             return appIndex.apps.first { $0.kind == .systemSettings && $0.bundleID == bundleID }?
                 .name
-        case .customCommand(let id):
-            return customCommands.command(id: id)?.name
         case .quickAction(let id):
             return customQuickActions.action(id: id)?.name
         case .snippet(let id):
@@ -502,11 +481,6 @@ final class AppCore {
     }
 
     private func observeFeatureSwitches() {
-        track(
-            {
-                _ = $0.customCommandsEnabled
-                _ = $0.customCommandsShowInLauncher
-            }, reproject: { $0.customCommandCoordinator.applyCustomCommandsPresence() })
         track(
             { _ = $0.clipboardEnabled }, reproject: { $0.clipboardCoordinator.applyEnabled() })
         track(

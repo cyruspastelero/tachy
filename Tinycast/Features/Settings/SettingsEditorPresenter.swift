@@ -391,8 +391,6 @@ extension View {
             .environment(core.visibility)
             .environment(core.aliases)
             .environment(core.fallbacks)
-            .environment(core.customCommands)
-            .environment(core.customCommandCoordinator)
             .environment(core.snippetsStore)
             .environment(core.snippetCoordinator)
             .environment(core.aiSettings)

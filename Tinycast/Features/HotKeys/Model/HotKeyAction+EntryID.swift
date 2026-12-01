@@ -10,8 +10,6 @@ extension HotKeyAction {
             self = .systemAction(id: action.id)
         } else if let id = CustomQuickAction.id(fromEntryID: entryID) {
             self = .quickAction(id: id)
-        } else if let id = CustomCommand.id(fromEntryID: entryID) {
-            self = .customCommand(id: id)
         } else if let id = StoredSnippet.id(fromEntryID: entryID) {
             self = .snippet(id: id)
         } else {
@@ -25,7 +23,6 @@ extension HotKeyAction {
         case .command(let id): id.hotKeyAction == nil ? nil : id.rawValue
         case .systemAction(let id): SystemActionCatalog.action(id: id).entryID
         case .quickAction(let id): CustomQuickAction.entryIDPrefix + id.uuidString.lowercased()
-        case .customCommand(let id): CustomCommand.entryIDPrefix + id.uuidString.lowercased()
         case .snippet(let id): StoredSnippet.entryIDPrefix + id
         case .togglePalette, .dictation, .app, .settingsPane, .extensionCommand: nil
         }

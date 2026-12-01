@@ -6,8 +6,6 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     case ai
     case aiHistory
     case calculatorHistory
-    case customCommandEditor
-    case customCommands
     case snippets
     case snippetEditor
     case extensionCommand
@@ -15,7 +13,7 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     var isNativeEditor: Bool {
-        self == .snippetEditor || self == .customCommandEditor
+        self == .snippetEditor
     }
 
     var systemImage: String {
@@ -25,7 +23,6 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .ai: return "sparkles"
         case .aiHistory: return "clock.arrow.circlepath"
         case .calculatorHistory: return "plus.forwardslash.minus"
-        case .customCommandEditor, .customCommands: return CustomCommand.sfSymbol
         case .snippets, .snippetEditor: return "curlybraces"
         case .extensionCommand: return "puzzlepiece.extension"
         }
@@ -38,8 +35,6 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .aiHistory: return String(localized: "Search chats…")
         case .calculatorHistory:
             return String(localized: "Do math, convert units, or search your past calculations…")
-        case .customCommandEditor: return String(localized: "Command editor")
-        case .customCommands: return String(localized: "Search custom commands…")
         case .snippets: return String(localized: "Search snippets…")
         case .snippetEditor: return String(localized: "Snippet editor")
         // Replaced by the command's own `searchBarPlaceholder` whenever it declares one.

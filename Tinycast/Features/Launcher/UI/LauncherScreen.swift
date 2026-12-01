@@ -44,28 +44,21 @@ struct LauncherScreen: PaletteScreen {
         self.openArgumentOptions = openArgumentOptions
         self.scrollToFollow = scrollToFollow
 
-        // Listed even when hidden from search: the shortcut that opened it must still be answered.
-        let pinned = vm.argumentEntryID.flatMap(core.customCommands.command(entryID:))
-            .map(AppEntry.init).flatMap { $0.name == vm.query ? $0 : nil }
-        let ordered =
-            pinned.map { AppIndex.Results(entries: [$0], matchCount: 1) }
-            ?? appIndex.orderedResults(
-                query: vm.query, visibility: visibility, favorites: favorites, hotKeys: core.hotKeys)
+        let ordered = appIndex.orderedResults(
+            query: vm.query, visibility: visibility, favorites: favorites, hotKeys: core.hotKeys)
         var results = ordered.entries
         var matchCount = ordered.matchCount
         // A typed web address leads: nothing the index holds answers it better.
-        if pinned == nil, let browser = CommandCatalog.openInBrowser(for: vm.query),
+        if let browser = CommandCatalog.openInBrowser(for: vm.query),
             visibility.isVisible(browser)
         {
             results.insert(browser, at: 0)
             matchCount += 1
         }
-        // No card over a pinned row: its fields hang off the selection, which must start on it.
-        let calc =
-            pinned == nil
-            ? CalcMemo.evaluate(vm.query, rates: currencyRates.rates, format: core.calcNumberFormat) : nil
+        let calc = CalcMemo.evaluate(
+            vm.query, rates: currencyRates.rates, format: core.calcNumberFormat)
         // After the calculator: `#FF5733` is never arithmetic, so the two can't both answer.
-        let color = calc == nil && pinned == nil ? ColorValue.parse(vm.query) : nil
+        let color = calc == nil ? ColorValue.parse(vm.query) : nil
         let fallbacks = core.fallbackCoordinator.entries(for: vm.query)
         let pinsFavorites = vm.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let pinnedFavorites = favorites.orderedItems(
@@ -151,12 +144,6 @@ struct LauncherScreen: PaletteScreen {
         -> PaletteHeaderAccessory?
     {
         guard let entry = entry(at: selection) else { return nil }
-        if entry.kind == .customCommand {
-            return CustomCommandArgumentsAccessory.make(
-                command: core.customCommands.command(entryID: entry.id), vm: vm,
-                metrics: core.settings.interfaceSize.metrics, focus: focus,
-                onSubmit: { activate(at: selection) })
-        }
         return ExtensionArgumentsAccessory.make(
             entry: entry, coordinator: core.extensionCoordinator,
             values: { name in headerFieldBinding(entry: entry, name: name) },
@@ -290,9 +277,6 @@ struct LauncherScreen: PaletteScreen {
                 let record = core.snippetsStore.record(id: id)
             else { return false }
             core.snippetCoordinator.editSnippet(record)
-        case .customCommand:
-            guard let command = core.customCommands.command(entryID: entry.id) else { return false }
-            core.customCommandCoordinator.editCustomCommand(command)
         default: return false
         }
         return true
@@ -353,14 +337,8 @@ struct LauncherScreen: PaletteScreen {
         guard let app = entry(at: selection), !CommandCatalog.isQueryDriven(app),
             let index = rows.firstIndex(of: .entry(app))
         else { return false }
-        // The editor's Show in root search toggle is the undo, so the hide is not one-way.
-        if let id = CustomCommand.id(fromEntryID: app.id) {
-            core.customCommandCoordinator.setCustomCommandShowsInRootSearch(false, id: id)
-        } else if app.canHideFromSearch {
-            visibility.setItemVisible(false, for: app)
-        } else {
-            return false
-        }
+        guard app.canHideFromSearch else { return false }
+        visibility.setItemVisible(false, for: app)
         select(row: min(index - (leadCard == nil ? 0 : 1), max(reorderedEntryRows().count - 1, 0)))
         return true
     }

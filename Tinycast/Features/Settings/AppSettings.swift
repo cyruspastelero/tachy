@@ -262,18 +262,6 @@ final class AppSettings {
         didSet { defaults.set(aiEnabled, forKey: Key.aiEnabled.rawValue) }
     }
 
-    var customCommandsEnabled: Bool {
-        didSet { defaults.set(customCommandsEnabled, forKey: Key.customCommandsEnabled.rawValue) }
-    }
-
-    /// With the feature on, controls only whether its launcher section appears.
-    var customCommandsShowInLauncher: Bool {
-        didSet {
-            defaults.set(
-                customCommandsShowInLauncher, forKey: Key.customCommandsShowInLauncher.rawValue)
-        }
-    }
-
     /// Also keyword-expansion consent, so it confirms first and never rides the settings file.
     var snippetsEnabled: Bool {
         didSet { defaults.set(snippetsEnabled, forKey: Key.snippetsEnabled.rawValue) }
@@ -372,8 +360,6 @@ final class AppSettings {
         case .iconStyle: adopt(\.iconStyle, from: stored)
         case .palettePosition: adopt(\.palettePositions, from: stored)
         case .paletteExpandedCenterDisplays: adopt(\.paletteExpandedCenterDisplays, from: stored)
-        case .customCommandsEnabled: adopt(\.customCommandsEnabled, from: stored)
-        case .customCommandsShowInLauncher: adopt(\.customCommandsShowInLauncher, from: stored)
         case .snippetsEnabled: adopt(\.snippetsEnabled, from: stored)
         case .snippetsShowInLauncher: adopt(\.snippetsShowInLauncher, from: stored)
         case .snippetsFolder: adopt(\.snippetsFolder, from: stored)
@@ -532,11 +518,6 @@ final class AppSettings {
             .flatMap(DictationLanguage.init(rawValue:))?.rawValue
         aiEnabled = defaults.bool(forKey: Key.aiEnabled.rawValue)
         mcpEnabled = defaults.bool(forKey: Key.mcpEnabled.rawValue)
-        customCommandsEnabled = defaults.bool(forKey: Key.customCommandsEnabled.rawValue)
-        // These default on, so absence must be distinguished from a stored `false`.
-        customCommandsShowInLauncher =
-            defaults.object(forKey: Key.customCommandsShowInLauncher.rawValue) == nil
-            || defaults.bool(forKey: Key.customCommandsShowInLauncher.rawValue)
         snippetsEnabled = defaults.bool(forKey: Key.snippetsEnabled.rawValue)
         quickActionsEnabled = defaults.bool(forKey: Key.quickActionsEnabled.rawValue)
         snippetsShowInLauncher =

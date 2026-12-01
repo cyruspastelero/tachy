@@ -204,7 +204,7 @@ enum Theme {
         static let planUsageGauge: CGFloat = 18
         static let planUsageGaugeLine: CGFloat = 2
         static let planUsageGaugeGlyph: CGFloat = 10
-        /// Settings editor modals (Custom Commands, Snippets): fixed width, intrinsic height.
+        /// Settings editor modals (Snippets): fixed width, intrinsic height.
         static let editorSheetWidth: CGFloat = 480
         /// The multi-line box inside those modals; it scrolls rather than grows the panel.
         static let editorTextHeight: CGFloat = 120
@@ -581,9 +581,6 @@ enum Theme {
         static let dropTarget = Color.accentColor
         /// Progress tint: the message pill's spinner while the work behind it is still running.
         static let progress = Color.blue
-        /// The command output window's page: a flat surface the log sits directly on.
-        static let terminalSurface = adaptive(
-            dark: .srgbInk(0.07, alpha: 1), light: .srgbInk(0.99, alpha: 1))
 
         enum Syntax {
             static let keyword = pair(dark: 0xFC5FA3, light: 0xAD3DA4)

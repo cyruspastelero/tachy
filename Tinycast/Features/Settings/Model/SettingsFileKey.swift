@@ -33,8 +33,6 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case systemActions = "systemActions.actions"
     case builtInCommandsEnabled = "commands.builtInEnabled"
     case builtInCommands = "commands.builtIn"
-    case customCommandsEnabled = "commands.enabled"
-    case customCommandsShowInLauncher = "commands.showInLauncher"
     case aiEnabled = "ai.enabled"
     case aiWebSearch = "ai.webSearch"
     case aiChoices = "ai.choices"

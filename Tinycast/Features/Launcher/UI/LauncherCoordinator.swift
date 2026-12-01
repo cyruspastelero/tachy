@@ -7,7 +7,6 @@ final class LauncherCoordinator {
     private let windowController: PaletteWindowController
     private let paletteCoordinator: PaletteCoordinator
     private let settingsCoordinator: SettingsCoordinator
-    private let customCommandCoordinator: CustomCommandCoordinator
     private let systemActionCoordinator: SystemActionCoordinator
     private let snippetCoordinator: SnippetCoordinator
     private let extensionCoordinator: ExtensionCoordinator
@@ -18,7 +17,6 @@ final class LauncherCoordinator {
         windowController: PaletteWindowController,
         paletteCoordinator: PaletteCoordinator,
         settingsCoordinator: SettingsCoordinator,
-        customCommandCoordinator: CustomCommandCoordinator,
         systemActionCoordinator: SystemActionCoordinator,
         snippetCoordinator: SnippetCoordinator,
         extensionCoordinator: ExtensionCoordinator,
@@ -28,7 +26,6 @@ final class LauncherCoordinator {
         self.windowController = windowController
         self.paletteCoordinator = paletteCoordinator
         self.settingsCoordinator = settingsCoordinator
-        self.customCommandCoordinator = customCommandCoordinator
         self.systemActionCoordinator = systemActionCoordinator
         self.snippetCoordinator = snippetCoordinator
         self.extensionCoordinator = extensionCoordinator
@@ -68,11 +65,6 @@ final class LauncherCoordinator {
             core.quickActionCoordinator.run(id: id)
             return
         }
-        if app.kind == .customCommand {
-            guard let id = CustomCommand.id(fromEntryID: app.id) else { return }
-            customCommandCoordinator.runCustomCommand(id: id, values: arguments)
-            return
-        }
         if app.kind == .systemAction {
             guard let action = SystemActionCatalog.action(forEntryID: app.id) else { return }
             systemActionCoordinator.runSystemAction(id: action.id)
@@ -94,7 +86,7 @@ final class LauncherCoordinator {
         case .snippet:
             guard let snippetID = StoredSnippet.id(fromEntryID: app.id) else { return }
             snippetCoordinator.expandSnippet(id: snippetID, target: previous)
-        case .command, .quickAction, .customCommand, .systemAction, .extensionCommand:
+        case .command, .quickAction, .systemAction, .extensionCommand:
             break  // handled above
         }
     }
@@ -121,16 +113,12 @@ final class LauncherCoordinator {
             paletteCoordinator.togglePalette(mode: .clipboard)
         case .pasteSequentially:
             core.clipboardCoordinator.pasteNextInSequence()
-        case .openInBrowser, .runShellCommand:
-            break  // Query-driven: each runs where the typed text is, never through this funnel.
+        case .openInBrowser:
+            break  // Query-driven: it runs where the typed text is, never through this funnel.
         case .searchSnippets:
             snippetCoordinator.showSnippets()
         case .createSnippet:
             snippetCoordinator.createSnippetFromSelection()
-        case .createCustomCommand:
-            customCommandCoordinator.editCustomCommand(nil)
-        case .searchCustomCommands:
-            customCommandCoordinator.showCustomCommands()
         case .settings:
             dismissPalette()
             settingsCoordinator.showSettings()
@@ -161,18 +149,12 @@ final class LauncherCoordinator {
 
     func argumentValues(for entry: AppEntry) -> [String: String] {
         let palette = core.palette
-        switch entry.kind {
-        case .customCommand:
-            guard let command = core.customCommands.command(entryID: entry.id) else { return [:] }
-            return CustomCommandArgumentsAccessory.values(for: command, vm: palette)
-        default:
-            var values: [String: String] = [:]
-            for argument in extensionCoordinator.commandArguments(for: entry) ?? [] {
-                let typed = palette.commandArguments[PaletteState.argumentKey(entry.id, argument.name)]
-                if let typed, !typed.isEmpty { values[argument.name] = typed }
-            }
-            return values
+        var values: [String: String] = [:]
+        for argument in extensionCoordinator.commandArguments(for: entry) ?? [] {
+            let typed = palette.commandArguments[PaletteState.argumentKey(entry.id, argument.name)]
+            if let typed, !typed.isEmpty { values[argument.name] = typed }
         }
+        return values
     }
 
     /// Focus is never handed back: the relaunch takes it, or the app that refused has it.

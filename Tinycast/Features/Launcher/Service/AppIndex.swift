@@ -6,7 +6,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
         case systemSettings
         case command
         case quickAction
-        case customCommand
         case snippet
         case systemAction
         case extensionCommand
@@ -32,11 +31,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
                 return KindDescriptor(
                     label: "Quick Action", sectionTitle: "Quick Actions",
                     openVerb: "Run Quick Action", canHideFromSearch: true,
-                    canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 3)
-            case .customCommand:
-                return KindDescriptor(
-                    label: "Custom Command", sectionTitle: "Custom Commands",
-                    openVerb: "Run Custom Command", canHideFromSearch: false,
                     canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 3)
             case .snippet:
                 return KindDescriptor(
@@ -136,7 +130,7 @@ struct AppEntry: Identifiable, Hashable, Sendable {
             return bundleID.map { .app(bundleID: $0) }
         case .systemSettings:
             return bundleID.map { .settingsPane(bundleID: $0) }
-        case .command, .quickAction, .customCommand, .systemAction, .snippet:
+        case .command, .quickAction, .systemAction, .snippet:
             return HotKeyAction(entryID: id)
         case .extensionCommand:
             return nil
@@ -171,8 +165,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
             }
             return .tile(symbol: action.sfSymbol, tint: action.tint)
         case .snippet: return .tile(symbol: "text.quote", tint: SettingsTab.snippets.tint)
-        case .customCommand:
-            return .tile(symbol: symbolName ?? CustomCommand.sfSymbol, tint: SettingsTab.commands.tint)
         case .application, .systemSettings, .extensionCommand:
             return .symbol(symbolName ?? "questionmark")
         }
@@ -194,13 +186,6 @@ extension AppEntry {
             id: action.entryID, name: action.name,
             url: URL(string: "tinycast://quick-action/" + action.id.uuidString)!,
             bundleID: nil, kind: .quickAction, symbolName: action.iconSymbol)
-    }
-
-    init(_ command: CustomCommand) {
-        self.init(
-            id: command.entryID, name: command.name,
-            url: URL(string: "tinycast://custom-command/" + command.id.uuidString)!,
-            bundleID: nil, kind: .customCommand, symbolName: command.iconSymbol)
     }
 }
 
@@ -290,7 +275,6 @@ final class AppIndex {
         .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
 
     private var discoveredEntries: [AppEntry] = []
-    private var customCommandEntries: [AppEntry] = []
     private var customQuickActionEntries: [AppEntry] = []
     private var extensionEntries: [AppEntry] = []
     /// The catalog's commands a disabled feature hides; the Commands slice is recomputed from it.
@@ -352,15 +336,6 @@ final class AppIndex {
             listed ? unlistedCommands.subtracting(commands) : unlistedCommands.union(commands)
         guard updated != unlistedCommands else { return }
         unlistedCommands = updated
-        publishEntries()
-    }
-
-    /// Replaces the command slice without rescanning, so Settings edits land at once.
-    func setCustomCommands(_ commands: [CustomCommand]) {
-        let entries = commands.filter { $0.isEnabled && $0.showsInRootSearch }.map(AppEntry.init)
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        guard entries != customCommandEntries else { return }
-        customCommandEntries = entries
         publishEntries()
     }
 
@@ -534,7 +509,7 @@ final class AppIndex {
             discoveredEntries
             + Self.named(
                 extensionEntries + snippetEntries
-                    + Self.systemActionEntries + customCommandEntries + quickActionEntries
+                    + Self.systemActionEntries + quickActionEntries
                     + commandEntries)
         guard updated != searchEntries else { return }
         searchEntries = updated

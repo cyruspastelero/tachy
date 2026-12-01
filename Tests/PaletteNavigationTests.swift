@@ -123,51 +123,31 @@ struct PaletteNavigationTests {
             !PaletteMode.extensionCommand.isNativeEditor && !PaletteMode.snippets.isNativeEditor,
             "native editor keyboard routing excludes extensions and browsers")
 
-        let command = searchingLauncher()
-        command.query = "Create Custom Command"
-        command.push(mode: .customCommandEditor)
-        command.noteEditingField(true)
+        let editor = searchingLauncher()
+        editor.query = "Create Snippet"
+        editor.push(mode: .snippetEditor)
+        editor.noteEditingField(true)
         expect(
-            command.mode.isNativeEditor && command.query.isEmpty,
-            "the command editor owns its keyboard without inheriting the launcher query")
+            editor.mode.isNativeEditor && editor.query.isEmpty,
+            "the snippet editor owns its keyboard without inheriting the launcher query")
         expect(
-            command.pop(preservingSelection: true) && command.mode == .launcher
-                && command.query == "Create Custom Command" && command.restoredSelection == 3
-                && !command.isEditingField,
-            "leaving a command editor restores the launcher query and selected row")
-        command.prepare(mode: .customCommandEditor)
-        expect(!command.canGoBack, "a command editor summoned directly starts without a previous screen")
+            editor.pop(preservingSelection: true) && editor.mode == .launcher
+                && editor.query == "Create Snippet" && editor.restoredSelection == 3
+                && !editor.isEditingField,
+            "leaving an editor restores the launcher query and selected row")
+        editor.prepare(mode: .snippetEditor)
+        expect(!editor.canGoBack, "an editor summoned directly starts without a previous screen")
 
-        let commands = searchingLauncher()
-        commands.push(mode: .customCommands)
-        commands.query = "Screens"
-        commands.selection = 2
-        commands.push(mode: .customCommandEditor)
-        commands.noteEditingField(true)
+        let switched = searchingLauncher()
+        switched.push(mode: .snippetEditor)
+        switched.push(mode: .clipboard)
         expect(
-            commands.pop(preservingSelection: true) && commands.mode == .customCommands
-                && commands.query == "Screens" && commands.restoredSelection == 2
-                && !commands.isEditingField,
-            "closing a command editor restores its browser query and selection")
-        expect(commands.pop() && commands.mode == .launcher, "the command browser returns to root search")
-
-        for mode: PaletteMode in [.snippetEditor, .customCommandEditor] {
-            let switched = searchingLauncher()
-            switched.push(mode: mode)
-            switched.push(mode: .clipboard)
-            expect(
-                switched.pop() && switched.mode == .launcher && switched.query == "clipboard"
-                    && !switched.canGoBack,
-                "switching away from \(mode) never restores an editor without its session")
-            switched.push(mode: mode)
-            switched.push(mode: mode == .snippetEditor ? .customCommandEditor : .snippetEditor)
-            expect(
-                switched.pop() && switched.mode == .launcher && !switched.canGoBack,
-                "switching between editors preserves only the original browser")
-            switched.prepare(mode: mode)
-            switched.push(mode: .clipboard)
-            expect(!switched.canGoBack, "a directly summoned editor leaves no dead back frame")
-        }
+            switched.pop() && switched.mode == .launcher && switched.query == "clipboard"
+                && !switched.canGoBack,
+            "switching away from an editor never restores it without its session")
+        switched.prepare(mode: .snippetEditor)
+        switched.push(mode: .clipboard)
+        expect(!switched.canGoBack, "a directly summoned editor leaves no dead back frame")
 
         let summoned = searchingLauncher()
         summoned.push(mode: .clipboard)

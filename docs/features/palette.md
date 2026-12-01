@@ -94,8 +94,6 @@ every screen but one: the clipboard lands past its pins
 | `.launcher`            | `LauncherScreen`            | `LauncherList`                                                                                           |
 | `.clipboard`           | `ClipboardScreen`           | `ClipboardList` + preview                                                                                |
 | `.calculatorHistory`   | `CalculatorHistoryScreen`   | `CalculatorHistoryList`                                                                                  |
-| `.customCommandEditor` | `CustomCommandEditorScreen` | `CustomCommandEditorView` (see [custom-commands.md](custom-commands.md#launcher-editor))                 |
-| `.customCommands`      | `CustomCommandListScreen`   | `CustomCommandList` + script preview (see [custom-commands.md](custom-commands.md#launcher-integration)) |
 | `.snippets`            | `SnippetsScreen`            | `SnippetsList` + preview (see [snippets.md](snippets.md#search-snippets))                                |
 | `.snippetEditor`       | `SnippetEditorScreen`       | `SnippetEditorView` (see [snippets.md](snippets.md#launcher-editor))                                     |
 | `.extensionCommand`    | `ExtensionCommandScreen`    | `ExtensionCommandView` (see [extensions.md](extensions.md))                                              |
@@ -182,10 +180,8 @@ a third screen; ringing round forever therefore never grows the stack past two.
 ### Inline row arguments
 
 A selected row can declare arguments, and they are typed **in the header, beside the search field**,
-not on a screen of their own. Two features answer this way, each owning its own strip: an extension
-command through `ExtensionArgumentsAccessory`, a
-custom command through `CustomCommandArgumentsAccessory`. The custom command draws
-`DesignSystem/InlineArgumentFields`; an extension draws its own. The palette knows none of them: `PaletteScreen.headerAccessory(at:focus:)` hands back a `PaletteHeaderAccessory`:
+not on a screen of their own. An extension command answers this way, owning its own strip through
+`ExtensionArgumentsAccessory`. The palette knows nothing of it: `PaletteScreen.headerAccessory(at:focus:)` hands back a `PaletteHeaderAccessory`:
 a width, the field names in Tab order, the first field still owed a value, a menu for a field that is
 chosen rather than typed, and an opaque view. That costs the header its one simple rule, so it holds
 these invariants:
@@ -218,13 +214,8 @@ these invariants:
   than a view of its own.
 
 The typed values live on `PaletteState.commandArguments`, keyed by
-`PaletteState.argumentKey(entryID, field)` (the argument's name, or a custom command's positional
-`$1`–`$3`) and are cleared with the rest of the screen.
-`PaletteState.pendingArgumentEntryID` is how a _shortcut_ reaches them: it names the row, and the header focuses that row's first empty
-field instead of the search field. On first mount the view handles the pending request after landing;
-later requests wait a turn for the show's navigation to settle. A custom command has no screen of
-its own, so it also sets `argumentEntryID`, which lists that row alone in root search while the query
-is its name. Both are set **after** `showPalette`, since `prepare` clears them.
+`PaletteState.argumentKey(entryID, field)` (the argument's name) and are cleared with the rest of
+the screen.
 
 The flat `selection` index is the single source of truth for highlight / activation and **must always
 match the visible row order**, including the card at index 0 when present: the calculator's (see

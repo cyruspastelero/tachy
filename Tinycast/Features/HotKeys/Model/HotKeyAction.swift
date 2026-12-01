@@ -8,7 +8,6 @@ enum HotKeyAction: Codable, Hashable, Sendable {
     case command(CommandID)
     case app(bundleID: String)
     case settingsPane(bundleID: String)
-    case customCommand(id: UUID)
     case systemAction(id: SystemAction.ID)
     case quickAction(id: UUID)
     case snippet(id: StoredSnippet.ID)
@@ -23,7 +22,6 @@ enum HotKeyAction: Codable, Hashable, Sendable {
         case .command(let id): "hotkey." + id.rawValue
         case .app(let bundleID): "hotkey.app." + bundleID
         case .settingsPane(let bundleID): "hotkey.pane." + bundleID
-        case .customCommand(let id): "hotkey.customCommand." + id.uuidString.lowercased()
         case .systemAction(let id): "hotkey.systemAction." + id.rawValue
         case .quickAction(let id): "hotkey.quickAction." + id.uuidString.lowercased()
         case .snippet(let id): "hotkey.snippet." + id

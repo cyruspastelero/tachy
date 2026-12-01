@@ -5,13 +5,11 @@ enum Fallback: Hashable, Sendable {
     /// The shipped destinations, in the order a fresh install offers them.
     enum Builtin: String, CaseIterable, Sendable {
         case quickAI
-        case runShellCommand
 
         /// Where its name and glyph come from, so a fallback row reads like the command it runs.
         var command: CommandID {
             switch self {
             case .quickAI: return .quickAI
-            case .runShellCommand: return .runShellCommand
             }
         }
     }
@@ -38,7 +36,6 @@ enum Fallback: Hashable, Sendable {
     var openVerb: String {
         switch self {
         case .builtin(.quickAI): return String(localized: "Ask Quick AI")
-        case .builtin(.runShellCommand): return String(localized: "Run Shell Command")
         }
     }
 

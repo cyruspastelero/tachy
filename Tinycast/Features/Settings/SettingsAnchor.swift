@@ -32,7 +32,6 @@ extension SettingsAnchor {
     static let systemActionsSystemActions = Self(tab: .systemActions, title: "System Actions")
 
     static let commandsCommands = Self(tab: .commands, title: "Commands")
-    static let commandsCustomCommands = Self(tab: .commands, title: "Custom Commands")
 
     static let fallbacksFallbacks = Self(tab: .fallbacks, title: "Fallbacks")
 

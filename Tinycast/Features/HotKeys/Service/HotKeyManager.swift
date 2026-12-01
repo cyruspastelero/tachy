@@ -24,7 +24,6 @@ final class HotKeyManager {
     }
     /// The launcher's own command funnel, so a shortcut and a palette row run the same thing.
     var onRunCommand: ((CommandID) -> Void)?
-    var onRunCustomCommand: ((UUID) -> Void)?
     var onRunSystemAction: ((SystemAction.ID) -> Void)?
     var onRunQuickAction: ((UUID) -> Void)?
     var onExpandSnippet: ((StoredSnippet.ID) -> Void)?
@@ -94,7 +93,6 @@ final class HotKeyManager {
     private let encoder = JSONEncoder()
     private let boundKey = "boundAppBundleIDs"
     private let boundPaneKey = "boundPaneBundleIDs"
-    private let boundCustomCommandKey = "boundCustomCommandIDs"
     private let boundQuickActionKey = "boundQuickActionIDs"
     private let boundSnippetKey = "boundSnippetIDs"
     private let boundExtensionCommandKey = "boundExtensionCommandEntryIDs"
@@ -103,8 +101,7 @@ final class HotKeyManager {
         self.defaults = defaults
     }
 
-    func load(customCommandIDs: Set<UUID>, quickActionIDs: Set<UUID>) {
-        prune(key: boundCustomCommandKey, live: customCommandIDs) { .customCommand(id: $0) }
+    func load(quickActionIDs: Set<UUID>) {
         prune(key: boundQuickActionKey, live: quickActionIDs) { .quickAction(id: $0) }
         // After the prunes, so a dropped record can't survive in memory this session.
         for action in candidateActions { bindings[action] = storedBinding(for: action) }
@@ -142,9 +139,7 @@ final class HotKeyManager {
         defaults.stringArray(forKey: boundPaneKey) ?? []
     }
 
-    /// Custom-command UUIDs with a binding, indexed separately so startup can re-register them.
-    var boundCustomCommandIDs: [UUID] { boundIDs(key: boundCustomCommandKey) }
-
+    /// Quick-action UUIDs with a binding, indexed separately so startup can re-register them.
     var boundQuickActionIDs: [UUID] { boundIDs(key: boundQuickActionKey) }
 
     /// Swept by `removeSnippetBindings` on each load, never at launch: the store may be off.
@@ -238,8 +233,6 @@ final class HotKeyManager {
             index(bundleID, bound: binding != nil, key: boundKey)
         case .settingsPane(let bundleID):
             index(bundleID, bound: binding != nil, key: boundPaneKey)
-        case .customCommand(let id):
-            index(id, bound: binding != nil, key: boundCustomCommandKey)
         case .quickAction(let id):
             index(id, bound: binding != nil, key: boundQuickActionKey)
         case .snippet(let id):
@@ -379,7 +372,6 @@ final class HotKeyManager {
         var actions = HotKeyAction.builtInActions
         actions += boundBundleIDs.map { .app(bundleID: $0) }
         actions += boundPaneBundleIDs.map { .settingsPane(bundleID: $0) }
-        actions += boundCustomCommandIDs.map { .customCommand(id: $0) }
         actions += boundQuickActionIDs.map { .quickAction(id: $0) }
         actions += boundSnippetIDs.map { .snippet(id: $0) }
         actions += boundExtensionCommandEntryIDs.map { .extensionCommand(entryID: $0) }
@@ -398,8 +390,6 @@ final class HotKeyManager {
             return id.name
         case .app(let bundleID), .settingsPane(let bundleID):
             return displayName?(action) ?? bundleID
-        case .customCommand:
-            return displayName?(action) ?? String(localized: "Custom Command")
         case .systemAction(let id):
             return SystemActionCatalog.action(id: id).name
         case .quickAction:
@@ -455,7 +445,6 @@ final class HotKeyManager {
         case .command(let id): onRunCommand?(id)
         case .app(let bundleID): AppLauncher.toggle(bundleID: bundleID)
         case .settingsPane(let bundleID): AppLauncher.openSettingsPane(bundleID: bundleID)
-        case .customCommand(let id): onRunCustomCommand?(id)
         case .systemAction(let id): onRunSystemAction?(id)
         case .quickAction(let id): onRunQuickAction?(id)
         case .snippet(let id): onExpandSnippet?(id)

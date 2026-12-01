@@ -530,7 +530,7 @@ enum CommandCatalog {
 enum HotKeyAction: Hashable, Sendable {
     case togglePalette, dictation, command(CommandID)
     case app(bundleID: String), settingsPane(bundleID: String), quickAction(id: UUID)
-    case customCommand(id: UUID), systemAction(id: SystemAction.ID)
+    case systemAction(id: SystemAction.ID)
     case snippet(id: UUID), extensionCommand(entryID: String)
     init?(entryID: String) { nil }
 }
@@ -547,9 +547,7 @@ struct OtherEntry<Tag: Sendable>: Sendable {
     static func precedes(_ lhs: Self, _ rhs: Self) -> Bool { lhs.name < rhs.name }
 }
 enum QuickActionTag: Sendable {}
-enum CommandTag: Sendable {}
 typealias CustomQuickAction = OtherEntry<QuickActionTag>
-typealias CustomCommand = OtherEntry<CommandTag>
 struct SystemAction: Sendable {
     enum ID: String, Sendable { case fixture }
     var id = ID.fixture

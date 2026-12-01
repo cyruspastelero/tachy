@@ -51,7 +51,6 @@ enum CommandCatalog {
 extension SettingsTab {
     var ownedCommands: [CommandID] {
         switch self {
-        case .commands: [.createCustomCommand, .searchCustomCommands]
         case .ai: [.quickAI, .aiChat]
         case .quickActions: [.fixGrammar, .rewrite, .translate, .summarize]
         case .snippets: [.searchSnippets, .createSnippet]

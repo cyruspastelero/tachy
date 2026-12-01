@@ -12,9 +12,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case clipboardHistory = "command:clipboard-history"
     case pasteSequentially = "command:paste-sequentially"
     case openInBrowser = "command:open-in-browser"
-    case runShellCommand = "command:run-shell-command"
-    case createCustomCommand = "command:create-custom-command"
-    case searchCustomCommands = "command:search-custom-commands"
     case searchSnippets = "command:search-snippets"
     case createSnippet = "command:create-snippet"
     case settings = "command:settings"
@@ -57,9 +54,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .clipboardHistory: return "Clipboard History"
         case .pasteSequentially: return "Paste Sequentially"
         case .openInBrowser: return "Open in Browser"
-        case .runShellCommand: return "Run Shell Command"
-        case .createCustomCommand: return "Create Custom Command"
-        case .searchCustomCommands: return "Search Custom Commands"
         case .searchSnippets: return "Search Snippets"
         case .createSnippet: return "Create Snippet"
         case .settings: return "Tinycast Settings"
@@ -80,7 +74,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .clipboardHistory: return "list.clipboard.fill"
         case .pasteSequentially: return "arrow.right.doc.on.clipboard"
         case .openInBrowser: return "globe"
-        case .runShellCommand, .createCustomCommand, .searchCustomCommands: return "terminal.fill"
         case .searchSnippets: return "curlybraces"
         case .createSnippet: return "plus.rectangle.on.rectangle.fill"
         case .settings: return "gearshape.fill"
@@ -97,9 +90,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .calculatorHistory: return .green
         case .openInBrowser:
             return .blue
-        case .runShellCommand,
-            .createCustomCommand, .searchCustomCommands:
-            return .graphite
         case .settings, .about: return .gray
         case .searchSnippets, .createSnippet: return .brown
         case .quit: return .red
@@ -146,7 +136,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
 
     /// Query-driven: the typed text is their input, so they are built where offered, never listed.
     var isQueryDriven: Bool {
-        self == .openInBrowser || self == .runShellCommand
+        self == .openInBrowser
     }
 
     /// A chord carries no query, and none should be able to terminate the app outright.

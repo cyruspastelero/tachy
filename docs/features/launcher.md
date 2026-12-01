@@ -318,23 +318,15 @@ A **fallback** is the other half of the query-driven idea: a command the query i
 offered under a `Use “…” with…` header **below every result**, whatever the query says. A contextual
 row leads because it recognised the query; a fallback trails because nothing did.
 
-`Fallback` (`Launcher/Model/`) is the whole vocabulary: `.builtin(Builtin)` for the two shipped
-destinations. `Builtin` exists rather than a bare `CommandID`
-so `FallbackCoordinator.run` is **exhaustive**: a third built-in cannot compile without saying where
+`Fallback` (`Launcher/Model/`) is the whole vocabulary: `.builtin(Builtin)` for the one shipped
+destination. `Builtin` exists rather than a bare `CommandID`
+so `FallbackCoordinator.run` is **exhaustive**: a second built-in cannot compile without saying where
 its query goes. `Fallback.id` is deliberately the row's own `AppEntry.id`, which is what lets a stored
 order name a live row across a rename or a reinstall.
 
 | Fallback          | Where the query goes                                                                  | Offered when                                              |
 | ----------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | Quick AI          | a fresh Quick AI chat, question already sent (`QuickAICoordinator.ask`)               | `aiEnabled`                                               |
-| Run Shell Command | `/bin/zsh`, streamed into the Command Output window                                   | always                                                    |
-
-**Run Shell Command carries its own switch, not the custom-command library's.** Turning off Custom
-Commands hides a library of saved commands; it says nothing about a shell line someone types
-deliberately. The fallback's checkbox is the switch. The run is an ad-hoc `CustomCommand` that is
-never stored (same streaming window, same Stop button), so `CustomCommandCoordinator` keeps
-`lastShellCommand` for the window's Rerun, which has no library entry to look up. It sources the
-shell config (`ll` should mean the reader's own alias) and takes the runner's default home directory.
 
 `FallbackStore` is a thin persistence shell over `Fallback.ordered(_:by:)`, which is pure and covered
 by `FallbackTests`: stored ids first, then anything the order has never seen, and a stored id with
@@ -371,12 +363,11 @@ on `LauncherItemsSection` puts an `AliasField` on each row, dressed like the `Sh
 beside it; edits store as typed and trim when the field loses focus, and a blank means none. That
 list filters by **membership only**, keeping the index's name order; re-ranking it per keystroke
 would move the row being edited out from under its own field editor. A pane with a hand-written row
-hands `AliasField` the key itself: Settings ▸
-Commands passes `CustomCommand.entryID`, Settings ▸ Extensions passes `extension:<name>/<command>`, and each
+hands `AliasField` the key itself: Settings ▸ Extensions passes `extension:<name>/<command>`, and it
 dims the field when the entry is hidden from launcher search, whose entry the ranker never sees.
 
 Aliases are stored in `launcherAliases`, and deleting what an alias points at
-(uninstalling an app, deleting a custom command, uninstalling an extension) removes it
+(uninstalling an app, uninstalling an extension) removes it
 with the entry's other per-entry preferences.
 
 ### Alternate names
@@ -510,7 +501,7 @@ line matters for devices that store a level slightly off the one set (45.1% for 
 the read-back level alone would aim at the same line again and never move.
 
 An action whose effect is invisible reports back through a pill (`MessageHUDController`, the same one
-Custom Commands and Snippets confirm through) rather than finishing silently:
+Snippets confirm through) rather than finishing silently:
 `SystemActionRunner.run` returns a `SystemActionFeedback` naming the state it landed in
 (`Trash Emptied`, `Hidden Files Shown`, `Dark Appearance`, `Bluetooth Off`, `3 Disks Ejected`), and
 `AppCore` shows it with a `DialogTone` derived from the feedback's `isNoOp` flag: `.success` when
@@ -542,17 +533,6 @@ unmounted as done, counts a volume whose eject errored but whose mount is gone a
 reports remaining failures together.
 Preference-backed toggles refuse to write when the current value can't be read, and notification
 dismissal matches Accessibility subroles rather than English labels.
-
-## Custom commands
-
-`CustomCommandStore` supplies user-authored entries to `AppIndex` without joining the off-main
-application scan. Custom commands are their own alphabetized section ahead of the built-in Commands
-section, and reuse fuzzy ranking, favorites, visibility, keycap rendering and the launcher's flat
-selection.
-
-Only the display name is indexed. Activation resolves the stable UUID through the store and dispatches
-to `ShellCommandRunner`; see [custom-commands.md](custom-commands.md) for persistence, hotkeys and
-execution semantics.
 
 ## Quick Actions
 
@@ -681,9 +661,7 @@ rule: per kind, and a new `Kind` case has to answer it to compile. Applications,
 Commands, Quick Actions, System Actions and extension commands each
 draw a per-row checkbox in their pane, so they carry it. Snippets do not: their pane lists a record
 with its own switches, not a launcher checkbox; a hide nothing in Settings can visibly undo is a
-trap, not a shortcut. Custom commands differ: the editor has its own **Show in root
-search** switch, so the row offers **Hide from Root Search** and `hideFromSearch(at:)` clears that
-`showsInRootSearch` flag instead of writing `VisibilityStore`.
+trap, not a shortcut.
 `AppActionsMenu` adds the query-driven guard the favorites row already uses: a typed URL lives only
 for its query and has no preference to write.
 

@@ -63,8 +63,6 @@ enum SettingsFileSchema {
         case .systemActions: return launcher.systemActionsBinding(for: key)
         case .builtInCommandsEnabled: return launcher.kindBinding(for: key, kind: .command)
         case .builtInCommands: return launcher.commandsBinding(for: key, owner: nil)
-        case .customCommandsEnabled: return bind(settings, \.customCommandsEnabled)
-        case .customCommandsShowInLauncher: return bind(settings, \.customCommandsShowInLauncher)
         case .aiEnabled: return bind(settings, \.aiEnabled)
         case .aiWebSearch: return bind(ai, \.webSearchEnabled)
         case .aiChoices: return bind(ai, \.choicesEnabled)

@@ -5,8 +5,6 @@ enum SettingsAction: Codable, Sendable {
     case resetLauncherRanking
     case inspectHyperKey(diagnostics: Bool)
     case restartHyperKey
-    case editCustomCommand(UUID?)
-    case deleteCustomCommand(UUID)
     case editSnippet(StoredSnippet.ID?)
     case deleteCustomQuickAction(UUID)
     case setShortcut(HotKeyAction, HotKeyBinding?)

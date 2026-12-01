@@ -71,8 +71,7 @@ launchers. We accept that to keep the app simple.
 - **Click once to select, double-click to open.** ([#1271](https://github.com/abue-ammar/tinycast/issues/1271))
 - **Paste something to act on it**, like JSON to open a viewer or a file path to open Finder.
   ([#200](https://github.com/abue-ammar/tinycast/issues/200), [#240](https://github.com/abue-ammar/tinycast/issues/240))
-- **"!" to run shell commands.** **Instead:** make a custom command. ([#147](https://github.com/abue-ammar/tinycast/issues/147))
-- **Drop-down choices for custom command inputs.** ([#1512](https://github.com/abue-ammar/tinycast/issues/1512))
+- **"!" to run shell commands.** ([#147](https://github.com/abue-ammar/tinycast/issues/147))
 - **Keep the palette open after a command shows a message.** ([#1478](https://github.com/abue-ammar/tinycast/issues/1478))
 - **Jump from the launcher to an app's shortcut setting.** Go through Settings. ([#981](https://github.com/abue-ammar/tinycast/issues/981))
 - **Act on selected text or files from anywhere (LaunchBar's Instant Send).** ([#1323](https://github.com/abue-ammar/tinycast/issues/1323))

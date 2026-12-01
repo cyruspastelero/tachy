@@ -166,8 +166,7 @@ struct HotKeyDispatchTests {
         manager.allowsAction = { !refused.contains($0) }
         manager.activate()
         let actions: [HotKeyAction] = [
-            .command(.sample), .customCommand(id: UUID()), .systemAction(id: .sample),
-            .quickAction(id: UUID()),
+            .command(.sample), .systemAction(id: .sample), .quickAction(id: UUID()),
             .snippet(id: "sample"), .extensionCommand(entryID: "sample"), .dictation
         ]
         for (offset, action) in actions.enumerated() {
@@ -206,7 +205,7 @@ struct HotKeyDispatchTests {
         let relaunchedCenter = HotKeyCenter.current!
         var snippetsLoaded = false
         relaunched.allowsAction = { $0 != snippet || snippetsLoaded }
-        relaunched.load(customCommandIDs: [], quickActionIDs: [])
+        relaunched.load(quickActionIDs: [])
         check("a loaded manager registers nothing", relaunchedCenter.entries.isEmpty)
         relaunched.activate()
         check("snippet waits at launch", relaunchedCenter.entries[snippet.defaultsKey] == nil)
@@ -222,7 +221,7 @@ struct HotKeyDispatchTests {
         let editor = HotKeyManager(defaults: defaults)
         let editorCenter = HotKeyCenter.current!
         let combo = KeyShortcut(carbonKeyCode: kVK_ANSI_K, carbonModifiers: cmdKey | optionKey)
-        let action = HotKeyAction.customCommand(id: UUID())
+        let action = HotKeyAction.quickAction(id: UUID())
         editor.setBinding(.combo(combo), for: action)
         check("an editing role never registers", editorCenter.entries.isEmpty)
 
@@ -240,7 +239,7 @@ struct HotKeyDispatchTests {
         check("a binding removed elsewhere unregisters", center.entries[action.defaultsKey] == nil)
 
         let anotherID = UUID()
-        let anotherAction = HotKeyAction.customCommand(id: anotherID)
+        let anotherAction = HotKeyAction.quickAction(id: anotherID)
         var requestedEdit: (HotKeyAction, HotKeyBinding?)?
         editor.onBindingEdit = { requestedEdit = ($0, $1) }
         editor.setBinding(.combo(combo), for: action)
@@ -255,7 +254,7 @@ struct HotKeyDispatchTests {
         if let (action, binding) = requestedEdit { mainApp.setBinding(binding, for: action) }
         check(
             "removing one binding through its owner preserves the other item index",
-            mainApp.binding(for: action) == nil && mainApp.boundCustomCommandIDs == [anotherID])
+            mainApp.binding(for: action) == nil && mainApp.boundQuickActionIDs == [anotherID])
 
         mainApp.isRecordingInSettings = true
         check("recording in Settings pauses the engines", center.isPaused)

@@ -19,15 +19,11 @@ enum AppActionsMenu {
                     onResetRanking()
                 })
         }
-        // These carry their own Show in root search switch rather than a pane checkbox.
-        let hidesFromRoot = app.kind == .customCommand
-        if isPersistent, app.canHideFromSearch || hidesFromRoot {
-            let title =
-                hidesFromRoot
-                ? String(localized: "Hide from Root Search") : String(localized: "Hide from Search")
+        if isPersistent, app.canHideFromSearch {
             items.append(
                 PopoverMenuItem(
-                    title: title, systemImage: "eye.slash", shortcut: "⇧⌘H", action: onHideFromSearch))
+                    title: String(localized: "Hide from Search"), systemImage: "eye.slash",
+                    shortcut: "⇧⌘H", action: onHideFromSearch))
         }
         if running, app.kind == .application {
             items.append(
@@ -93,13 +89,6 @@ enum AppActionsMenu {
     private static func leadingItems(
         app: AppEntry, searchQuery: String, core: AppCore
     ) -> [PopoverMenuItem] {
-        if app.kind == .customCommand, let command = core.customCommands.command(entryID: app.id) {
-            return CustomCommandActionsMenu.leadingItems(
-                command: command, coordinator: core.customCommandCoordinator
-            ) {
-                core.launcherCoordinator.launch(app, searchQuery: searchQuery)
-            }
-        }
         let primarySymbol =
             switch app.kind {
             case .application, .command, .extensionCommand: "list.dash.header.rectangle"

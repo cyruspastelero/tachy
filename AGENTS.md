@@ -1,8 +1,7 @@
 # Tinycast
 
 A native macOS menu-bar launcher: fuzzy app launcher, global and per-app hotkeys, a text/image
-clipboard history, an inline calculator, snippets and window
-management. It also **runs Raycast extensions** natively, in JavaScriptCore.
+clipboard history, an inline calculator and snippets. It also **runs Raycast extensions** natively, in JavaScriptCore.
 SwiftUI + AppKit, running as an accessory with no Dock icon (`LSUIElement`). Zero third-party
 dependencies.
 

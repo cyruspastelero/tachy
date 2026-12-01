@@ -47,7 +47,6 @@ extension AppCore {
         visibility.reload()
         favorites.reload()
         fallbacks.reload()
-        customCommands.reload()
         hotKeys.reloadBindings()
     }
 

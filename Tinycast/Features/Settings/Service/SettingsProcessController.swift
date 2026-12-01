@@ -144,10 +144,6 @@ final class SettingsProcessController {
         case .restartHyperKey:
             core.hyperKey.restart()
             inspectHyperKey(diagnostics: true)
-        case .editCustomCommand(let id):
-            core.customCommandCoordinator.editCustomCommand(id.flatMap(core.customCommands.command(id:)))
-        case .deleteCustomCommand(let id):
-            core.customCommandCoordinator.removeCustomCommand(id: id)
         case .editSnippet(let id):
             core.snippetCoordinator.editSnippet(id.flatMap(core.snippetsStore.record(id:)))
         case .deleteCustomQuickAction(let id):

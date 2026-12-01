@@ -53,14 +53,6 @@ struct RootPaletteView: View {
             return SnippetEditorScreen(
                 coordinator: core.snippetCoordinator, openMenuCorner: menuCorner,
                 openInputMenu: openInputOptions)
-        case .customCommandEditor:
-            return CustomCommandEditorScreen(
-                coordinator: core.customCommandCoordinator, openMenuCorner: menuCorner,
-                openInputMenu: openInputOptions)
-        case .customCommands:
-            return CustomCommandListScreen(
-                store: core.customCommands, coordinator: core.customCommandCoordinator,
-                vm: vm, metrics: metrics, openActions: openActions)
         case .clipboard:
             return ClipboardScreen(
                 store: store, core: core, vm: vm, openActions: openActions,
@@ -588,10 +580,6 @@ struct RootPaletteView: View {
                         commands: compactCommands, selection: compactSelection.command,
                         onRun: runCompactCommand, onSettled: { hostWindow?.invalidateShadow() })
                 }
-            }
-            // Next turn, once the show's `land()` and search refocus are done, so neither undoes it.
-            .onChange(of: vm.pendingArgumentEntryID) {
-                Task { @MainActor in focusPendingArgument() }
             }
             .onChange(of: argumentFocused) { _, field in vm.noteEditingField(field != nil) }
             .onChange(of: quickAI.pendingAttachments.map(\.id)) { refreshAttachmentsMenu() }
@@ -1310,16 +1298,6 @@ struct RootPaletteView: View {
         searchFocused = true
     }
 
-    /// The palette was opened to fill one row's fields, so the caret starts in the first empty one.
-    private func focusPendingArgument() {
-        guard vm.pendingArgumentEntryID != nil,
-            let field = headerAccessory?.firstIncompleteField
-        else { return }
-        argumentFocused = field
-        searchFocused = false
-        vm.pendingArgumentEntryID = nil
-    }
-
     /// An `options=` field is chosen from the palette's own menu, never typed into.
     private func openArgumentOptions(_ field: String) {
         guard let accessory = headerAccessory, accessory.optionsMenu(field) != nil else { return }
@@ -1342,10 +1320,6 @@ struct RootPaletteView: View {
     }
 
     private func goBack() {
-        if vm.mode == .customCommandEditor {
-            core.customCommandCoordinator.cancelCustomCommandEditing()
-            return
-        }
         if vm.mode == .snippetEditor {
             core.snippetCoordinator.cancelSnippetEditing()
             return

@@ -224,19 +224,10 @@ enum SettingsSearchCatalog {
     private static let commands: [SettingsSearchEntry] = [
         .init(
             pane: .commands,
-            keywords: ["custom", "script", "shell", "terminal"]),
+            keywords: ["built-in", "launcher"]),
         .init(
             .commandsCommands, "Enable Commands",
-            keywords: ["hide", "visibility"]),
-        .init(
-            .commandsCustomCommands, "Enable custom commands",
-            keywords: ["script", "shell"]),
-        .init(
-            .commandsCustomCommands, "Add Custom Command",
-            keywords: ["new", "script", "shell", "shortcut"]),
-        .init(
-            .commandsCustomCommands, "Import Raycast Scripts",
-            keywords: ["raycast", "script", "folder", "directory", "migrate"])
+            keywords: ["hide", "visibility"])
     ]
 
     private static let fallbacks: [SettingsSearchEntry] = [
