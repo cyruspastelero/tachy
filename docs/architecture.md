@@ -114,11 +114,6 @@ to a process that exits, and the helper (which has no database, clipboard or set
 handed an input path and answers with bounded text down a pipe. Its `thumbnail` mode writes the
 clipboard's downscaled image copies, so a full-size decode stays out of the app unless that fails.
 
-Dictation similarly runs its model adapters in a bundled helper, with bounded in-memory audio and
-text over pipes. The coordinator keeps microphone capture, UI and insertion in Tinycast; the model
-store starts the helper on demand and reaps it after the selected idle delay or a model switch.
-`AppCore` owns the audio ducker and starts volume recovery on every launch, even when Dictation is off.
-
 ## Entry points and windows
 
 `TinycastLaunch` (`@main`) pins the interface language, then runs `TinycastApp`, which declares
@@ -178,7 +173,6 @@ Tinycast is the main app and the processes it starts, and each of those links to
 | Main app              | every engine and every long-lived store                           | launch to quit                         |
 | Settings              | this executable again, `--role=settings`                          | while its window is open               |
 | `ClipboardTextHelper` | text recognition and the thumbnail for one clipboard item         | one item                               |
-| Tinycast Dictation    | the dictation model adapters, as a helper app with its own bundle | until the idle delay or a model switch |
 
 Three rules decide where new work runs:
 
@@ -239,7 +233,7 @@ and nothing is copied.
   Every `reload()` assigns only what differs, so side effects still run from the main app's `track` sinks,
   and `AppSettings.reload()` switches over every `AppSettingsKey`, so a new key fails to build until it
   is adopted.
-- **Work only the main app can do** goes as a `SettingsAction`: the palette editors, the file index, dictation models, the settings file and Support. MCP
+- **Work only the main app can do** goes as a `SettingsAction`: the palette editors, the file index, the settings file and Support. MCP
   edits, authentication and extension changes use the same request and reply
   lifecycle. Losing the connection finishes all pending requests. What only the main app
   knows comes back as `MainAppStatus`, rebuilt under observation and sent when it changes. Panes reach

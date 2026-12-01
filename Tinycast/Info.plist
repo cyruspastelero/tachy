@@ -28,8 +28,6 @@
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Tinycast uses automation to perform system actions you explicitly run.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Tinycast records audio only while you use Dictation, to transcribe it on your Mac.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Tinycast uses Bluetooth access only when you run the Toggle Bluetooth action.</string>
 	<key>NSHumanReadableCopyright</key>

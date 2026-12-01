@@ -116,7 +116,7 @@ launchers. We accept that to keep the app simple.
 - **`_` as a number separator** (like `1_000`). ([#1196](https://github.com/abue-ammar/tinycast/issues/1196))
 - **Calculate the text you selected.** Each feature stays separate. ([#1505](https://github.com/abue-ammar/tinycast/issues/1505))
 
-## AI and dictation
+## AI
 
 - **Send your selected text or file to AI on its own.** macOS often won't share the selection.
   ([#1420](https://github.com/abue-ammar/tinycast/issues/1420), [#415](https://github.com/abue-ammar/tinycast/issues/415))
@@ -133,8 +133,6 @@ launchers. We accept that to keep the app simple.
 - **Quick Action results inside the palette, or a preview that stays open.** **Instead:** copy the
   result with its copy button. ([#1360](https://github.com/abue-ammar/tinycast/issues/1360), [#1023](https://github.com/abue-ammar/tinycast/issues/1023))
 - **A proxy setting.** ([#430](https://github.com/abue-ammar/tinycast/issues/430))
-- **Your own dictation models or a personal word list.** Tinycast is not a dictation app.
-  ([#1529](https://github.com/abue-ammar/tinycast/issues/1529), [#1332](https://github.com/abue-ammar/tinycast/issues/1332))
 
 ## Raycast extensions
 

@@ -5,23 +5,6 @@ import Foundation
 @Observable
 final class HotKeyManager {
     var onTogglePalette: (() -> Void)?
-    var onDictationPressed: (() -> Void)?
-    var onDictationReleased: (() -> Void)?
-    var onDictationCancelled: (() -> Void)?
-    var dictationEnabled = false {
-        didSet {
-            guard dictationEnabled != oldValue else { return }
-            if !dictationEnabled { onDictationCancelled?() }
-            syncModifierTaps()
-        }
-    }
-    var dictationHoldToTalk = false {
-        didSet {
-            guard dictationHoldToTalk != oldValue else { return }
-            onDictationCancelled?()
-            syncModifierTaps()
-        }
-    }
     /// The launcher's own command funnel, so a shortcut and a palette row run the same thing.
     var onRunCommand: ((CommandID) -> Void)?
     var onRunSystemAction: ((SystemAction.ID) -> Void)?
@@ -118,9 +101,6 @@ final class HotKeyManager {
             guard let self, let action = modifierTaps[binding] else { return }
             perform(action)
         }
-        modifierTapMonitor.onHoldPressed = { [weak self] in self?.perform(.dictation) }
-        modifierTapMonitor.onHoldReleased = { [weak self] in self?.onDictationReleased?() }
-        modifierTapMonitor.onHoldCancelled = { [weak self] in self?.onDictationCancelled?() }
         modifierTapMonitor.start()
         syncModifierTaps()
     }
@@ -183,7 +163,6 @@ final class HotKeyManager {
         var touchesModifierTaps = false
         for action in changed {
             let binding = storedBinding(for: action)
-            if action == .dictation { onDictationCancelled?() }
             if recordingAction == action { recordingAction = nil }
             touchesModifierTaps =
                 touchesModifierTaps || bindings[action]?.usesModifierTapMonitor == true
@@ -210,7 +189,6 @@ final class HotKeyManager {
             onBindingEdit(action, binding)
             return
         }
-        if action == .dictation, binding != self.binding(for: action) { onDictationCancelled?() }
         let previous = bindings[action]
         clearSecureInputEquivalents()
         if let binding,
@@ -239,7 +217,7 @@ final class HotKeyManager {
             index(id, bound: binding != nil, key: boundSnippetKey)
         case .extensionCommand(let entryID):
             index(entryID, bound: binding != nil, key: boundExtensionCommandKey)
-        case .togglePalette, .dictation, .command, .systemAction:
+        case .togglePalette, .command, .systemAction:
             break
         }
         candidateActionsCache = nil
@@ -316,16 +294,13 @@ final class HotKeyManager {
                 },
                 onKeyUp: { [weak self] in
                     isPressed = false
-                    if self?.secureInputPressedActions.removeValue(forKey: id) == .dictation {
-                        self?.onDictationReleased?()
-                    }
+                    self?.secureInputPressedActions.removeValue(forKey: id)
                 })
             secureInputEquivalentIDs.append(id)
         }
     }
 
     private func clearSecureInputEquivalents() {
-        if secureInputPressedActions.values.contains(.dictation) { onDictationCancelled?() }
         secureInputPressedActions.removeAll(keepingCapacity: true)
         secureInputEquivalentIDs.forEach { center.unregister(id: $0) }
         secureInputEquivalentIDs.removeAll(keepingCapacity: true)
@@ -346,19 +321,12 @@ final class HotKeyManager {
         }
     }
 
-    /// A hold reserves its physical modifier across both tap gestures.
     func conflictOwner(
         of binding: HotKeyBinding, excluding action: HotKeyAction, includingExternal: Bool = false
     ) -> String? {
         for candidate in candidateActions where candidate != action {
             guard let other = self.binding(for: candidate) else { continue }
-            let holdsModifier =
-                dictationHoldToTalk
-                && (action == .dictation && binding.holdKey != nil
-                    || candidate == .dictation && other.holdKey != nil)
-            if binding.conflicts(with: other, holdsModifier: holdsModifier) {
-                return displayName(of: candidate)
-            }
+            if binding.conflicts(with: other) { return displayName(of: candidate) }
         }
         if includingExternal, let shortcut = binding.shortcut, center.isReservedOutsideApp(shortcut) {
             return String(localized: "macOS or another app")
@@ -384,8 +352,6 @@ final class HotKeyManager {
         switch action {
         case .togglePalette:
             return String(localized: "App Launcher")
-        case .dictation:
-            return String(localized: "Dictation")
         case .command(let id):
             return id.name
         case .app(let bundleID), .settingsPane(let bundleID):
@@ -411,29 +377,18 @@ final class HotKeyManager {
         suppressedActions.remove(action)
         center.register(
             id: action.defaultsKey, shortcut: shortcut,
-            onKeyDown: { [weak self] _ in self?.perform(action) },
-            onKeyUp: action == .dictation ? { [weak self] in self?.onDictationReleased?() } : nil)
+            onKeyDown: { [weak self] _ in self?.perform(action) })
     }
 
     /// Rebuilt wholesale, so the map can't drift from what is on disk.
     private func syncModifierTaps() {
         guard isActive else { return }
         modifierTaps = [:]
-        let dictationBinding = binding(for: .dictation)
-        let holdKey = dictationHoldToTalk ? dictationBinding?.holdKey : nil
         for action in candidateActions {
             guard let binding = binding(for: action), binding.usesModifierTapMonitor else { continue }
-            if action == .dictation, !dictationEnabled { continue }
-            if action == .dictation, dictationHoldToTalk {
-                guard holdKey != nil, conflictOwner(of: binding, excluding: action) == nil else {
-                    continue
-                }
-            }
             modifierTaps[binding] = action
         }
-        modifierTapMonitor.update(
-            bound: Set(modifierTaps.keys),
-            holdKey: dictationBinding.flatMap { modifierTaps[$0] == .dictation ? holdKey : nil })
+        modifierTapMonitor.update(bound: Set(modifierTaps.keys))
     }
 
     func perform(_ action: HotKeyAction) {
@@ -441,7 +396,6 @@ final class HotKeyManager {
         guard allowsAction?(action) ?? true else { return }
         switch action {
         case .togglePalette: onTogglePalette?()
-        case .dictation: onDictationPressed?()
         case .command(let id): onRunCommand?(id)
         case .app(let bundleID): AppLauncher.toggle(bundleID: bundleID)
         case .settingsPane(let bundleID): AppLauncher.openSettingsPane(bundleID: bundleID)
@@ -455,7 +409,6 @@ final class HotKeyManager {
     private func applyPause() {
         let paused = isRecording
         guard paused != center.isPaused else { return }
-        if paused, dictationEnabled, dictationHoldToTalk { onDictationCancelled?() }
         if paused { secureInputPressedActions.removeAll(keepingCapacity: true) }
         center.isPaused = paused
         modifierTapMonitor.isPaused = paused

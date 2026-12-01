@@ -528,7 +528,7 @@ enum CommandCatalog {
     static func command(for entry: AppEntry) -> CommandID? { nil }
 }
 enum HotKeyAction: Hashable, Sendable {
-    case togglePalette, dictation, command(CommandID)
+    case togglePalette, command(CommandID)
     case app(bundleID: String), settingsPane(bundleID: String), quickAction(id: UUID)
     case systemAction(id: SystemAction.ID)
     case snippet(id: UUID), extensionCommand(entryID: String)

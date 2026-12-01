@@ -152,14 +152,6 @@ final class SettingsProcessController {
             core.hotKeys.setBinding(binding, for: action)
         case .clearClipboardHistory:
             core.clipboardCoordinator.clearHistory()
-        case .downloadDictationModel(let model):
-            Task { await core.dictationCoordinator.downloadModel(model) }
-        case .removeDictationModel(let model):
-            Task { await core.dictationCoordinator.removeModel(model) }
-        case .cancelDictationDownload:
-            core.dictationModels.cancelDownload()
-        case .refreshDictationModels:
-            core.dictationModels.refreshInstalledModels()
         case .refreshInstalledAI(let kind):
             if kind == .codex {
                 core.chatGPTSubscription.refresh()
@@ -310,9 +302,7 @@ final class SettingsProcessController {
     }
 
     private func makeStatus() -> MainAppStatus {
-        let models = core.dictationModels
-        let progress = models.downloadProgress
-        return MainAppStatus(
+        MainAppStatus(
             hiddenCommands: core.appIndex.hiddenCommands,
             unlistedCommands: core.appIndex.unlistedCommands,
             launcherRankingIsEmpty: core.launcherRanking.isEmpty,
@@ -321,10 +311,6 @@ final class SettingsProcessController {
                 takeover: hyperKeyInspection.takeover, diagnostics: hyperKeyInspection.diagnostics),
             modifierTapsNeedAccessibility: core.hotKeys.modifierTapMonitor.needsAccessibility,
             snippetsNeedAccessibility: core.snippetListener.status == .needsAccessibility,
-            dictationModels: MainAppStatus.DictationModels(
-                installed: models.installedModels, downloading: models.downloading,
-                received: progress?.received, total: progress?.total, removing: models.removing,
-                transcribing: models.transcribing),
             mcpStatuses: Dictionary(
                 uniqueKeysWithValues: core.mcpSettings.servers.map {
                     ($0.id, core.mcpCoordinator.status(of: $0.id))

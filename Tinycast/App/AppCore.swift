@@ -16,9 +16,6 @@ final class AppCore {
         syntheticEventTag: Paster.tinycastEventTag)
     let textInjector: TextInjector
     let hotKeys = HotKeyManager()
-    let dictationAudioDucker = DictationAudioDucker()
-    @ObservationIgnored private(set) lazy var dictationModels =
-        DictationModelStore(idleRelease: settings.dictationIdleRelease)
     @ObservationIgnored private(set) lazy var hyperKey = HyperKeyManager(
         settings: settings, hotKeys: hotKeys)
     let inputSourceSwitcher = InputSourceSwitcher()
@@ -67,22 +64,6 @@ final class AppCore {
         windowController: windowController, paletteCoordinator: paletteCoordinator,
         palette: palette,
         showMessage: { [unowned self] in self.showMessage($0, tone: $1) }, core: self)
-    @ObservationIgnored private(set) lazy var dictationCoordinator = DictationCoordinator(
-        settings: settings, hotKeys: hotKeys, models: dictationModels, injector: textInjector,
-        audioDucker: dictationAudioDucker,
-        confirmEnable: { [unowned self] in
-            await self.confirm(
-                title: String(localized: "Enable Dictation?"),
-                message: String(
-                    localized: """
-                        Tinycast needs microphone access for dictation and Accessibility to paste into \
-                        other apps. Audio is processed on this Mac.
-                        """),
-                symbol: "waveform", confirmTitle: String(localized: "Continue"), tone: .neutral,
-                confirmRole: .standard)
-        },
-        showMessage: { [unowned self] in self.showMessage($0, tone: $1) })
-
     @ObservationIgnored private(set) lazy var paletteCoordinator = PaletteCoordinator(
         palette: palette, settings: settings, appIndex: appIndex,
         windowController: windowController)
@@ -170,7 +151,6 @@ final class AppCore {
     func start(launchedByUser: Bool) {
         Signposts.interval("AppCore.start") {
             NSApp.setActivationPolicy(.accessory)
-            dictationAudioDucker.recover()
             load()
             loadHotKeys()
             clipboardCoordinator.applyEnabled()
@@ -190,9 +170,6 @@ final class AppCore {
             snippetListener.healthTicker = healthTicker
 
             hotKeys.onTogglePalette = { [weak self] in self?.paletteCoordinator.togglePalette() }
-            hotKeys.onDictationPressed = { [weak self] in self?.dictationCoordinator.pressed() }
-            hotKeys.onDictationReleased = { [weak self] in self?.dictationCoordinator.released() }
-            hotKeys.onDictationCancelled = { [weak self] in self?.dictationCoordinator.cancel() }
             hotKeys.onRunCommand = { [weak self] id in self?.launcherCoordinator.runCommand(id) }
             hotKeys.onRunSystemAction = { [weak self] id in
                 self?.systemActionCoordinator.runSystemAction(id: id)
@@ -289,8 +266,6 @@ final class AppCore {
         // Before `hotKeys.load` even when off: the prune reads it.
         customQuickActions.load()
         hotKeys.displayName = { [weak self] action in self?.hotKeyDisplayName(for: action) }
-        hotKeys.dictationEnabled = settings.dictationEnabled
-        hotKeys.dictationHoldToTalk = settings.dictationMode == .pushToTalk
         KeyShortcut.displayedHyperChord = { [settings] in
             guard settings.hyperKey != .none else { return nil }
             return KeyShortcut.hyperChord(includesShift: settings.hyperKeyIncludesShift)
@@ -314,7 +289,6 @@ final class AppCore {
         guard visibility.allowsHotKey(action) else { return false }
         // A disabled feature drops its commands from the launcher; their shortcuts go too.
         switch action {
-        case .dictation: return settings.dictationEnabled
         case .command(let id): return appIndex.isCommandEnabled(id)
         // Snippets load after `start()`; observing `snippets` re-registers them once they arrive.
         case .snippet(let id):
@@ -339,16 +313,9 @@ final class AppCore {
             return snippetsStore.record(id: id)?.snippet.name
         case .extensionCommand(let entryID):
             return appIndex.apps.first { $0.kind == .extensionCommand && $0.id == entryID }?.name
-        case .togglePalette, .dictation, .command, .systemAction:
+        case .togglePalette, .command, .systemAction:
             return nil
         }
-    }
-
-    func stopDictationForTermination() async {
-        if settings.dictationEnabled { dictationCoordinator.prepareForTermination() }
-        dictationAudioDucker.restoreImmediately()
-        await dictationAudioDucker.waitForTransition()
-        await dictationModels.stop()
     }
 
     /// Idempotent: both switches are tracked, and either one flipping re-runs the whole decision.
@@ -393,7 +360,6 @@ final class AppCore {
     }
 
     func prepareForTermination() {
-        if settings.dictationEnabled { dictationCoordinator.prepareForTermination() }
         settingsFile?.flush()
         clipboardTextIndexer?.stop()
         // Caps Lock first: its remap is the one teardown that outlives the process.
@@ -468,15 +434,6 @@ final class AppCore {
         track({ _ = $0.appearance }, reproject: { $0.applyAppearance() })
         track({ _ = $0.animationsEnabled }, reproject: { $0.applyMotion() })
         track({ _ = $0.iconStyle }, reproject: { $0.applyIconStyle() })
-        track(
-            {
-                _ = $0.dictationEnabled
-                _ = $0.dictationMode
-            },
-            reproject: {
-                $0.hotKeys.dictationHoldToTalk = $0.settings.dictationMode == .pushToTalk
-                $0.hotKeys.dictationEnabled = $0.settings.dictationEnabled
-            })
         track({ _ = $0.snippetsFolder }, reproject: { $0.applySnippetsFolder() })
     }
 
@@ -490,11 +447,6 @@ final class AppCore {
         track(
             aiSettings, { _ = $0.usageMenuBarEnabled },
             reproject: { $0.planUsageCoordinator.applyEnabled() })
-        track(
-            { _ = $0.dictationIdleRelease },
-            reproject: {
-                $0.dictationModels.setIdleRelease($0.settings.dictationIdleRelease)
-            })
         track(
             {
                 _ = $0.aiEnabled
@@ -599,7 +551,7 @@ final class AppCore {
         }
     }
 
-    /// Re-arms on whatever `allowsHotKeyAction` read: feature switches, visibility, dictation.
+    /// Re-arms on whatever `allowsHotKeyAction` read: feature switches and visibility.
     private func trackHotKeyAllowance() {
         withObservationTracking {
             hotKeys.applyAllowance()

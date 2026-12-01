@@ -24,7 +24,7 @@ extension HotKeyAction {
         case .systemAction(let id): SystemActionCatalog.action(id: id).entryID
         case .quickAction(let id): CustomQuickAction.entryIDPrefix + id.uuidString.lowercased()
         case .snippet(let id): StoredSnippet.entryIDPrefix + id
-        case .togglePalette, .dictation, .app, .settingsPane, .extensionCommand: nil
+        case .togglePalette, .app, .settingsPane, .extensionCommand: nil
         }
     }
 }

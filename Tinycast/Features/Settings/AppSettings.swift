@@ -210,50 +210,6 @@ final class AppSettings {
     }
 
     // Feature switches, off out of the box, and off means fully off.
-    var dictationEnabled: Bool {
-        didSet { defaults.set(dictationEnabled, forKey: Key.dictationEnabled.rawValue) }
-    }
-
-    var dictationMode: DictationMode {
-        didSet { defaults.set(dictationMode.rawValue, forKey: Key.dictationMode.rawValue) }
-    }
-
-    var dictationModel: DictationModel {
-        didSet { defaults.set(dictationModel.rawValue, forKey: Key.dictationModel.rawValue) }
-    }
-
-    /// Nil lets macOS follow the system input device as it changes.
-    var dictationMicrophone: String? {
-        didSet { defaults.set(dictationMicrophone, forKey: Key.dictationMicrophone.rawValue) }
-    }
-
-    var dictationDestination: DictationDestination {
-        didSet { defaults.set(dictationDestination.rawValue, forKey: Key.dictationDestination.rawValue) }
-    }
-
-    var dictationAdaptsCapitalization: Bool {
-        didSet {
-            defaults.set(dictationAdaptsCapitalization, forKey: Key.dictationAdaptsCapitalization.rawValue)
-        }
-    }
-
-    /// Off by default: chunked transcription costs extra inference while recording.
-    var dictationLiveInsertion: Bool {
-        didSet { defaults.set(dictationLiveInsertion, forKey: Key.dictationLiveInsertion.rawValue) }
-    }
-
-    var dictationPlaysSounds: Bool {
-        didSet { defaults.set(dictationPlaysSounds, forKey: Key.dictationPlaysSounds.rawValue) }
-    }
-
-    var dictationIdleRelease: DictationIdleRelease {
-        didSet { defaults.set(dictationIdleRelease.rawValue, forKey: Key.dictationIdleRelease.rawValue) }
-    }
-
-    var dictationLanguage: String? {
-        didSet { defaults.set(dictationLanguage, forKey: Key.dictationLanguage.rawValue) }
-    }
-
     /// Off by default: connecting a server is consent to run code Tinycast did not write.
     var mcpEnabled: Bool {
         didSet { defaults.set(mcpEnabled, forKey: Key.mcpEnabled.rawValue) }
@@ -371,16 +327,6 @@ final class AppSettings {
         case .aiEnabled: adopt(\.aiEnabled, from: stored)
         case .mcpEnabled: adopt(\.mcpEnabled, from: stored)
         case .quickActionsEnabled: adopt(\.quickActionsEnabled, from: stored)
-        case .dictationEnabled: adopt(\.dictationEnabled, from: stored)
-        case .dictationMode: adopt(\.dictationMode, from: stored)
-        case .dictationModel: adopt(\.dictationModel, from: stored)
-        case .dictationMicrophone: adopt(\.dictationMicrophone, from: stored)
-        case .dictationDestination: adopt(\.dictationDestination, from: stored)
-        case .dictationAdaptsCapitalization: adopt(\.dictationAdaptsCapitalization, from: stored)
-        case .dictationLiveInsertion: adopt(\.dictationLiveInsertion, from: stored)
-        case .dictationPlaysSounds: adopt(\.dictationPlaysSounds, from: stored)
-        case .dictationIdleRelease: adopt(\.dictationIdleRelease, from: stored)
-        case .dictationLanguage: adopt(\.dictationLanguage, from: stored)
         case .settingsFileEnabled: adopt(\.settingsFileEnabled, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
@@ -491,31 +437,6 @@ final class AppSettings {
             as? [String: [Double]] ?? [:]
         paletteExpandedCenterDisplays =
             Set(defaults.stringArray(forKey: Key.paletteExpandedCenterDisplays.rawValue) ?? [])
-        dictationEnabled = defaults.bool(forKey: Key.dictationEnabled.rawValue)
-        dictationMode =
-            defaults.string(forKey: Key.dictationMode.rawValue)
-            .flatMap(DictationMode.init) ?? .toggle
-        dictationModel =
-            defaults.string(forKey: Key.dictationModel.rawValue)
-            .flatMap(DictationModel.init) ?? .redux
-        dictationMicrophone = defaults.string(forKey: Key.dictationMicrophone.rawValue)
-        dictationDestination =
-            defaults.string(forKey: Key.dictationDestination.rawValue)
-            .flatMap(DictationDestination.init) ?? .paste
-        dictationAdaptsCapitalization =
-            defaults.object(forKey: Key.dictationAdaptsCapitalization.rawValue) == nil
-            || defaults.bool(forKey: Key.dictationAdaptsCapitalization.rawValue)
-        dictationLiveInsertion = defaults.bool(forKey: Key.dictationLiveInsertion.rawValue)
-        dictationPlaysSounds =
-            defaults.object(forKey: Key.dictationPlaysSounds.rawValue) == nil
-            || defaults.bool(forKey: Key.dictationPlaysSounds.rawValue)
-        dictationIdleRelease =
-            defaults.object(forKey: Key.dictationIdleRelease.rawValue)
-            .flatMap { $0 as? Int }
-            .flatMap(DictationIdleRelease.init(rawValue:)) ?? .oneMinute
-        dictationLanguage =
-            defaults.string(forKey: Key.dictationLanguage.rawValue)
-            .flatMap(DictationLanguage.init(rawValue:))?.rawValue
         aiEnabled = defaults.bool(forKey: Key.aiEnabled.rawValue)
         mcpEnabled = defaults.bool(forKey: Key.mcpEnabled.rawValue)
         snippetsEnabled = defaults.bool(forKey: Key.snippetsEnabled.rawValue)

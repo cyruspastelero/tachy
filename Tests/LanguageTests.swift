@@ -108,8 +108,6 @@ struct LanguageTests {
             ("system-actions-empty", "Nothing here yet.", ["fr": "Aucune action système à afficher."]),
             ("commands-empty", "Nothing here yet.", ["fr": "Aucune commande à afficher."]),
             ("snippets-use-default-folder", "Use Default", ["fr": "Utiliser le dossier par défaut"]),
-            ("dictation-model-installed", "Installed", ["fr": "Installé"]),
-            ("dictation-language-auto", "Auto", ["fr": "Détection automatique"]),
             ("ai-installed-tools", "Installed", ["fr": "Outils installés"]),
             ("extensions-installed-section", "Installed", ["fr": "Extensions installées"]),
             ("extensions-install-section", "Install", ["fr": "Installation"]),
