@@ -43,6 +43,18 @@ jobs:
         if: always()
         run: ./Scripts/run-tests.sh
 
+      - name: Show failing harness logs
+        if: failure()
+        run: |
+          dir="${TMPDIR:-/tmp}/tinycast-harness"
+          for marker in "$dir"/*.failed; do
+            [ -e "$marker" ] || continue
+            name="$(basename "$marker" .failed)"
+            echo "::group::$name"
+            tail -n 80 "$dir/$name.log"
+            echo "::endgroup::"
+          done
+
       - name: Pure-layer purity
         if: always()
         run: |
