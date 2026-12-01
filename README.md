@@ -1,10 +1,8 @@
-<h1 align="center">
-  <img src="docs/images/tachy-icon.png" alt="Tachy app icon" width="128" height="128"><br>
-  Tachy
-</h1>
-
 <p align="center">
-  A small macOS launcher that keeps to itself.
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/banner-dark.png">
+    <img src="docs/brand/banner-light.png" alt="Tachy. A small macOS launcher that keeps to itself." width="100%">
+  </picture>
 </p>
 
 <p align="center">
