@@ -119,6 +119,7 @@ run slow -O FuzzTests      $L/SearchRelevance.swift $L/ScriptRomanization.swift 
 run RankingTests           $L/SearchRelevance.swift $L/ScriptRomanization.swift \
                            $L/LauncherMatch.swift $L/LauncherRankingStore.swift
 run ScopesTests            $L/SearchScopes.swift
+run AIEndpointPolicyTests  Tinycast/Features/AI/Model/AIEndpointPolicy.swift
 run AppNameTests           Tinycast/Platform/AppDisplayName.swift \
                            Tinycast/Platform/BundleLocalization.swift \
                            $L/SearchRelevance.swift
@@ -402,6 +403,7 @@ run AIProviderTests        Tinycast/Features/Settings/AppSettingsKey.swift \
                            Tinycast/Features/AI/Settings/AISettingsStore.swift
 run AIChatTests            Tinycast/Features/AI/Model/AIRequest.swift \
                            Tinycast/Features/AI/Model/AIConnection.swift \
+                           Tinycast/Features/AI/Model/AIEndpointPolicy.swift \
                            Tinycast/Features/AI/Model/AIConversationOpenPolicy.swift \
                            Tinycast/Features/AI/Model/AppleIntelligence.swift \
                            Tinycast/Features/AI/Model/AIAttachmentPolicy.swift \
@@ -425,6 +427,7 @@ run AIChatTests            Tinycast/Features/AI/Model/AIRequest.swift \
                            Tinycast/Features/AI/UI/AIChatSurfacesState.swift \
                            Tinycast/Features/AI/UI/ChatFindState.swift
 run AIResponsesTests       Tinycast/Features/AI/Model/AIConnection.swift \
+                           Tinycast/Features/AI/Model/AIEndpointPolicy.swift \
                            Tinycast/Features/AI/Model/AppleIntelligence.swift \
                            Tinycast/Features/AI/Model/AIModelDiscovery.swift \
                            Tinycast/Features/AI/Model/AIRequest.swift \
@@ -468,6 +471,7 @@ run -O TextDiffTests       Tinycast/Features/QuickActions/Model/TextDiffEngine.s
 run index TextDiffPerformanceTests Tinycast/Features/QuickActions/Model/TextDiffEngine.swift
 run QuickActionTests       Tinycast/Features/Settings/AppSettingsKey.swift \
                            Tinycast/Features/AI/Model/AIConnection.swift \
+                           Tinycast/Features/AI/Model/AIEndpointPolicy.swift \
                            Tinycast/Features/AI/Model/AppleIntelligence.swift \
                            Tinycast/Features/QuickActions/Model/BuiltInQuickAction.swift \
                            Tinycast/Features/QuickActions/Model/CustomQuickAction.swift \

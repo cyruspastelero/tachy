@@ -336,45 +336,9 @@ struct AIHTTPConfiguration: Equatable, Sendable {
     }
 }
 
-enum AIEndpointPolicy {
-    enum ValidationError: LocalizedError, Equatable {
-        case invalidURL
-        case insecureRemoteURL
-
-        var errorDescription: String? {
-            switch self {
-            case .invalidURL: return String(localized: "Enter a valid provider base URL.")
-            case .insecureRemoteURL:
-                return String(localized: "Remote AI providers require an HTTPS base URL.")
-            }
-        }
-    }
-
-    static func validate(_ value: String) throws -> URL {
-        let value = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Only the two schemes the transport speaks: `ftp://localhost` was once a valid provider.
-        guard let url = URL(string: value), let host = url.host(),
-            url.scheme == "https" || url.scheme == "http"
-        else {
-            throw ValidationError.invalidURL
-        }
-        guard url.scheme == "https" || isLoopback(host: host) else {
-            throw ValidationError.insecureRemoteURL
-        }
-        return url
-    }
-
+extension AIEndpointPolicy {
     /// A key is issued for one endpoint, so a changed provider or base URL leaves it behind.
     static func sameDestination(_ connection: AIConnection, _ other: AIConnection) -> Bool {
         connection.provider == other.provider && connection.baseURL == other.baseURL
-    }
-
-    static func isLoopback(_ value: String) -> Bool {
-        guard let host = URL(string: value)?.host() else { return false }
-        return isLoopback(host: host)
-    }
-
-    private static func isLoopback(host: String) -> Bool {
-        ["localhost", "127.0.0.1", "::1"].contains(host.lowercased())
     }
 }

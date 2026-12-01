@@ -16,6 +16,9 @@ final class AIModelDiscoveryService: Sendable {
         let query = try AIModelDiscovery.query(
             provider: provider, baseURL: baseURL, apiKey: apiKey,
             appTitle: Bundle.main.appDisplayName, headers: headers)
+        guard let url = query.request.url, AIEndpointPolicy.allows(url) else {
+            throw AIEndpointPolicy.ValidationError.insecureRemoteURL
+        }
         let (data, response) = try await Self.session.data(for: query.request)
         try Task.checkCancellation()
         guard let response = response as? HTTPURLResponse else {

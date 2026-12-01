@@ -70,6 +70,10 @@ struct HTTPAIProvider: AIProvider {
     }
 
     private func makeURLRequest(_ input: AIRequest) throws -> URLRequest {
+        guard AIEndpointPolicy.allows(configuration.endpointURL) else {
+            throw AIProviderError.unavailable(
+                AIEndpointPolicy.ValidationError.insecureRemoteURL.localizedDescription)
+        }
         var request = URLRequest(url: configuration.endpointURL)
         request.httpMethod = "POST"
         request.timeoutInterval = 90
