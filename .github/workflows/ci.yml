@@ -3,7 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: ['**/*.md', 'docs/**', 'LICENSE']
   pull_request:
+    paths-ignore: ['**/*.md', 'docs/**', 'LICENSE']
   workflow_dispatch:
 
 permissions:
@@ -41,6 +43,9 @@ jobs:
 
       - name: Tests
         if: always()
+        # Both need hardware the hosted VM lacks (Vision OCR, a window server); run them on a real Mac.
+        env:
+          TINYCAST_TEST_SKIP: ClipboardTextTests FormInputTests
         run: ./Scripts/run-tests.sh
 
       - name: Show failing harness logs

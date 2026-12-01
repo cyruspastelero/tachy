@@ -88,6 +88,10 @@ run() {
     local name=$1
     shift
     if [ -n "$only" ] && [ "$name" != "$only" ]; then return 0; fi
+    # CI's virtual Macs have no Vision text recognition or window server; those harnesses run locally.
+    case " ${TINYCAST_TEST_SKIP:-} " in
+        *" $name "*) printf '\033[33mSKIP\033[0m  %-25s %s\n' "$name" "listed in TINYCAST_TEST_SKIP"; return 0;;
+    esac
     if [ "$index_only" -eq 1 ] && [ "$emit_db" -eq 0 ]; then return 0; fi
     ran=$((ran + 1))
 
