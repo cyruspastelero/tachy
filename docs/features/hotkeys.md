@@ -76,7 +76,7 @@ keeps a dropped search scope from deleting a working shortcut, and running on un
 covers LaunchServices still resolving an app for a few seconds after it is trashed.
 
 Shortcuts are also spelled as typeable chords (`ctrl+option+left`) in the opt-in
-[settings file](settings-file.md), all but those of content, extensions and Apple Shortcuts.
+[settings file](settings-file.md), all but those of content and extensions.
 `HotKeySpelling` is that grammar; `HotKeySettingsFile` applies through `setBinding`, so `UserDefaults`
 stays the one store either way.
 
@@ -85,9 +85,6 @@ and custom window sizes use their stable UUIDs in `boundCustomCommandIDs`,
 `boundWindowLayoutIDs`, `boundWindowRoomIDs` and `boundCustomWindowSizeIDs`. Those four are the per-item case (unlike a fixed catalog, there is no `allCases` to walk), so each needs an index for `start()`
 to re-register from
 and to prune bindings whose record was deleted while Tinycast wasn't running.
-Apple Shortcuts keep the same kind of index in `boundAppleShortcutIDs`, pruned not at launch but after
-the first successful read of the library, since a failed read looks exactly like deletion
-(see [apple-shortcuts.md](apple-shortcuts.md#sweeping-deleted-shortcuts)).
 
 Snippets index `StoredSnippet.ID`, the file's path, in `boundSnippetIDs`. The store runs only while
 the feature is on, so they are swept not at launch but on every snapshot, by

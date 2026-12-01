@@ -74,7 +74,7 @@ struct LocalizedResourceTests {
             ("a key the catalog lacks", "Tinycast harness key"),
             (
                 "a contextual key",
-                LocalizedStringResource("apple-shortcuts-section", defaultValue: "Shortcuts")
+                LocalizedStringResource("extensions-installed-section", defaultValue: "Installed")
             ),
             (
                 "a contextual key the catalog lacks",

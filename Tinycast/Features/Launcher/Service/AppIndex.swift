@@ -12,7 +12,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
         case windowCommand
         case windowLayout
         case windowRoom
-        case appleShortcut
         case extensionCommand
 
         var descriptor: KindDescriptor {
@@ -67,12 +66,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
                     label: "Room", sectionTitle: "Rooms", openVerb: "Enter Room",
                     canHideFromSearch: true, canRevealInFinder: false, canDragOut: false,
                     isSymbolIcon: true, rankPriority: 3)
-            case .appleShortcut:
-                // File-backed so every row draws the Shortcuts app's own icon.
-                return KindDescriptor(
-                    label: "Apple Shortcut", sectionTitle: "Apple Shortcuts",
-                    openVerb: "Run Shortcut", canHideFromSearch: true,
-                    canRevealInFinder: false, canDragOut: false, isSymbolIcon: false, rankPriority: 3)
             case .extensionCommand:
                 // The label is per-entry, the owning extension's title; this is the fallback.
                 return KindDescriptor(
@@ -162,7 +155,7 @@ struct AppEntry: Identifiable, Hashable, Sendable {
         case .systemSettings:
             return bundleID.map { .settingsPane(bundleID: $0) }
         case .command, .quickAction, .customCommand, .systemAction, .windowCommand, .windowLayout,
-            .windowRoom, .appleShortcut, .snippet:
+            .windowRoom, .snippet:
             return HotKeyAction(entryID: id)
         case .extensionCommand:
             return nil
@@ -207,7 +200,7 @@ struct AppEntry: Identifiable, Hashable, Sendable {
         case .snippet: return .tile(symbol: "text.quote", tint: SettingsTab.snippets.tint)
         case .customCommand:
             return .tile(symbol: symbolName ?? CustomCommand.sfSymbol, tint: SettingsTab.commands.tint)
-        case .application, .systemSettings, .appleShortcut, .extensionCommand:
+        case .application, .systemSettings, .extensionCommand:
             return .symbol(symbolName ?? "questionmark")
         }
     }
@@ -264,13 +257,6 @@ extension AppEntry {
             id: command.entryID, name: command.name,
             url: URL(string: "tinycast://custom-command/" + command.id.uuidString)!,
             bundleID: nil, kind: .customCommand, symbolName: command.iconSymbol)
-    }
-
-    /// No bundle id: that would key every shortcut's alias and ranking to the Shortcuts app.
-    init(_ shortcut: AppleShortcut, applicationURL: URL) {
-        self.init(
-            id: shortcut.entryID, name: shortcut.name, url: applicationURL, bundleID: nil,
-            kind: .appleShortcut)
     }
 }
 
@@ -369,7 +355,6 @@ final class AppIndex {
     private var customWindowSizeEntries: [AppEntry] = []
     private var windowLayoutEntries: [AppEntry] = []
     private var windowRoomEntries: [AppEntry] = []
-    private var appleShortcutEntries: [AppEntry] = []
     private var customQuickActionEntries: [AppEntry] = []
     private var extensionEntries: [AppEntry] = []
     /// The catalog's commands a disabled feature hides; the Commands slice is recomputed from it.
@@ -448,13 +433,6 @@ final class AppIndex {
         let entries = actions.sorted(by: CustomQuickAction.precedes).map(AppEntry.init)
         guard entries != customQuickActionEntries else { return }
         customQuickActionEntries = entries
-        publishEntries()
-    }
-
-    /// Discovered from the Shortcuts app, so it arrives already built and sorted.
-    func setAppleShortcuts(_ entries: [AppEntry]) {
-        guard entries != appleShortcutEntries else { return }
-        appleShortcutEntries = entries
         publishEntries()
     }
 
@@ -650,7 +628,7 @@ final class AppIndex {
         let updated =
             discoveredEntries
             + Self.named(
-                extensionEntries + appleShortcutEntries + snippetEntries
+                extensionEntries + snippetEntries
                     + Self.systemActionEntries + windowLayoutEntries + windowRoomEntries
                     + windowCommandEntries
                     + customWindowSizeEntries + customCommandEntries + quickActionEntries

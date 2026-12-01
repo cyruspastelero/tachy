@@ -437,11 +437,6 @@ final class AppSettings {
         }
     }
 
-    /// Off means the Shortcuts tool is never run, down to a bound shortcut running nothing.
-    var appleShortcutsEnabled: Bool {
-        didSet { defaults.set(appleShortcutsEnabled, forKey: Key.appleShortcutsEnabled.rawValue) }
-    }
-
     /// Whether settings.json mirrors these settings; `AppCore` starts and stops the mirror.
     var settingsFileEnabled: Bool {
         didSet { defaults.set(settingsFileEnabled, forKey: Key.settingsFileEnabled.rawValue) }
@@ -514,7 +509,6 @@ final class AppSettings {
         case .windowKeepsProportions: adopt(\.windowKeepsProportions, from: stored)
         case .windowLayoutsShowInLauncher: adopt(\.windowLayoutsShowInLauncher, from: stored)
         case .windowRoomsShowInLauncher: adopt(\.windowRoomsShowInLauncher, from: stored)
-        case .appleShortcutsEnabled: adopt(\.appleShortcutsEnabled, from: stored)
         case .extensionsEnabled: adopt(\.extensionsEnabled, from: stored)
         case .extensionsShowInLauncher: adopt(\.extensionsShowInLauncher, from: stored)
         case .extensionPackageManager: adopt(\.extensionPackageManager, from: stored)
@@ -732,7 +726,6 @@ final class AppSettings {
         windowRoomsShowInLauncher =
             defaults.object(forKey: Key.windowRoomsShowInLauncher.rawValue) == nil
             || defaults.bool(forKey: Key.windowRoomsShowInLauncher.rawValue)
-        appleShortcutsEnabled = defaults.bool(forKey: Key.appleShortcutsEnabled.rawValue)
         settingsFileEnabled = defaults.bool(forKey: Key.settingsFileEnabled.rawValue)
     }
 }

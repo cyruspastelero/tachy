@@ -31,7 +31,6 @@ final class HotKeyManager {
     var onEnterRoom: ((UUID) -> Void)?
     var onRunCustomWindowSize: ((UUID) -> Void)?
     var onRunQuickAction: ((UUID) -> Void)?
-    var onRunAppleShortcut: ((UUID) -> Void)?
     var onExpandSnippet: ((StoredSnippet.ID) -> Void)?
     var onRunExtensionCommand: ((String) -> Void)?
     /// Names what only the stores know; the fixed catalogs resolve here. Set in `AppCore.start()`.
@@ -104,7 +103,6 @@ final class HotKeyManager {
     private let boundWindowLayoutKey = "boundWindowLayoutIDs"
     private let boundWindowRoomKey = "boundWindowRoomIDs"
     private let boundCustomWindowSizeKey = "boundCustomWindowSizeIDs"
-    private let boundAppleShortcutKey = "boundAppleShortcutIDs"
     private let boundSnippetKey = "boundSnippetIDs"
     private let boundExtensionCommandKey = "boundExtensionCommandEntryIDs"
 
@@ -170,9 +168,6 @@ final class HotKeyManager {
     var boundCustomWindowSizeIDs: [UUID] { boundIDs(key: boundCustomWindowSizeKey) }
 
     var boundQuickActionIDs: [UUID] { boundIDs(key: boundQuickActionKey) }
-
-    /// Pruned by `AppleShortcutCoordinator` after a successful read, never here at launch.
-    var boundAppleShortcutIDs: [UUID] { boundIDs(key: boundAppleShortcutKey) }
 
     /// Swept by `removeSnippetBindings` on each load, never at launch: the store may be off.
     var boundSnippetIDs: [StoredSnippet.ID] {
@@ -275,8 +270,6 @@ final class HotKeyManager {
             index(id, bound: binding != nil, key: boundWindowRoomKey)
         case .customWindowSize(let id):
             index(id, bound: binding != nil, key: boundCustomWindowSizeKey)
-        case .appleShortcut(let id):
-            index(id, bound: binding != nil, key: boundAppleShortcutKey)
         case .snippet(let id):
             index(id, bound: binding != nil, key: boundSnippetKey)
         case .extensionCommand(let entryID):
@@ -419,7 +412,6 @@ final class HotKeyManager {
         actions += boundWindowLayoutIDs.map { .windowLayout(id: $0) }
         actions += boundWindowRoomIDs.map { .windowRoom(id: $0) }
         actions += boundCustomWindowSizeIDs.map { .customWindowSize(id: $0) }
-        actions += boundAppleShortcutIDs.map { .appleShortcut(id: $0) }
         actions += boundSnippetIDs.map { .snippet(id: $0) }
         actions += boundExtensionCommandEntryIDs.map { .extensionCommand(entryID: $0) }
         actions += SystemAction.ID.allCases.map { .systemAction(id: $0) }
@@ -452,8 +444,6 @@ final class HotKeyManager {
             return displayName?(action) ?? String(localized: "Custom Size")
         case .quickAction:
             return displayName?(action) ?? String(localized: "Quick Action")
-        case .appleShortcut:
-            return displayName?(action) ?? String(localized: "Apple Shortcut")
         case .snippet:
             return displayName?(action) ?? String(localized: "Snippet")
         case .extensionCommand:
@@ -512,7 +502,6 @@ final class HotKeyManager {
         case .windowRoom(let id): onEnterRoom?(id)
         case .customWindowSize(let id): onRunCustomWindowSize?(id)
         case .quickAction(let id): onRunQuickAction?(id)
-        case .appleShortcut(let id): onRunAppleShortcut?(id)
         case .snippet(let id): onExpandSnippet?(id)
         case .extensionCommand(let entryID): onRunExtensionCommand?(entryID)
         }

@@ -560,7 +560,7 @@ enum HotKeyAction: Hashable, Sendable {
     case app(bundleID: String), settingsPane(bundleID: String), quickAction(id: UUID)
     case customCommand(id: UUID), systemAction(id: SystemAction.ID), windowCommand(id: WindowCommand.ID)
     case customWindowSize(id: UUID), windowLayout(id: UUID), windowRoom(id: UUID)
-    case appleShortcut(id: UUID), snippet(id: UUID), extensionCommand(entryID: String)
+    case snippet(id: UUID), extensionCommand(entryID: String)
     init?(entryID: String) { nil }
 }
 struct OtherEntry<Tag: Sendable>: Sendable {
@@ -580,13 +580,11 @@ enum RoomTag: Sendable {}
 enum SizeTag: Sendable {}
 enum QuickActionTag: Sendable {}
 enum CommandTag: Sendable {}
-enum ShortcutTag: Sendable {}
 typealias WindowLayout = OtherEntry<LayoutTag>
 typealias Room = OtherEntry<RoomTag>
 typealias CustomWindowSize = OtherEntry<SizeTag>
 typealias CustomQuickAction = OtherEntry<QuickActionTag>
 typealias CustomCommand = OtherEntry<CommandTag>
-typealias AppleShortcut = OtherEntry<ShortcutTag>
 struct SystemAction: Sendable {
     enum ID: String, Sendable { case fixture }
     var id = ID.fixture

@@ -107,7 +107,7 @@ enum SettingsSearchCatalog {
 
     static let entries: [SettingsSearchEntry] =
         general + applications + systemSettings + systemActions + commands
-        + appleShortcuts + fallbacks + clipboard + snippets + fileSearch + windowManagement
+        + fallbacks + clipboard + snippets + fileSearch + windowManagement
         + navigation + ai + quickActions + dictation + extensions + permissions
         + about
 
@@ -240,16 +240,6 @@ enum SettingsSearchCatalog {
         .init(
             .commandsCustomCommands, "Import Raycast Scripts",
             keywords: ["raycast", "script", "folder", "directory", "migrate"])
-    ]
-
-    private static let appleShortcuts: [SettingsSearchEntry] = [
-        .init(pane: .appleShortcuts, keywords: ["shortcuts app", "automation", "workflow"]),
-        .init(
-            .appleShortcutsAppleShortcuts, "Enable Apple Shortcuts",
-            keywords: ["shortcuts app", "automation", "workflow"]),
-        .init(
-            group: .appleShortcutsShortcuts, "Aliases and shortcuts",
-            keywords: ["alias", "hotkey", "hide"])
     ]
 
     private static let fallbacks: [SettingsSearchEntry] = [

@@ -168,7 +168,7 @@ struct HotKeyDispatchTests {
         let actions: [HotKeyAction] = [
             .command(.sample), .customCommand(id: UUID()), .windowCommand(id: .sample),
             .windowLayout(id: UUID()), .windowRoom(id: UUID()), .customWindowSize(id: UUID()),
-            .quickAction(id: UUID()), .appleShortcut(id: UUID()),
+            .quickAction(id: UUID()),
             .snippet(id: "sample"), .extensionCommand(entryID: "sample"), .dictation
         ]
         for (offset, action) in actions.enumerated() {

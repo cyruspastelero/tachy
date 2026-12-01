@@ -36,7 +36,6 @@ enum SettingsFileKey: String, CaseIterable, Sendable {
     case builtInCommands = "commands.builtIn"
     case customCommandsEnabled = "commands.enabled"
     case customCommandsShowInLauncher = "commands.showInLauncher"
-    case appleShortcutsEnabled = "appleShortcuts.enabled"
     case aiEnabled = "ai.enabled"
     case aiWebSearch = "ai.webSearch"
     case aiChoices = "ai.choices"

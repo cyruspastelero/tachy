@@ -31,7 +31,6 @@ open with an `## Invariants` section; read it before changing anything in that a
 [file search](features/file-search.md) ·
 [menu search](features/menu-search.md) ·
 [snippets](features/snippets.md) ·
-[Apple Shortcuts](features/apple-shortcuts.md) ·
 [hotkeys](features/hotkeys.md) ·
 [navigation](features/navigation.md) ·
 [window management](features/window-management.md) ·

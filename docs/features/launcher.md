@@ -584,13 +584,6 @@ enters it through `RoomCoordinator.enterRoom(id:)`, which hides the palette itse
 the two room commands leave together with `windowRoomsShowInLauncher`. See
 [window-rooms.md](window-rooms.md).
 
-## Apple Shortcuts
-
-`AppleShortcutCoordinator` reads the Shortcuts app's library through `/usr/bin/shortcuts` and supplies
-it as its own slice right after extension commands, re-reading on every launcher open. Only the name is indexed,
-and the entry id is keyed on the shortcut's UUID, so an alias or binding survives a rename in
-Shortcuts. See [apple-shortcuts.md](apple-shortcuts.md).
-
 ## Custom commands
 
 `CustomCommandStore` supplies user-authored entries to `AppIndex` without joining the off-main
