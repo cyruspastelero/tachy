@@ -24,7 +24,6 @@ struct AboutView: View {
                 .settingsAnchor(.aboutAbout)
                 updates
                 links
-                support
             }
             .formStyle(.grouped)
             .settingsScrollTarget(.about)
@@ -116,27 +115,6 @@ struct AboutView: View {
             }
         } header: {
             SettingsSectionHeader(.aboutLinks)
-        }
-    }
-
-    private var support: some View {
-        Section {
-            HStack(spacing: Theme.Spacing.xl) {
-                tile("heart.fill", tint: Theme.Colors.brand)
-                VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
-                    SettingsRowTitle(.aboutLinks, "Support")
-                        .font(.body.weight(.medium))
-                    Text("If it earns a place on your Mac, consider supporting its development.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: Theme.Spacing.lg)
-                Button("Support…") { mainApp.send(.showSupport) }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.Colors.brand)
-            }
-            .padding(.vertical, Theme.Spacing.xs)
         }
     }
 

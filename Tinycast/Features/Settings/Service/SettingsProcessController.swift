@@ -216,8 +216,6 @@ final class SettingsProcessController {
             core.extensions.storage.setPreference(extension: name, key: key, value: value)
         case .checkForUpdates:
             core.updateCoordinator.checkForUpdates()
-        case .showSupport:
-            core.supportCoordinator.showSupport()
         case .showOnboarding:
             core.onboardingCoordinator.showOnboarding()
         }

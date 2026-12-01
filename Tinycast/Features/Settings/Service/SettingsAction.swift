@@ -35,12 +35,11 @@ enum SettingsAction: Codable, Sendable {
     case setExtensionMenuBar(ExtensionCommandRef, Bool)
     case setExtensionPreference(String, key: String, ExtensionPreferenceValue?)
     case checkForUpdates
-    case showSupport
     case showOnboarding
 
     var presentsWindow: Bool {
         switch self {
-        case .showSupport, .showOnboarding: true
+        case .showOnboarding: true
         default: false
         }
     }
