@@ -39,7 +39,6 @@ struct AISettingsView: View {
                 conversationsSection
                 systemPromptSection
                 ChatPresetsSection()
-                MCPSettingsSection()
             }
             .settingsEnabled(appSettings.aiEnabled)
         }

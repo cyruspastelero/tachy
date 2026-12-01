@@ -122,24 +122,14 @@ struct AIScreen: PaletteScreen {
         at selection: Int, focus: FocusState<String?>.Binding
     ) -> PaletteHeaderAccessory? {
         let attachments = chat.pendingAttachments
-        let addressed = chatCoordinator.addressedServer(in: vm.query)
-        guard !attachments.isEmpty || addressed != nil else { return nil }
-        let width =
-            (attachments.isEmpty ? 0 : AttachmentsPill.width(for: attachments, metrics))
-            + (addressed == nil ? 0 : ComposerChip.width(metrics))
-            + (attachments.isEmpty || addressed == nil ? 0 : metrics.spacing.sm)
+        guard !attachments.isEmpty else { return nil }
+        let width = AttachmentsPill.width(for: attachments, metrics)
         return PaletteHeaderAccessory(
             width: width + metrics.spacing.md,
             fieldNames: [], firstIncompleteField: nil,
             view: AnyView(
                 HStack(spacing: metrics.spacing.sm) {
-                    if let addressed {
-                        ComposerChip(symbol: "wrench.and.screwdriver", label: "@\(addressed.slug)")
-                    }
-                    // Absent, not empty: an empty stack would still take a gap after the `@` chip.
-                    if !attachments.isEmpty {
-                        AttachmentsPill(attachments: attachments, onOpen: openAttachments)
-                    }
+                    AttachmentsPill(attachments: attachments, onOpen: openAttachments)
                 }
                 // Clear of the caret, so a chip never reads as laid over the last word.
                 .padding(.leading, metrics.spacing.md)))

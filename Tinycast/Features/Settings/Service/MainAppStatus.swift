@@ -27,7 +27,5 @@ struct MainAppStatus: Codable, Equatable, Sendable {
     var hyperKey = HyperKey()
     var modifierTapsNeedAccessibility = false
     var snippetsNeedAccessibility = false
-    var mcpStatuses: [UUID: MCPServerStatus] = [:]
-    var mcpAuthentication: [UUID: MCPOAuthManager.Status] = [:]
     var extensions = Extensions()
 }

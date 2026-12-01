@@ -15,7 +15,6 @@ final class SettingsProcessController {
     /// Read only when the pane asks, as the in-process pane did: the scans are not free.
     private var hyperKeyInspection = HyperKeyInspection()
     private var calls: [UUID: Task<Void, Never>] = [:]
-    private var unsavedMCPServers: Set<UUID> = []
     /// Bumped as each process ends, so its status observer cannot outlive it.
     private var generation = 0
     private var pendingShow: (id: UUID, request: SettingsRequest)?
@@ -119,8 +118,6 @@ final class SettingsProcessController {
         hyperKeyInspection = HyperKeyInspection()
         calls.values.forEach { $0.cancel() }
         calls = [:]
-        for id in unsavedMCPServers { core.mcpCoordinator.discardUnsaved(id) }
-        unsavedMCPServers.removeAll()
         generation += 1
         // A Settings process that died mid-recording would otherwise leave every shortcut off.
         core.hotKeys.isRecordingInSettings = false
@@ -160,9 +157,6 @@ final class SettingsProcessController {
             }
         case .installedAILaunchChanged(let kind):
             core.aiSettings.noteLaunchChanged(for: kind)
-        case .discardUnsavedMCPServer(let id):
-            core.mcpCoordinator.discardUnsaved(id)
-            unsavedMCPServers.remove(id)
         case .setSettingsFile(.stop):
             core.stopSettingsFile()
         case .setSettingsFile(.start(let importing)):
@@ -196,7 +190,6 @@ final class SettingsProcessController {
                 try Task.checkCancellation()
                 switch call {
                 case .extensions(let call): reply = try await performExtension(call, report: report)
-                case .mcp(let call): reply = try await performMCP(call)
                 }
             } catch is CancellationError {
                 reply = .cancelled
@@ -206,7 +199,6 @@ final class SettingsProcessController {
             calls[id] = nil
             guard self.link === link, !isClosing else { return }
             mirror?.flush()
-            if case .mcp = call { send(makeStatus()) }
             link.send(.reply(id, reply))
         }
     }
@@ -251,25 +243,6 @@ final class SettingsProcessController {
         return .extensions(result)
     }
 
-    private func performMCP(_ call: MCPSettingsCall) async throws -> SettingsWire.Reply {
-        let coordinator = core.mcpCoordinator
-        switch call {
-        case .signIn(let server, let credentials):
-            if core.mcpSettings.server(id: server.id) == nil { unsavedMCPServers.insert(server.id) }
-            try await coordinator.signIn(server, credentials: credentials)
-        case .signOut(let id):
-            try coordinator.signOut(id)
-        case .test(let server, let secrets):
-            return .mcp(await coordinator.test(server, secrets: secrets))
-        case .save(let server, let secrets):
-            try coordinator.save(server, secrets: secrets)
-            unsavedMCPServers.remove(server.id)
-        case .remove(let id):
-            try coordinator.remove(id)
-        }
-        return .mcp(nil)
-    }
-
     private func inspectHyperKey(diagnostics: Bool) {
         let manager = core.hyperKey
         let report = diagnostics ? manager.diagnostics() : nil
@@ -311,11 +284,6 @@ final class SettingsProcessController {
                 takeover: hyperKeyInspection.takeover, diagnostics: hyperKeyInspection.diagnostics),
             modifierTapsNeedAccessibility: core.hotKeys.modifierTapMonitor.needsAccessibility,
             snippetsNeedAccessibility: core.snippetListener.status == .needsAccessibility,
-            mcpStatuses: Dictionary(
-                uniqueKeysWithValues: core.mcpSettings.servers.map {
-                    ($0.id, core.mcpCoordinator.status(of: $0.id))
-                }),
-            mcpAuthentication: core.mcpOAuth.statuses,
             extensions: extensionsStatus())
     }
 

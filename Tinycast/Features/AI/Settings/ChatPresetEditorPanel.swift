@@ -53,10 +53,6 @@ struct ChatPresetEditorPanel: View {
 
             modelField
 
-            if !coordinator.mcpServers.isEmpty {
-                toolsField
-            }
-
             if let failure {
                 Text(failure)
                     .font(.callout)
@@ -140,22 +136,6 @@ struct ChatPresetEditorPanel: View {
             }
             .labelsHidden()
         }
-    }
-
-    private var toolsField: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            Toggle("Use Tools", isOn: $toolScope.isEnabled)
-                .font(.callout.weight(.medium))
-            ForEach(coordinator.mcpServers) { server in
-                Toggle(
-                    server.name.isEmpty ? server.slug : server.name,
-                    isOn: Binding(
-                        get: { toolScope.allows(server.slug) },
-                        set: { _ in toolScope.toggle(server.slug) }))
-            }
-            .disabled(!toolScope.isEnabled)
-        }
-        .toggleStyle(.checkbox)
     }
 
     private var buttons: some View {

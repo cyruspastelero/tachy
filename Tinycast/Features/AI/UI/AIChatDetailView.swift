@@ -170,13 +170,9 @@ private struct AIChatComposer: View {
     }
 
     @ViewBuilder private var chips: some View {
-        let addressed = coordinator.addressedServer(in: chat.draft)
-        if !chat.pendingAttachments.isEmpty || addressed != nil {
+        if !chat.pendingAttachments.isEmpty {
             ScrollView(.horizontal) {
                 HStack(spacing: Theme.Spacing.sm) {
-                    if let addressed {
-                        ComposerChip(symbol: "wrench.and.screwdriver", label: "@\(addressed.slug)")
-                    }
                     ForEach(chat.pendingAttachments) { attachment in
                         AttachmentChip(attachment: attachment) {
                             coordinator.removeAttachment(attachment.id, in: chat)
@@ -343,12 +339,11 @@ private struct AIAddMenu: View {
             if offersSearch {
                 Toggle("Web Search", systemImage: "globe", isOn: $settings.webSearchEnabled)
             }
-            AIToolsMenu(chat: chat, coordinator: coordinator)
         } label: {
             ComposerControlLabel(showsChevron: false) { ComposerSymbol(name: "plus") }
         }
         .composerMenu()
-        .help("Attach files, search the web, choose tools")
+        .help("Attach files or search the web")
         .accessibilityLabel("Add")
     }
 
@@ -516,51 +511,6 @@ private struct AIReasoningPicker: View {
     }
 }
 
-/// This chat's MCP servers: all of them, some, or none; the model must be one that calls tools.
-private struct AIToolsMenu: View {
-    let chat: AIChatState
-    let coordinator: AIChatCoordinator
-
-    var body: some View {
-        let servers = coordinator.mcpServers
-        let scope = chat.toolScope
-        let takesTools = coordinator.capabilities(for: chat).tools
-        let active = servers.filter { scope.allows($0.slug) }.count
-        Menu {
-            if servers.isEmpty {
-                Text("No MCP servers are connected")
-            } else {
-                Toggle(
-                    "Use Tools",
-                    isOn: Binding(
-                        get: { scope.isEnabled },
-                        set: { coordinator.setToolsEnabled($0, in: chat) }))
-                Section("Servers") {
-                    ForEach(servers) { server in
-                        Toggle(
-                            server.name.isEmpty ? server.slug : server.name,
-                            isOn: Binding(
-                                get: { scope.allows(server.slug) },
-                                set: { _ in coordinator.toggleToolServer(server.slug, in: chat) })
-                        )
-                        .disabled(!scope.isEnabled)
-                    }
-                }
-            }
-            Divider()
-            Button("MCP Settings…", action: coordinator.showMCPSettings)
-        } label: {
-            Label(
-                !takesTools
-                    ? "Tools · Not with this model"
-                    : servers.isEmpty || !scope.isEnabled
-                        ? "Tools · Off" : "Tools · \(active) of \(servers.count)",
-                systemImage: "wrench.and.screwdriver")
-        }
-        .disabled(!takesTools)
-    }
-}
-
 private struct FindCounter: View {
     let position: Int
     let count: Int
@@ -683,10 +633,6 @@ private struct ContextCard: View {
                     report.webSearch
                         ? String(localized: "ai-web-search-on", defaultValue: "On")
                         : String(localized: "ai-web-search-off", defaultValue: "Off"))
-                row(
-                    "MCP servers",
-                    report.toolServers == 0
-                        ? String(localized: "None") : String(localized: "\(report.toolServers) in reach"))
             }
             .font(.callout)
         }

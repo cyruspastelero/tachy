@@ -233,8 +233,8 @@ and nothing is copied.
   Every `reload()` assigns only what differs, so side effects still run from the main app's `track` sinks,
   and `AppSettings.reload()` switches over every `AppSettingsKey`, so a new key fails to build until it
   is adopted.
-- **Work only the main app can do** goes as a `SettingsAction`: the palette editors, the file index, the settings file and Support. MCP
-  edits, authentication and extension changes use the same request and reply
+- **Work only the main app can do** goes as a `SettingsAction`: the palette editors, the file index, the settings file and Support.
+  Extension changes use the same request and reply
   lifecycle. Losing the connection finishes all pending requests. What only the main app
   knows comes back as `MainAppStatus`, rebuilt under observation and sent when it changes. Panes reach
   both through `MainAppLink` in the environment.

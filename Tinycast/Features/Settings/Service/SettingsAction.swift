@@ -11,7 +11,6 @@ enum SettingsAction: Codable, Sendable {
     case clearClipboardHistory
     case refreshInstalledAI(InstalledAIKind)
     case installedAILaunchChanged(InstalledAIKind)
-    case discardUnsavedMCPServer(UUID)
     case setSettingsFile(SettingsFileChange)
     case setExtensionAppearance(String, ExtensionAppearance?)
     case setExtensionBackground(ExtensionCommandRef, Bool)

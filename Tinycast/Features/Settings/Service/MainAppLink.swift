@@ -75,14 +75,6 @@ final class MainAppLink {
         }
     }
 
-    @discardableResult
-    func callMCP(_ call: MCPSettingsCall) async throws -> MCPServerStatus? {
-        guard case .mcp(let status) = try await request(.mcp(call)) else {
-            throw CocoaError(.coderReadCorrupt)
-        }
-        return status
-    }
-
     private func request(
         _ call: SettingsWire.Call, onProgress: @escaping (ExtensionCallEvent) -> Void = { _ in }
     ) async throws -> SettingsWire.Reply {

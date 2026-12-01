@@ -53,7 +53,7 @@ struct SettingsFileTests {
         // A file that could switch one of these on would grant what only the app may ask for.
         let grantPaths = [
             "snippets.enabled", "extensions.enabled", "quickActions.enabled",
-            "ai.mcpEnabled", "mcp.enabled", "clipboard.textSearchEnabled"
+            "clipboard.textSearchEnabled"
         ]
         check(
             "no capability grant has a settings.json key",

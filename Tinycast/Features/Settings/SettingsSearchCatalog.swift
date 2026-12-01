@@ -252,7 +252,7 @@ enum SettingsSearchCatalog {
         .init(.aiChat, "Web search", keywords: ["browse", "internet"]),
         .init(.aiChat, "Suggested replies", keywords: ["choices", "chips", "follow-up", "buttons"]),
         .init(.aiChat, "Expand thinking", keywords: ["reasoning", "thoughts", "collapse", "fold", "unfold"]),
-        .init(.aiChat, "Tool call rounds", keywords: ["mcp", "tools", "limit", "loop", "agent", "unlimited"]),
+        .init(.aiChat, "Tool call rounds", keywords: ["tools", "limit", "loop", "agent", "unlimited"]),
         .init(
             .aiUsage, "Show usage in menu bar",
             keywords: ["limits", "rate limit", "quota", "claude", "chatgpt", "codex", "status item"]),
@@ -275,12 +275,6 @@ enum SettingsSearchCatalog {
         .init(
             .aiChatPresets, "Add Chat Preset",
             keywords: ["new", "persona", "instructions", "system prompt"]),
-        .init(
-            .aiMCPServers, "Enable MCP servers",
-            keywords: ["tools", "model context protocol"]),
-        .init(
-            .aiMCPServers, "Add MCP Server",
-            keywords: ["tools", "model context protocol", "stdio"]),
         .init(
             group: .aiCommands, "AI commands",
             keywords: ["shortcut", "launcher", "chat"])

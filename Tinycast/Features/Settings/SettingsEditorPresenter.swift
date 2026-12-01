@@ -393,7 +393,6 @@ extension View {
             .environment(core.snippetsStore)
             .environment(core.snippetCoordinator)
             .environment(core.aiSettings)
-            .environment(core.mcpSettings)
             .environment(core.quickActionSettings)
             .environment(core.customQuickActions)
             .environment(core.chatPresets)

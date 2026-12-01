@@ -267,25 +267,12 @@ final class AIChatCoordinator {
             naming[session.id] == nil
         else { return }
         let selection = model(for: chat)
-        let servers = titleServers(for: chat, on: selection)
         naming[session.id] = Task {
-            let title = await self.title(
-                describing: description, with: selection, servers: servers)
+            let title = await self.title(describing: description, with: selection, servers: nil)
             // Whoever cancelled already cleared the entry, which may now be a newer request's.
             guard !Task.isCancelled else { return }
             naming[session.id] = nil
             if let title { core.chatHistory.setGeneratedTitle(title, id: session.id) }
-        }
-    }
-
-    /// Codex's list is fixed at launch, so a title borrows the reply's servers and may call none.
-    private func titleServers(
-        for chat: AIChatState, on selection: AIModelSelection?
-    ) -> AIToolServerSession? {
-        guard case .codex? = selection else { return nil }
-        let scope = chat.session.messages.first { $0.role == .user }?.toolScope
-        return toolServers(for: chat, scopedTo: scope).map { borrowed in
-            AIToolServerSession(rounds: 1, servers: borrowed.servers) { _ in false }
         }
     }
 
@@ -324,12 +311,10 @@ final class AIChatCoordinator {
     func send(_ input: String, in chat: AIChatState) -> Bool {
         guard settings.aiEnabled else { return false }
         do {
-            let address = MCPComposerAddress.parse(input, slugs: core.mcpCoordinator.slugs)
             let sent = chat.send(
-                address.rest, using: try provider(for: chat, scopedTo: address.slug),
+                input, using: try provider(for: chat),
                 model: model(for: chat), webSearch: webSearch(for: chat),
-                instructions: instructions(for: chat), contextBudget: contextBudget(for: chat),
-                toolScope: address.slug)
+                instructions: instructions(for: chat), contextBudget: contextBudget(for: chat))
             // Named while the answer streams, so the sidebar has a title before the reply ends.
             if sent { nameIfNeeded(chat) }
             return sent
@@ -339,13 +324,12 @@ final class AIChatCoordinator {
         }
     }
 
-    /// The same question, asked of whichever model is selected now, of the server it named.
+    /// The same question, asked of whichever model is selected now.
     func regenerate(in chat: AIChatState) {
         guard settings.aiEnabled else { return }
-        let scope = chat.session.messages.last { $0.role == .user }?.toolScope
         do {
             chat.regenerate(
-                using: try provider(for: chat, scopedTo: scope),
+                using: try provider(for: chat),
                 model: model(for: chat), webSearch: webSearch(for: chat),
                 instructions: instructions(for: chat), contextBudget: contextBudget(for: chat))
         } catch {
@@ -370,69 +354,6 @@ final class AIChatCoordinator {
             preambleEnabled: core.aiSettings.systemPromptEnabled,
             offersChoices: core.aiSettings.choicesEnabled,
             model: model(for: chat))
-    }
-
-    private func provider(for chat: AIChatState, scopedTo slug: String?) throws -> any AIProvider {
-        if model(for: chat)?.runsItsOwnTools == true {
-            return try provider(for: chat, toolServers: toolServers(for: chat, scopedTo: slug))
-        }
-        let tools = capabilities(for: chat).tools ? tools(for: chat, scopedTo: slug) : []
-        guard !tools.isEmpty else { return try provider(for: chat) }
-        let chatID = chat.session.id
-        let session = AIToolSession(
-            tools: tools, maxCalls: core.aiSettings.toolRounds.limit
-        ) { [mcp = core.mcpCoordinator] call in
-            await mcp.invoke(call, in: chatID)
-        }
-        if case .openCode? = model(for: chat) {
-            return try provider(for: chat, toolSession: session)
-        }
-        return AIToolLoopProvider(
-            base: try provider(for: chat), tools: session.tools, maxRounds: session.maxCalls,
-            invoke: session.invoke)
-    }
-
-    /// The same narrowing as `tools(for:scopedTo:)`, for a client that starts its own servers.
-    private func toolServers(for chat: AIChatState, scopedTo slug: String?) -> AIToolServerSession? {
-        guard capabilities(for: chat).tools, chat.toolScope.isEnabled else { return nil }
-        let excluded = chat.toolScope.excluded
-        let chatID = chat.session.id
-        let mcp = core.mcpCoordinator
-        return AIToolServerSession(rounds: core.aiSettings.toolRounds.limit) {
-            await mcp.toolServers(scopedTo: slug).filter { !excluded.contains($0.handle) }
-        } consent: { call in
-            await mcp.permit(call, in: chatID)
-        }
-    }
-
-    /// `@server` narrows a turn further, but never past what the chat's tools menu switched off.
-    private func tools(for chat: AIChatState, scopedTo slug: String?) -> [AITool] {
-        guard chat.toolScope.isEnabled else { return [] }
-        let excluded = chat.toolScope.excluded
-        return core.mcpCoordinator.tools(scopedTo: slug).filter { tool in
-            guard let route = MCPToolName.parse(tool.name) else { return true }
-            return !excluded.contains(route.slug)
-        }
-    }
-
-    var mcpServers: [MCPServer] { core.mcpCoordinator.servers }
-
-    func setToolsEnabled(_ enabled: Bool, in chat: AIChatState) {
-        chat.toolScope.isEnabled = enabled
-    }
-
-    func toggleToolServer(_ slug: String, in chat: AIChatState) {
-        chat.toolScope.toggle(slug)
-    }
-
-    func showMCPSettings() {
-        settingsCoordinator.showSettings(tab: .ai)
-    }
-
-    /// The server a draft is addressed to, so the composer can show it as a chip while typing.
-    func addressedServer(in draft: String) -> MCPServer? {
-        MCPComposerAddress.parse(draft, slugs: core.mcpCoordinator.slugs).slug
-            .flatMap { core.mcpCoordinator.server(slug: $0) }
     }
 
     func stopResponse(in chat: AIChatState) {
@@ -475,7 +396,6 @@ final class AIChatCoordinator {
         let session = chat.session
         let budget = contextBudget(for: chat)
         let can = capabilities(for: chat)
-        let scope = chat.toolScope
         return ChatContextReport(
             modelTitle: detailed ? selectedModelTitle(for: chat) : "",
             historyBytes: session.historyBytes, budget: budget,
@@ -486,8 +406,7 @@ final class AIChatCoordinator {
             usage: chat.usage,
             systemPrompt: session.preset != nil || core.aiSettings.systemPromptEnabled,
             webSearch: core.aiSettings.webSearchEnabled && can.webSearch,
-            toolServers: can.tools && scope.isEnabled
-                ? mcpServers.count { scope.allows($0.slug) } : 0)
+            toolServers: 0)
     }
 
     // MARK: - Attachments
@@ -651,11 +570,6 @@ final class AIChatCoordinator {
             toolServers: toolServers, toolSession: toolSession)
     }
 
-    /// Tinycast runs a local server itself only while some live chat's route cannot.
-    var everyChatRunsItsOwnTools: Bool {
-        chats.live.allSatisfy { model(for: $0)?.runsItsOwnTools == true }
-    }
-
     func selectedModelTitle(for chat: AIChatState) -> String {
         modelTitle(of: model(for: chat), among: modelOptions)
     }
@@ -695,7 +609,6 @@ final class AIChatCoordinator {
 
     func prepareForChat() {
         warmUpModelList()
-        core.mcpCoordinator.warmUp()
     }
 
     /// Fetches the list so the title is a name, and a default can resolve without Settings.

@@ -67,13 +67,6 @@ picker. ⌘J hands a Quick AI conversation to the window.
 - **Remote endpoints require HTTPS.** Plain HTTP is accepted only for `localhost`, `127.0.0.1` and
   `::1`, where a key is optional, and any other scheme is rejected outright; a loopback host does
   not excuse `ftp://`. `AIEndpointPolicy` is the one place that decides this.
-- **MCP OAuth is separate from the model provider's login.** The HTTP MCP client can sign into a
-  hosted server from Settings and keep its client credentials and tokens in that server's Keychain
-  item. API chat uses this session without receiving its credentials. A rejected refresh becomes
-  Sign-in required on the server, an unserved one does not end the session, and either way a
-  running tool loop receives an explainable failure result. The same session is lent to the Codex
-  and Claude routes as a bearer header, so a hosted server is signed into once for every route.
-  See [MCP](mcp.md).
 - **The chat model is the routing decision.** It names the on-device model, a model exposed by the
   installed Codex, Claude, Grok, OpenCode or Cursor command, or one saved API connection and model. Installed
   routes also carry their reasoning effort when the selected model supports one. A removed route
@@ -117,13 +110,6 @@ picker. ⌘J hands a Quick AI conversation to the window.
   linked `[n]`: `ChatCitations` finds each link's sentence end in the drawn text and inserts after
   it, two sources in one sentence sharing it, so prose and chips always agree. The preamble asks the model to link a page it relies on inline, so a cited
   answer carries its sources without a second request.
-- **Tools are chosen per chat.** The Tools submenu under the composer's `+` switches MCP off for the
-  chat or turns
-  single servers off (`ChatToolScope`, held on `AIChatState`, not stored; only a preset chat's
-  stamp keeps the scope of its last send and restores it on reopen); `@server` still narrows
-  one turn inside that. The scope binds both shapes alike: Tinycast's loop is offered only the
-  allowed servers' tools, and a Codex or Claude turn is handed only the allowed servers. A route that
-  cannot call tools shows the menu disabled and says why.
 - **A preset is stamped on the chat it starts, never linked.** `AIChatState.usePreset` copies the
   preset's name, glyph, instructions and tools into `ChatSession.preset` (`ChatPreset.Stamp`) and its
   model into `ChatSession.model`, and refuses once the chat has a message. Until then the empty chat
@@ -181,7 +167,7 @@ picker. ⌘J hands a Quick AI conversation to the window.
   feature flag off and a read-only, network-disabled sandbox, and every server request but one is
   declined. What changed is the list: the servers the reader configured for their own Codex are
   disabled by name at launch (which they were not before, so they used to start inside Tinycast
-  threads), and the servers [MCP](mcp.md) supplies take their place when a chat has any, under
+  threads), and the servers Tinycast supplies take their place when a chat has any, under
   names of their own (`tinycast-<handle>`) so that no table of the reader's merges into one. A
   launch that cannot read the reader's list, or cannot address a name on it, does not start. A turn
   that arms none keeps `approvalPolicy: "never"`; a turn that arms some uses `"untrusted"`, where
@@ -223,8 +209,8 @@ picker. ⌘J hands a Quick AI conversation to the window.
 - **Grok and Cursor are text transports, not agents, and so is Claude with no server to
   run.** Claude runs one turn with no tools, browser integration, slash commands or persisted
   session, but never `--bare`, which reads neither
-  OAuth nor the keychain and so refuses the very sign-in this route reuses. Given servers by
-  [MCP](mcp.md) it becomes an agent for that turn and only over those: `--tools ""` still withholds
+  OAuth nor the keychain and so refuses the very sign-in this route reuses. Given servers
+  it becomes an agent for that turn and only over those: `--tools ""` still withholds
   every built-in, the turn keeps its stream-json stdin open so consent has a pipe to answer on,
   `--disallowedTools "*"` comes off because it removes the MCP tools too, `--max-turns` carries
   the round cap instead of the constant 1, or is left out on Unlimited, and
@@ -602,8 +588,7 @@ and the Actions menu's own chords, and dies with the window.
   `insertNewline:` only outside input-method composition, so Return sends and ⇧↩ or ⌥↩ breaks the
   line without Return ever stealing an IME's confirm. It grows with its text to 15 lines or 30% of
   the pane's height, whichever is fewer, in whole lines, then scrolls; resizing the window recomputes
-  the cap. The row: a `+` menu (Attach Files…, an `NSOpenPanel`; Web Search when the route offers it;
-  the Tools submenu), an accent Search pill while web search is on, whose click turns it off, then
+  the cap. The row: a `+` menu (Attach Files…, an `NSOpenPanel`; Web Search when the route offers it), an accent Search pill while web search is on, whose click turns it off, then
   the model menu, the reasoning menu (a word with no glyph, always shown, disabled for a model with no
   efforts, so the row never changes shape), the context ring, and
   Send/Stop. Every control is `aiChatComposerControl` tall with one `aiChatComposerGlyph` slot and
@@ -678,16 +663,16 @@ them until an unrelated render or a window exit/re-enter recomputed hover. It di
 `DragGesture(minimumDistance: 0)` rather than a tap, so a press that drifts a few points still closes
 the menu, as a native menu's click-away does.
 
-Eight more `@MainActor @Observable` types join the shared state: `AISettingsStore`, `ChatPresetStore`,
-`ChatGPTSubscriptionManager`, `InstalledAIManager`, `ChatHistoryStore`, `AIChatSurfacesState` (which
-owns every live `AIChatState`), `MCPSettingsStore` and `MCPServerManager`. `AIChatCoordinator` (the
-window, and every chat action either surface sends) is the nineteenth feature coordinator,
-`MCPCoordinator` the twentieth and `QuickAICoordinator` the twenty-first.
+Six more `@MainActor @Observable` types join the shared state: `AISettingsStore`, `ChatPresetStore`,
+`ChatGPTSubscriptionManager`, `InstalledAIManager`, `ChatHistoryStore` and `AIChatSurfacesState` (which
+owns every live `AIChatState`). `AIChatCoordinator` (the
+window, and every chat action either surface sends) is the nineteenth feature coordinator and
+`QuickAICoordinator` the twentieth.
 
 ### Manual sweep
 
 - The selected model appears at the right of the composer and truncates without crowding typed text.
-- An `@server` chip (the tools glyph alone, since the handle is still in the text) or a staged
+- A staged
   pill follows the typed text with a clear gap, and a long draft stops it right before the model
   name, the same gap with a reasoning menu and without.
 - Clicking it or pressing ⌘P opens the same anchored menu shape as Clipboard's type filter;
@@ -837,7 +822,7 @@ MCP is the one thing about that server that is fixed at `exec`: its overrides an
 both are, so `CodexAppServerClient` remembers the list it was launched with and relaunches when the
 next turn wants a different one: a server added or removed, or an OAuth token refreshed. A check
 is not a turn and keeps whatever is already running. The account survives the relaunch because it
-was never the process's to begin with. See [MCP](mcp.md) for what goes on the launch line.
+was never the process's to begin with.
 
 Stdin writes run on a serial queue so a blocked server leaves the UI and request timeouts responsive.
 Cancelling, timing out or stopping a request releases its queued payload before the write begins.

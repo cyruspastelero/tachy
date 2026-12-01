@@ -152,8 +152,7 @@ struct SettingsHistoryTests {
             ("launch at login", .general),
             ("automatically check for updates", .general),
             ("popup", .general),
-            ("paste history", .clipboard),
-            ("mcp", .ai)
+            ("paste history", .clipboard)
         ]
         for (query, tab) in cases {
             let found = SettingsSearchCatalog.results(for: query).first

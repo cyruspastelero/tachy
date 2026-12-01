@@ -210,10 +210,6 @@ final class AppSettings {
     }
 
     // Feature switches, off out of the box, and off means fully off.
-    /// Off by default: connecting a server is consent to run code Tinycast did not write.
-    var mcpEnabled: Bool {
-        didSet { defaults.set(mcpEnabled, forKey: Key.mcpEnabled.rawValue) }
-    }
     var aiEnabled: Bool {
         didSet { defaults.set(aiEnabled, forKey: Key.aiEnabled.rawValue) }
     }
@@ -325,15 +321,14 @@ final class AppSettings {
         case .extensionPackageManager: adopt(\.extensionPackageManager, from: stored)
         case .extensionCustomSearchPaths: adopt(\.extensionCustomSearchPaths, from: stored)
         case .aiEnabled: adopt(\.aiEnabled, from: stored)
-        case .mcpEnabled: adopt(\.mcpEnabled, from: stored)
         case .quickActionsEnabled: adopt(\.quickActionsEnabled, from: stored)
         case .settingsFileEnabled: adopt(\.settingsFileEnabled, from: stored)
-        // Read by the AI, Quick Actions and MCP stores, which reload themselves.
+        // Read by the AI and Quick Actions stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
             .aiExpandsReasoning, .aiUsageMenuBar, .aiUsageAlerts, .aiSystemPrompt,
             .aiSystemPromptEnabled, .aiRetention, .aiOpensTo, .aiNewChatAfter, .aiToolRounds,
             .aiShownModels, .aiDisabledRoutes, .aiInstalledOverrides,
-            .mcpServers, .quickActionModel, .quickActionModelOverrides, .quickActionPreviews,
+            .quickActionModel, .quickActionModelOverrides, .quickActionPreviews,
             .quickActionInstructions, .quickActionLanguage:
             break
         }
@@ -438,7 +433,6 @@ final class AppSettings {
         paletteExpandedCenterDisplays =
             Set(defaults.stringArray(forKey: Key.paletteExpandedCenterDisplays.rawValue) ?? [])
         aiEnabled = defaults.bool(forKey: Key.aiEnabled.rawValue)
-        mcpEnabled = defaults.bool(forKey: Key.mcpEnabled.rawValue)
         snippetsEnabled = defaults.bool(forKey: Key.snippetsEnabled.rawValue)
         quickActionsEnabled = defaults.bool(forKey: Key.quickActionsEnabled.rawValue)
         snippetsShowInLauncher =

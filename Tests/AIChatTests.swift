@@ -1924,7 +1924,7 @@ final class ScriptedProvider: AIProvider, @unchecked Sendable {
     }
 }
 
-/// Stands in for the MCP coordinator: it records what it was asked and answers the same way.
+/// Stands in for a tool runner: it records what it was asked and answers the same way.
 final class RecordingInvoker: @unchecked Sendable {
     private let lock = NSLock()
     private let result: String
