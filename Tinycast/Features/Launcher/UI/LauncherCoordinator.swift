@@ -185,8 +185,6 @@ final class LauncherCoordinator {
             windowSwitchCoordinator.show()
         case .switchWindowsBackwards:
             windowSwitchCoordinator.show(backwards: true)
-        case .define:
-            core.dictionaryCoordinator.show()
         case .openInBrowser, .runShellCommand:
             break  // Query-driven: each runs where the typed text is, never through this funnel.
         case .showNotes:

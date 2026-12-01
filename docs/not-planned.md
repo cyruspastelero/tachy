@@ -58,7 +58,6 @@ launchers. We accept that to keep the app simple.
   Shortcuts also don't match by layout. ([#65](https://github.com/abue-ammar/tinycast/issues/65), [#1214](https://github.com/abue-ammar/tinycast/issues/1214), [#1404](https://github.com/abue-ammar/tinycast/issues/1404))
 - **App names in another language.** App names follow your Mac's language. **Instead:** set your
   Mac to English if you want English names. ([#595](https://github.com/abue-ammar/tinycast/issues/595))
-- **Define Word in languages other than English.** The layout looks right only in English. ([#943](https://github.com/abue-ammar/tinycast/issues/943))
 
 ## Launcher and search
 
@@ -72,7 +71,6 @@ launchers. We accept that to keep the app simple.
 - **Vim keys (j/k).** **Instead:** use Ctrl-N and Ctrl-P. ([#786](https://github.com/abue-ammar/tinycast/issues/786), [#334](https://github.com/abue-ammar/tinycast/issues/334))
 - **⌘↑ and ⌘↓ to jump between sections.** ([#1461](https://github.com/abue-ammar/tinycast/issues/1461))
 - **Click once to select, double-click to open.** ([#1271](https://github.com/abue-ammar/tinycast/issues/1271))
-- **Dictionary results right in the launcher.** A lookup takes a few extra key presses. ([#1405](https://github.com/abue-ammar/tinycast/issues/1405))
 - **Paste something to act on it**, like JSON to open a viewer or a file path to open Finder.
   **Instead:** use Search Files. ([#200](https://github.com/abue-ammar/tinycast/issues/200), [#240](https://github.com/abue-ammar/tinycast/issues/240))
 - **"!" to run shell commands.** **Instead:** make a custom command. ([#147](https://github.com/abue-ammar/tinycast/issues/147))
@@ -194,7 +192,6 @@ Tinycast is an all-in-one launcher, not a full window manager. Its window tools 
 - **Brightness and volume for external monitors.** ([#1193](https://github.com/abue-ammar/tinycast/issues/1193))
 - **Fix accidental capitals as you type.** ([#1387](https://github.com/abue-ammar/tinycast/issues/1387))
 - **Type into Translate with auto direction.** ([#1032](https://github.com/abue-ammar/tinycast/issues/1032))
-- **Spelling suggestions in Define Word.** ([#1551](https://github.com/abue-ammar/tinycast/issues/1551))
 - **File Search extras:** Finder tags, folder search inside Finder or Open dialogs, Tab into a
   folder, play controls for audio and video, and two Quick Look shortcuts. File Search finds files,
   and that's all. ([#1001](https://github.com/abue-ammar/tinycast/issues/1001), [#326](https://github.com/abue-ammar/tinycast/issues/326), [#1125](https://github.com/abue-ammar/tinycast/issues/1125), [#685](https://github.com/abue-ammar/tinycast/issues/685), [#683](https://github.com/abue-ammar/tinycast/issues/683))

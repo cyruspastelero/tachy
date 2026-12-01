@@ -7,7 +7,6 @@ enum Fallback: Hashable, Sendable {
         case quickAI
         case searchFiles
         case runShellCommand
-        case define
 
         /// Where its name and glyph come from, so a fallback row reads like the command it runs.
         var command: CommandID {
@@ -15,7 +14,6 @@ enum Fallback: Hashable, Sendable {
             case .quickAI: return .quickAI
             case .searchFiles: return .searchFiles
             case .runShellCommand: return .runShellCommand
-            case .define: return .define
             }
         }
     }
@@ -48,7 +46,6 @@ enum Fallback: Hashable, Sendable {
         case .builtin(.quickAI): return String(localized: "Ask Quick AI")
         case .builtin(.searchFiles): return String(localized: "Search Files")
         case .builtin(.runShellCommand): return String(localized: "Run Shell Command")
-        case .builtin(.define): return String(localized: "Define Word")
         case .quicklink: return String(localized: "Open Quicklink")
         }
     }

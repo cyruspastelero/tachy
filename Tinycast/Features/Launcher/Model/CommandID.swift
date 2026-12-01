@@ -20,7 +20,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case runShellCommand = "command:run-shell-command"
     case createCustomCommand = "command:create-custom-command"
     case searchCustomCommands = "command:search-custom-commands"
-    case define = "command:define"
     case showNotes = "command:show-notes"
     case createNote = "command:create-note"
     case searchNotes = "command:search-notes"
@@ -87,7 +86,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .runShellCommand: return "Run Shell Command"
         case .createCustomCommand: return "Create Custom Command"
         case .searchCustomCommands: return "Search Custom Commands"
-        case .define: return "Define Word"
         case .showNotes: return "Show Notes"
         case .createNote: return "Create Note"
         case .searchNotes: return "Search Notes"
@@ -127,7 +125,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .switchWindows, .switchWindowsBackwards: return "macwindow.on.rectangle"
         case .openInBrowser: return "globe"
         case .runShellCommand, .createCustomCommand, .searchCustomCommands: return "terminal.fill"
-        case .define: return "book.closed.fill"
         case .showNotes: return "text.page.fill"
         case .createNote: return "note.text.badge.plus"
         case .searchNotes: return "text.magnifyingglass"
@@ -164,7 +161,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
             .createCustomCommand, .searchCustomCommands:
             return .graphite
         case .settings, .about: return .gray
-        case .define, .searchSnippets, .createSnippet: return .brown
+        case .searchSnippets, .createSnippet: return .brown
         case .quit: return .red
         case .showNotes, .createNote, .searchNotes: return .yellow
         case .createWindowLayout, .captureWindowLayout, .switchRoom, .createRoom,
