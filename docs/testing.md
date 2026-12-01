@@ -128,8 +128,6 @@ If a change touches anything in the right column, the harness on the left is man
 | `ClipboardCoordinatorTests` | Edit Entry selection across query/type changes and pins, failed writes, deletion during editing and cancellation; isolated database and recorded clipboard effects                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `ClipboardThumbnailTests`   | `Platform/Images/ImageThumbnail.swift` copies against the real store: a remove or clear mid-copy leaves none, same-named JPEG/PNG copies stay apart, a timeout or cancel frees the queue, and a failed or unreadable copy falls back to the original; a stand-in script plays the helper                                                                                                                                                                                                                                                                                                     |
 | `PasteboardTests`           | `Clipboard/Service/ClipboardManager.swift` capture and `Paster.write`: what a Finder copy reads as, and what a file or image entry writes back                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `EmojiTests`                | `Emoji/Model/EmojiCatalog.swift`, `EmojiGridGeometry.swift`, the generated data and keyword packs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `EmojiSearchTests`          | `Emoji/Service/EmojiIndex.swift`, `FrequentEmojiStore.swift`, `Scripts/gen-emoji.js`'s keyword format, multilingual search                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `CommandEscapeTapTests`     | `Palette/CommandEscapeTap.swift`: dedicated run-loop dispatch while main is blocked, timeout recovery, stale actions, installation cancellation and teardown; private ports and unposted events only                                                                                                                                                                                                                                                                                                                                                                                         |
 | `PaletteNavigationTests`    | `Palette/PaletteState.swift`'s screen motions (`prepare`, `replace`, `push`, `pop`) and hover arming, pointer drift, scroll disarming and highlight tokens                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `CompactBarTests`           | Compact shortcut order, selection boundaries, zero-to-four slots, identifiers, isolated preferences and invalid settings-file rejection                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -340,20 +338,6 @@ $D/ClipboardThumbnailPerformanceTests /tmp/ctp --original
 $D/ClipboardThumbnailPerformanceTests /tmp/ctp --copies
 ```
 
-`Tests/EmojiSearchPerformanceTests.swift` times uncached queries, typing prefixes and memo hits against
-the loaded catalog, with process RSS and footprint as JSON; `--names` also lists every catalog name
-missing from its own top five results, and `--languages fr,ja` loads those keyword packs first (run it
-from the repo root):
-
-```sh
-swiftc -O -swift-version 6 Tinycast/Features/Emoji/Model/{EmojiCatalog,EmojiData.generated}.swift \
-    Tinycast/Features/Emoji/Service/{EmojiIndex,FrequentEmojiStore}.swift \
-    Tinycast/Features/Launcher/Model/SearchRelevance.swift Tinycast/Platform/{AppPaths,Memo}.swift \
-    Tests/EmojiSearchPerformanceTests.swift -o /tmp/EmojiSearchPerformanceTests
-/tmp/EmojiSearchPerformanceTests --names
-/tmp/EmojiSearchPerformanceTests --languages fr,ja
-```
-
 `Tests/NotesEditorPerformanceTests.swift` installs a 100,000-character note in a real rendered editor and
 prints, as JSON, the median over 30 runs of the install with its full restyle, one typed character at
 the end, middle and start, the window fit's height read after an install and after each of those
@@ -423,7 +407,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 
 - Palette hotkey opens the launcher; pressing it again closes it; Escape clears a non-empty query,
   then hides on a second press; clicking away closes it
-- Search a mode command (Clipboard History, Search Emoji, Search Quicklinks, Search Files, Quick AI)
+- Search a mode command (Clipboard History, Search Quicklinks, Search Files, Quick AI)
   and run it: Escape returns to the launcher **with the query still typed and the row still
   selected**, and the next press clears it. The same screen from its own global hotkey hides the
   palette instead, and shows its own header icon rather than a back chevron
@@ -452,8 +436,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Compact mode: arrow navigation tints the selected glass circle and uses a white monochrome glyph;
   inspect its native contour at actual size in both appearances, without a second fill or stroke;
   the left capsule and rightmost button must remain whole through opening, hovering, and selection,
-  and expanding/collapsing after a drag must preserve the visible bar’s top-left position;
-  Emoji & Symbols uses the same outlined glyph as the launcher in both Light and Dark
+  and expanding/collapsing after a drag must preserve the visible bar’s top-left position
 - Verify compact selection in the live glass compositor in both appearances; an offscreen view bitmap
   omits the material and cannot prove selection contrast
 - Compact Shortcuts settings: command names sit beside their icons; replacement menus and borderless
@@ -463,9 +446,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   overlaps it; cancelling composition brings the placeholder back, and the list filters only once the
   candidate is committed; check on a second summon too, where first responder never moved
 - Typing filters instantly; ↑/↓ move the highlight and scroll it into view without yanking the list
-- ⌃N/⌃P move the highlight as ↓/↑ do; ⌃F/⌃B step compact shortcuts or the emoji grid's selection, and the caret elsewhere
-- In the emoji grid, ⇧←, ⌥←, ⌘← and ⌘⇧← edit the query while the selection stays put; with one
-  result or none, bare ←/→ move the caret
+- ⌃N/⌃P move the highlight as ↓/↑ do; ⌃F/⌃B step compact shortcuts, and the caret elsewhere
 - The highlight always sits on the row the footer pill describes
 - With a calculation typed, the calculator card is first and is selected first
 - ⌘↵ on a number, unit or money card puts the answer in the search bar with the caret after it, so
@@ -480,8 +461,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   the palette query; sections survive filtering, **No Results** is centred, and no dissolve covers the
   last row. The native caret blinks; mouse drag and ⌘A select text; ←/→ move through it; ↑/↓ still
   move the menu highlight. Escape clears a non-empty query, then closes the menu on the next press
-- The bottom-left app menu also searches from its bottom band; every header menu (including Emoji
-  categories, File Search filters and extension dropdowns) searches from its top band
+- The bottom-left app menu also searches from its bottom band; every header menu (including File Search filters and extension dropdowns) searches from its top band
 - The app menu opens at the ⌘K Actions menu's height with Check for Updates and Changelog, a
   separator, About, then Settings partially visible; Settings and, after a separator, Quit
   scroll fully into view with the pointer or arrow keys. Filtering to fewer rows shrinks the menu
@@ -545,7 +525,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 
 ### Hotkeys
 
-- The palette, clipboard, emoji, File Search, and all three Notes shortcuts fire; a per-app shortcut
+- The palette, clipboard, File Search, and all three Notes shortcuts fire; a per-app shortcut
   toggles that app
 - Recording captures a shortcut, and the old binding does not fire while recording
 - A conflicting binding is rejected and names its current owner
@@ -582,7 +562,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   Diagnostics… reports a Karabiner conflict
 - Every binding survives quit and relaunch
 - `Enable Commands` off leaves every pane-owned command listed, searchable and firing: Notes,
-  Clipboard, Emoji, File Search, Snippets, Quicklinks, AI and the two layout commands
+  Clipboard, File Search, Snippets, Quicklinks, AI and the two layout commands
 
 ### Uninstall
 

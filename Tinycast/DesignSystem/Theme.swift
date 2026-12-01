@@ -29,8 +29,6 @@ enum Theme {
         static let chatLine: CGFloat = 4
         /// Space above every header but the first, reading as the previous section's close.
         static let sectionSpacing: CGFloat = 12
-        /// Emoji tiles need a little more separation so adjacent category grids stay distinct.
-        static let emojiSectionSpacing: CGFloat = 14
         static let planUsageRow: CGFloat = 16
         static let planUsageSectionBottom: CGFloat = 16
     }
@@ -39,8 +37,6 @@ enum Theme {
         static let panel: CGFloat = 26
         static let row: CGFloat = 10
         static let formField: CGFloat = 10
-        /// Emoji tiles are roomier than list rows, so their corners take one larger step.
-        static let emojiCell: CGFloat = 12
         static let menu: CGFloat = 6
         static let menuRow: CGFloat = 10
         /// A header pop-up button; the footer's action pills stay capsules.
@@ -151,9 +147,6 @@ enum Theme {
         /// The uninstall list's leading checkbox / lock glyph.
         static let checkbox: CGFloat = 16
         static let clipboardListWidth: CGFloat = 290
-        /// Symmetric clearance between the emoji grid and both panel edges.
-        static let emojiGridInset: CGFloat = 16
-        static let emojiCell: CGFloat = 56
         static let menuWidth: CGFloat = 276
         static let formMenuMinimumWidth: CGFloat = 200
         static let formMenuExtraRowsHeight: CGFloat = 20
@@ -162,8 +155,6 @@ enum Theme {
         /// The clipboard type filter's menu; `menuWidth` is far too wide for six short rows.
         static let clipboardFilterMenuWidth: CGFloat = 200
         static let fileSearchFilterMenuWidth: CGFloat = 200
-        /// Fits "Shapes & Punctuation", the longest category title.
-        static let emojiCategoryMenuWidth: CGFloat = 220
         /// Stated, not padded: the cap below counts rows, so a capped menu would land mid-row.
         static let menuRowHeight: CGFloat = menuIcon + Spacing.md * 2
         static let menuRowSpacing: CGFloat = 1
@@ -229,9 +220,6 @@ enum Theme {
         /// The context card's width: a label column and a value one, with room for a model name.
         static let chatContextCard: CGFloat = 300
         static let settingsControlHeight: CGFloat = 28
-        static let emojiSkinToneGlyph: CGFloat = 13
-        /// One density preview; five fit across the Emoji settings detail pane.
-        static let emojiSettingsGridPreview: CGFloat = 72
         /// The layout editor. Height is stated so selecting an entry cannot resize the panel.
         static let layoutEditorSheet = CGSize(width: 900, height: 660)
         /// The inspector column; the preview takes the rest, keeping the split two-to-one.
@@ -615,11 +603,6 @@ enum Theme {
         /// Selection fill, shared by every list so they look identical.
         static let selection = ramp(dark: 0.10, light: 0.09)
         static let rowHover = ramp(dark: 0.05, light: 0.045)
-        static let emojiCell = ramp(dark: 0.045, light: 0.04)
-        static let emojiHoverBorder = ramp(dark: 0.42, light: 0.34)
-        static let emojiSelectionBorder = ramp(dark: 0.92, light: 0.72)
-        static let emojiInnerBorder = adaptive(
-            dark: .srgbInk(0, alpha: 0.72), light: .srgbInk(1, alpha: 0.72))
         static let menuHover = ramp(dark: 0.10, light: 0.09)
         static let separator = ramp(dark: 0.10, light: 0.12)
         /// Small control surfaces: kbd chips, glyph tiles.

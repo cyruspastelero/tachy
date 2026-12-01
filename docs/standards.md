@@ -289,7 +289,7 @@ Settings › General › Language writes the same per-app `AppleLanguages` key a
 Language & Region › Applications, and it applies on relaunch. An empty or unshipped stored list still
 launches in English. Because that key also changes
 `Locale.preferredLanguages` for this process, anything that indexes what the user _types_ (app
-names, emoji keywords) reads macOS's own list through `SystemLanguages.preferred` instead.
+names) reads macOS's own list through `SystemLanguages.preferred` instead.
 
 ## What is actually checked
 

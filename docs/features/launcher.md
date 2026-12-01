@@ -479,8 +479,7 @@ never suggested, however often they are opened:
 2. entries with a score above 1 and no bound shortcut, in empty-list order: a shortcut is already the
    faster way in;
 3. while fewer than five, built-in commands with no alias or shortcut, by
-   `CommandID.suggestionPriority`: Clipboard History, Search Files, Search Emoji &
-   Symbols, then Create Quicklink and Create Snippet. A command whose feature is off is absent from the
+   `CommandID.suggestionPriority`: Clipboard History, Search Files, then Create Quicklink and Create Snippet. A command whose feature is off is absent from the
    index, so it is never offered.
 
 A suggested entry leaves its kind section below, so no row appears twice. `AppIndex.Results` carries
@@ -663,8 +662,8 @@ and three places read it: `FeatureCommandsSection` draws the pane's rows from it
 category gate for it in both `isVisible` and `allowsHotKey`. Stamping the entry rather than sniffing its
 id is what keeps "which pane owns this" out of the entry-ID namespace.
 
-Ten panes own commands today: AI, Quick Actions, File Search, Notes, Snippets, Navigation,
-Window Management, Clipboard, Emoji and Quicklinks. What is left in Settings › Commands is
+Nine panes own commands today: AI, Quick Actions, File Search, Notes, Snippets, Navigation,
+Window Management, Clipboard and Quicklinks. What is left in Settings › Commands is
 the set no feature switch governs: Calculator History, Check
 for Updates, Tinycast Settings, About and Quit.
 

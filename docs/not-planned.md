@@ -53,7 +53,7 @@ launchers. We accept that to keep the app simple.
   **⚠️ If these cases keep breaking, we may remove translated app names and show English names
   only.** **Instead:** add the Chinese name as an alias in Settings → Applications.
   ([#1640](https://github.com/abue-ammar/tinycast/issues/1640), [#1649](https://github.com/abue-ammar/tinycast/issues/1649))
-- **Keyboard layouts other than US QWERTY.** Paste, snippets and emoji press keys by their position
+- **Keyboard layouts other than US QWERTY.** Paste and snippets press keys by their position
   on a US keyboard. On Colemak, Dvorak and similar layouts this can trigger the wrong shortcut.
   Shortcuts also don't match by layout. ([#65](https://github.com/abue-ammar/tinycast/issues/65), [#1214](https://github.com/abue-ammar/tinycast/issues/1214), [#1404](https://github.com/abue-ammar/tinycast/issues/1404))
 - **App names in another language.** App names follow your Mac's language. **Instead:** set your
@@ -214,7 +214,6 @@ These are on hold, not ruled out.
 
 - **Contacts search**, as a separate plugin. ([#1503](https://github.com/abue-ammar/tinycast/issues/1503))
 - **Open files in a Finder replacement.** ([#1494](https://github.com/abue-ammar/tinycast/issues/1494))
-- **Emoji names in the picker.** Long names don't fit yet. ([#965](https://github.com/abue-ammar/tinycast/issues/965))
 - **Keep any window on top.** ([#527](https://github.com/abue-ammar/tinycast/issues/527))
 
 ---

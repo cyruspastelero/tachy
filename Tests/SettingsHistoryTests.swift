@@ -66,7 +66,7 @@ struct SettingsHistoryTests {
     static func roundTrips() {
         var history = SettingsHistory(current: .general)
         history.select(.snippets)
-        history.select(.emoji)
+        history.select(.clipboard)
 
         history.goBack()
         expect(history.current == .snippets, "Back walks one entry at a time")
@@ -77,14 +77,14 @@ struct SettingsHistoryTests {
 
         history.goForward()
         history.goForward()
-        expect(history.current == .emoji, "Forward retraces the same path")
+        expect(history.current == .clipboard, "Forward retraces the same path")
         expect(!history.canGoForward, "and stops where we had got to")
     }
 
     static func aNewBranchDiscardsTheOldOne() {
         var history = SettingsHistory(current: .general)
         history.select(.snippets)
-        history.select(.emoji)
+        history.select(.clipboard)
         history.goBack()
         history.goBack()
 
@@ -154,7 +154,6 @@ struct SettingsHistoryTests {
             ("popup", .general),
             ("paste history", .clipboard),
             ("window manage", .windowManagement),
-            ("skin tone", .emoji),
             ("mcp", .ai)
         ]
         for (query, tab) in cases {

@@ -238,7 +238,7 @@ final class ExtensionCoordinator {
 
     // MARK: - Host callbacks, routed here so the manager never touches a window itself
 
-    /// The same recorded target the clipboard and emoji paste paths use.
+    /// The same recorded target the clipboard paste path uses.
     var pasteTarget: NSRunningApplication? { paletteCoordinator.targetApp }
 
     /// `getApplications()` reports what the launcher itself indexes, so the two never disagree.

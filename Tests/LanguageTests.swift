@@ -124,26 +124,7 @@ struct LanguageTests {
             ("ai-web-search-off", "Off", ["fr": "Désactivée"]),
             ("reasoning-effort-low", "Low", ["es": "Bajo", "pt": "Baixo"]),
             ("reasoning-effort-medium", "Medium", ["es": "Medio", "fr": "Moyen", "pt": "Médio"]),
-            ("reasoning-effort-high", "High", ["es": "Alto", "fr": "Élevé", "pt": "Alto"]),
-            (
-                "emoji-skin-tone-light", "Light",
-                [
-                    "fr": "Claire", "ja": "明るい", "ko": "밝은 피부색", "ru": "Светлый"
-                ]
-            ),
-            (
-                "emoji-skin-tone-medium", "Medium",
-                [
-                    "es": "Medio", "ja": "中間", "ko": "중간 피부색", "pt": "Médio", "ru": "Средний",
-                    "zh-Hans": "中等"
-                ]
-            ),
-            (
-                "emoji-skin-tone-dark", "Dark",
-                [
-                    "fr": "Foncée", "ja": "濃い", "ko": "어두운 피부색", "ru": "Тёмный"
-                ]
-            )
+            ("reasoning-effort-high", "High", ["es": "Alto", "fr": "Élevé", "pt": "Alto"])
         ]
         for language in AppLanguage.allCases {
             let code = language.rawValue

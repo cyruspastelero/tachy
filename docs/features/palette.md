@@ -95,7 +95,6 @@ every screen but two: the clipboard lands past its pins
 | `.launcher`            | `LauncherScreen`            | `LauncherList`                                                                                           |
 | `.clipboard`           | `ClipboardScreen`           | `ClipboardList` + preview                                                                                |
 | `.calculatorHistory`   | `CalculatorHistoryScreen`   | `CalculatorHistoryList`                                                                                  |
-| `.emoji`               | `EmojiScreen`               | `EmojiGridView`                                                                                          |
 | `.fileSearch`          | `FileSearchScreen`          | `FileSearchList` (see [file-search.md](file-search.md))                                                  |
 | `.customCommandEditor` | `CustomCommandEditorScreen` | `CustomCommandEditorView` (see [custom-commands.md](custom-commands.md#launcher-editor))                 |
 | `.customCommands`      | `CustomCommandListScreen`   | `CustomCommandList` + script preview (see [custom-commands.md](custom-commands.md#launcher-integration)) |
@@ -245,7 +244,7 @@ empty query, drawn as glass shapes over a bare window: the header row in a capsu
 button per configured `AppSettings.compactBarCommands` entry whose feature
 `AppIndex.isCommandEnabled` reports on. General settings shows **Compact Shortcuts** only
 when Compact is selected: an ordered list of zero to four unique commands, with add, replace,
-remove and move controls. The default is Clipboard History and Emoji & Symbols, both on for a new
+remove and move controls. The default is Clipboard History, on for a new
 install, then Search Files and Search Quicklinks; Search Snippets, Show Notes and Quick
 AI are also available. Disabled features retain their configured positions but disappear from the
 bar until re-enabled; Settings still offers them, under **Off** in both menus and marked Off in the
@@ -260,7 +259,7 @@ boundary-arrow hook handles navigation without moving input focus away from Sear
 and modified arrows retain their normal editing behavior.
 
 Keyboard selection tints the existing glass circle and draws its glyph in white. Symbols use
-`SymbolImage`, including the appearance-aware outline for Emoji & Symbols. Settings keeps each icon
+`SymbolImage`. Settings keeps each icon
 beside its name in a command menu, with borderless move/remove controls at the trailing edge.
 The system glass material draws the selected face and contour together; no fill or stroke is painted
 over it. The glyph stays above `GlassEffectContainer` so a morph cannot smear it.
@@ -520,8 +519,7 @@ the version header. It shares the default cap, and its one separator above the f
 app's Actions menu has its own, so both open at one height with Settings partially visible;
 scrolling or keyboard navigation reveals the rest.
 Built-in action menus mark boundaries between opening or copying, managing the item, settings, and
-deletion. Menus offering one kind of action, such as calculator copies, color formats, or emoji
-transfers, keep their rows in one group.
+deletion. Menus offering one kind of action, such as calculator copies or color formats, keep their rows in one group.
 
 Every launcher Action Menu has a native, row-height search field. Footer menus place it below their
 rows; header menus place it above them. `ActionMenuSearchQuery` folds the shared fuzzy query once per
@@ -613,9 +611,6 @@ handled in `PalettePanel.sendEvent` before `super` hands the event to the respon
   `onKeyPress(keys: ["."])` never fires. Pin (⌘.) therefore arrives through `onCommandShortcut`,
   which bumps `PaletteState.pinChordToken`; `RootPaletteView` observes that and resolves the row
   through the current screen, so **which** row gets pinned still comes from `screen.rows` alone.
-- **Emoji zoom chords.** `⌘0`, `⌘+` and `⌘-` take the same `onCommandShortcut` path on the emoji
-  screen, Shift allowed since `+` is a shifted `=`. They bump `PaletteState.emojiGridZoomToken`, and
-  `EmojiScreen.zoom` applies the same bounded change as its Actions rows.
 - **Chords the window server keeps for itself.** ⌘esc is the one that bites: macOS binds it before
   any app sees it, so unlike ⌘. there is no keystroke left for `sendEvent` to intercept; a handler
   in the responder chain compiles, runs never, and looks like a palette bug. `CommandEscapeTap`
@@ -635,7 +630,7 @@ whether macOS has claimed the chord, before assuming the handler is wrong.
 ## Emacs navigation chords
 
 ⌃N/⌃P and ⌃F/⌃B navigate exactly as ↓/↑ and →/← do. The collapsed bar uses the horizontal pair
-to select Search or a shortcut; on the emoji grid all four step the selection. Other screens leave
+to select Search or a shortcut. Other screens leave
 the horizontal pair to the caret.
 
 A grid takes only a bare ←/→, and only while it shows two or more items. With ⇧, ⌥, ⌘ or ⌃ the
@@ -697,6 +692,6 @@ over another app the keyboard returns to that app, and a paste or the next keyst
 open note. Summoned from a note, the note takes key back, so a paste lands there.
 
 The same show also mirrors that app into `PaletteState.pasteTarget` (a `PasteTarget`: localized
-name + bundle path), so Clipboard and Emoji can name it: the footer pill reads "Paste to Notes" and
+name + bundle path), so Clipboard can name it: the footer pill reads "Paste to Notes" and
 the ⌘K paste rows carry the app's icon. Resolved once per summon, never per render, and deliberately
 not cleared by `prepare` (pop-to-root resets the screen, not the target).

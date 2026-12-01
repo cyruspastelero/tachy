@@ -1,7 +1,7 @@
 enum SettingsTab: CaseIterable, Identifiable {
     case general, applications, systemSettings, systemActions, commands, quicklinks,
         appleShortcuts,
-        fallbacks, clipboard, snippets, fileSearch, windowManagement, navigation, notes, emoji,
+        fallbacks, clipboard, snippets, fileSearch, windowManagement, navigation, notes,
         dictation, ai, quickActions, extensions, permissions, about
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
@@ -28,7 +28,6 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .windowManagement: "window-management"
         case .navigation: "navigation"
         case .notes: "notes"
-        case .emoji: "emoji"
         case .dictation: "dictation"
         case .ai: "ai"
         case .quickActions: "quick-actions"
@@ -57,7 +56,6 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .navigation: return String(localized: "Navigation")
         case .windowManagement: return String(localized: "Window Management")
         case .clipboard: return String(localized: "Clipboard")
-        case .emoji: return String(localized: "Emoji & Symbols")
         case .extensions: return String(localized: "Extensions")
         case .permissions: return String(localized: "Permissions")
         case .about: return String(localized: "About")
@@ -83,7 +81,6 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .navigation: return "arrow.left.arrow.right"
         case .windowManagement: return "macwindow"
         case .clipboard: return "list.clipboard.fill"
-        case .emoji: return "face.smiling.inverse"
         case .extensions: return "puzzlepiece.extension.fill"
         case .permissions: return "lock.shield.fill"
         case .about: return "info.circle.fill"
@@ -99,7 +96,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .windowManagement: return .mint
         case .extensions: return .green
         case .notes: return .yellow
-        case .systemActions, .emoji: return .orange
+        case .systemActions: return .orange
         case .appleShortcuts, .dictation: return .pink
         case .ai: return .purple
         case .clipboard, .quickActions: return .indigo
@@ -135,7 +132,7 @@ enum SettingsSection: CaseIterable, Identifiable {
             // Everyday tools first; AI and extensions are opt-in extras.
             return [
                 .clipboard, .snippets, .fileSearch, .windowManagement, .navigation, .notes,
-                .emoji, .dictation, .ai, .quickActions, .extensions
+                .dictation, .ai, .quickActions, .extensions
             ]
         case .advanced: return [.about]
         }

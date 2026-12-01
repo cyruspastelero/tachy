@@ -54,9 +54,6 @@ struct InterfaceSizeTests {
             "spacing.sectionHeaderBottom")
         expect(m.spacing.sectionSpacing, Theme.Spacing.sectionSpacing, "spacing.sectionSpacing")
         expect(
-            m.spacing.emojiSectionSpacing, Theme.Spacing.emojiSectionSpacing,
-            "spacing.emojiSectionSpacing")
-        expect(
             m.spacing.chatTranscriptBottom, Theme.Spacing.chatTranscriptBottom,
             "spacing.chatTranscriptBottom")
         expect(
@@ -67,7 +64,6 @@ struct InterfaceSizeTests {
         expect(m.radius.panel, Theme.Radius.panel, "radius.panel")
         expect(m.radius.row, Theme.Radius.row, "radius.row")
         expect(m.radius.formField, Theme.Radius.formField, "radius.formField")
-        expect(m.radius.emojiCell, Theme.Radius.emojiCell, "radius.emojiCell")
         expect(m.radius.menu, Theme.Radius.menu, "radius.menu")
         expect(m.radius.menuRow, Theme.Radius.menuRow, "radius.menuRow")
         expect(m.radius.barControl, Theme.Radius.barControl, "radius.barControl")
@@ -112,9 +108,6 @@ struct InterfaceSizeTests {
         expect(
             m.size.fileSearchFilterMenuWidth, Theme.Size.fileSearchFilterMenuWidth,
             "size.fileSearchFilterMenuWidth")
-        expect(
-            m.size.emojiCategoryMenuWidth, Theme.Size.emojiCategoryMenuWidth,
-            "size.emojiCategoryMenuWidth")
         expect(m.size.menuIcon, Theme.Size.menuIcon, "size.menuIcon")
         expect(m.size.menuBrandIcon, Theme.Size.menuBrandIcon, "size.menuBrandIcon")
         expect(m.size.barBrandIcon, Theme.Size.barBrandIcon, "size.barBrandIcon")
@@ -128,8 +121,6 @@ struct InterfaceSizeTests {
         expect(
             m.size.clipboardPreviewPixel, Theme.Size.clipboardPreviewPixel,
             "size.clipboardPreviewPixel")
-        expect(m.size.emojiCell, Theme.Size.emojiCell, "size.emojiCell")
-        expect(m.size.emojiGridInset, Theme.Size.emojiGridInset, "size.emojiGridInset")
         expect(m.size.markdownListMarker, Theme.Size.markdownListMarker, "size.markdownListMarker")
         expect(m.size.markdownQuoteBar, Theme.Size.markdownQuoteBar, "size.markdownQuoteBar")
         expect(m.size.chatMessageAction, Theme.Size.chatMessageAction, "size.chatMessageAction")
@@ -291,13 +282,12 @@ struct InterfaceSizeTests {
             ("spacing.xxl", m.spacing.xxl), ("spacing.xxxl", m.spacing.xxxl),
             ("spacing.sectionHeaderBottom", m.spacing.sectionHeaderBottom),
             ("spacing.sectionSpacing", m.spacing.sectionSpacing),
-            ("spacing.emojiSectionSpacing", m.spacing.emojiSectionSpacing),
             ("spacing.chatTranscriptBottom", m.spacing.chatTranscriptBottom),
             ("spacing.chatFollowTailSlack", m.spacing.chatFollowTailSlack),
             ("spacing.chatLine", m.spacing.chatLine),
             ("radius.panel", m.radius.panel), ("radius.row", m.radius.row),
             ("radius.formField", m.radius.formField),
-            ("radius.emojiCell", m.radius.emojiCell), ("radius.menu", m.radius.menu),
+            ("radius.menu", m.radius.menu),
             ("radius.menuRow", m.radius.menuRow),
             ("radius.barControl", m.radius.barControl), ("radius.menuPanel", m.radius.menuPanel),
             ("radius.dialogSymbol", m.radius.dialogSymbol),
@@ -324,7 +314,6 @@ struct InterfaceSizeTests {
             ("size.formFieldFocusStroke", m.size.formFieldFocusStroke),
             ("size.clipboardFilterMenuWidth", m.size.clipboardFilterMenuWidth),
             ("size.fileSearchFilterMenuWidth", m.size.fileSearchFilterMenuWidth),
-            ("size.emojiCategoryMenuWidth", m.size.emojiCategoryMenuWidth),
             ("size.menuIcon", m.size.menuIcon), ("size.menuBrandIcon", m.size.menuBrandIcon),
             ("size.barBrandIcon", m.size.barBrandIcon),
             ("size.menuSectionHeader", m.size.menuSectionHeader),
@@ -332,8 +321,6 @@ struct InterfaceSizeTests {
             ("size.menuRowsMaxHeight", m.size.menuRowsMaxHeight),
             ("size.clipboardListWidth", m.size.clipboardListWidth),
             ("size.clipboardMediaHeight", m.size.clipboardMediaHeight),
-            ("size.emojiGridInset", m.size.emojiGridInset),
-            ("size.emojiCell", m.size.emojiCell),
             ("size.markdownListMarker", m.size.markdownListMarker),
             ("size.markdownQuoteBar", m.size.markdownQuoteBar),
             ("size.chatMessageAction", m.size.chatMessageAction),
