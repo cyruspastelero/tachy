@@ -28,7 +28,6 @@ extension View {
             .environment(core.runningApps)
             .environment(core.hotKeys)
             .environment(core.snippetsStore)
-            .environment(core.extensions)
             .motionScope()
     }
 }

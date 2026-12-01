@@ -154,7 +154,7 @@ struct HotKeyDispatchTests {
         manager.activate()
         let actions: [HotKeyAction] = [
             .command(.sample), .systemAction(id: .sample), .quickAction(id: UUID()),
-            .snippet(id: "sample"), .extensionCommand(entryID: "sample")
+            .snippet(id: "sample")
         ]
         for (offset, action) in actions.enumerated() {
             let shortcut = KeyShortcut(carbonKeyCode: kVK_F1 + offset, carbonModifiers: cmdKey)

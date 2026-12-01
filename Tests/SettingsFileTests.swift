@@ -47,7 +47,7 @@ struct SettingsFileTests {
                 "general", "appearance", "hyperKey", "calculator", "search", "applications",
                 "systemSettings", "systemActions", "commands", "ai",
                 "quickActions", "snippets",
-                "clipboard", "extensions"
+                "clipboard"
             ])
 
         // A file that could switch one of these on would grant what only the app may ask for.

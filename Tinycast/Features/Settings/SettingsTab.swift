@@ -1,7 +1,7 @@
 enum SettingsTab: CaseIterable, Identifiable {
     case general, applications, systemSettings, systemActions, commands,
         fallbacks, clipboard, snippets,
-        ai, quickActions, extensions, permissions, about
+        ai, quickActions, permissions, about
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -23,7 +23,6 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .snippets: "snippets"
         case .ai: "ai"
         case .quickActions: "quick-actions"
-        case .extensions: "extensions"
         case .permissions: "permissions"
         case .about: "about"
         }
@@ -41,7 +40,6 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .quickActions: return String(localized: "Quick Actions")
         case .snippets: return String(localized: "Snippets")
         case .clipboard: return String(localized: "Clipboard")
-        case .extensions: return String(localized: "Extensions")
         case .permissions: return String(localized: "Permissions")
         case .about: return String(localized: "About")
         }
@@ -59,7 +57,6 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .quickActions: return "wand.and.sparkles"
         case .snippets: return "curlybraces"
         case .clipboard: return "list.clipboard.fill"
-        case .extensions: return "puzzlepiece.extension.fill"
         case .permissions: return "lock.shield.fill"
         case .about: return "info.circle.fill"
         }
@@ -71,7 +68,6 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .commands: return .graphite
         case .permissions: return .blue
         case .applications: return .cyan
-        case .extensions: return .green
         case .systemActions: return .orange
         case .ai: return .purple
         case .clipboard, .quickActions: return .indigo
@@ -103,10 +99,10 @@ enum SettingsSection: CaseIterable, Identifiable {
                 .applications, .systemSettings, .systemActions, .commands, .fallbacks
             ]
         case .features:
-            // Everyday tools first; AI and extensions are opt-in extras.
+            // Everyday tools first; AI is an opt-in extra.
             return [
                 .clipboard, .snippets,
-                .ai, .quickActions, .extensions
+                .ai, .quickActions
             ]
         case .advanced: return [.about]
         }

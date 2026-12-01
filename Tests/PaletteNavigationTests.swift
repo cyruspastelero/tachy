@@ -120,8 +120,8 @@ struct PaletteNavigationTests {
         expect(clipboard.restoredSelection == nil, "a new query releases the preserved selection")
 
         expect(
-            !PaletteMode.extensionCommand.isNativeEditor && !PaletteMode.snippets.isNativeEditor,
-            "native editor keyboard routing excludes extensions and browsers")
+            !PaletteMode.snippets.isNativeEditor,
+            "native editor keyboard routing excludes browsers")
 
         let editor = searchingLauncher()
         editor.query = "Create Snippet"

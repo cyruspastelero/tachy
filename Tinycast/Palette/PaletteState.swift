@@ -39,8 +39,6 @@ final class PaletteState {
     var forceExpanded = false
     /// The paste target, mirrored on every show; `prepare` resets the screen, not this.
     var pasteTarget: PasteTarget?
-    /// Values typed into a row's inline argument fields, keyed by `argumentKey`.
-    var commandArguments: [String: String] = [:]
     /// True once ⌘ has been *held*, which numbers the favorite rows. The panel is the only writer.
     private(set) var commandHeld = false
     /// A chord is a tap, so the numbering waits out the tap before it claims the trailing labels.
@@ -129,7 +127,6 @@ final class PaletteState {
         isComposing = false
         isEditingField = false
         isControlListOpen = false
-        commandArguments = [:]
         clipboardFilter = .all
         forceExpanded = false
         dropHoverHighlight()
@@ -140,11 +137,6 @@ final class PaletteState {
 
     /// Long enough that ⌘↵ or ⌘K never flashes the numbering, short enough to feel like a reveal.
     private static let commandHoldDelay = Duration.milliseconds(400)
-
-    /// U+0001 can't appear in an entry id or an argument name, so the halves stay unambiguous.
-    nonisolated static func argumentKey(_ entryID: String, _ name: String) -> String {
-        entryID + "\u{1}" + name
-    }
 
     func notePinChord() {
         pinChordToken = UUID()

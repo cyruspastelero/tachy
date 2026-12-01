@@ -17,7 +17,6 @@ struct SettingsDetailView: View {
             case .quickActions: QuickActionsSettingsView()
             case .snippets: SnippetsSettingsView()
             case .clipboard: ClipboardSettingsView()
-            case .extensions: ExtensionsSettingsView()
             case .permissions: PermissionsSettingsView()
             case .about: AboutView()
             }

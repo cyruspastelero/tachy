@@ -74,7 +74,7 @@ struct LocalizedResourceTests {
             ("a key the catalog lacks", "Tinycast harness key"),
             (
                 "a contextual key",
-                LocalizedStringResource("extensions-installed-section", defaultValue: "Installed")
+                LocalizedStringResource("commands-empty", defaultValue: "Nothing here yet.")
             ),
             (
                 "a contextual key the catalog lacks",

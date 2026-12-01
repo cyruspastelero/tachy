@@ -12,10 +12,6 @@ enum SettingsAction: Codable, Sendable {
     case refreshInstalledAI(InstalledAIKind)
     case installedAILaunchChanged(InstalledAIKind)
     case setSettingsFile(SettingsFileChange)
-    case setExtensionAppearance(String, ExtensionAppearance?)
-    case setExtensionBackground(ExtensionCommandRef, Bool)
-    case setExtensionMenuBar(ExtensionCommandRef, Bool)
-    case setExtensionPreference(String, key: String, ExtensionPreferenceValue?)
     case showOnboarding
 
     var presentsWindow: Bool {

@@ -87,7 +87,6 @@ enum SettingsFileSchema {
         case .clipboardDefaultAction: return bind(settings, \.clipboardDefaultAction)
         case .clipboardDisabledApps: return bind(settings, \.clipboardDisabledApps)
         case .clipboardCommands: return launcher.commandsBinding(for: key, owner: .clipboard)
-        case .extensionsShowInLauncher: return bind(settings, \.extensionsShowInLauncher)
         }
     }
 

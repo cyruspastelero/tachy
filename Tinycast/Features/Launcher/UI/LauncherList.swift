@@ -111,7 +111,7 @@ struct LauncherList: View {
         }
         // Publication order, so rows match the flat index.
         let kinds: [AppEntry.Kind] = [
-            .application, .systemSettings, .extensionCommand,
+            .application, .systemSettings,
             .snippet, .systemAction, .quickAction, .command
         ]
         for kind in kinds {
@@ -304,10 +304,6 @@ private struct AppRow: View {
                 }
             }
             Spacer()
-            if let refresh = app.backgroundRefresh {
-                ExtensionRefreshIndicator(state: refresh)
-                    .font(metrics.typography.rowTrailing)
-            }
             SlotChordReveal(slot: slot) {
                 Text(app.kindLabel)
                     .font(metrics.typography.rowTrailing)

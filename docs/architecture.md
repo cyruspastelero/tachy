@@ -120,9 +120,7 @@ clipboard's downscaled image copies, so a full-size decode stays out of the app 
 one `MenuBarExtra` scene, Tinycast's own item; everything else visible is
 driven imperatively from AppKit. The AI usage gauge is an `NSStatusItem` its
 coordinator adds and removes (`PlanUsageCoordinator`), since a gauge drawn per
-read and a menu of hosted rows are AppKit's to own. Extension menu extras are dynamic
-`NSStatusItem`s owned entirely by `Features/Extensions/`, through `ExtensionManager`, with no scene
-or lifecycle wiring in the core.
+read and a menu of hosted rows are AppKit's to own.
 
 - **Command palette**: a borderless floating `NSPanel` (`Palette/PalettePanel.swift`) hosting SwiftUI
   via `NSHostingView`, managed by `PaletteWindowController`. It toggles between a compact bar and the
@@ -178,11 +176,9 @@ Three rules decide where new work runs:
 
 - **A role is Tinycast.** A `ProcessRole` runs this executable, so it holds Tinycast's privacy grants,
   Keychain items, preferences and `AppPaths`, and only Tinycast's own code runs in one. Code from anyone
-  else, an extension's above all, never runs as a role, so it never holds Tinycast's identity. How
-  extensions run is not decided yet.
+  else never runs as a role, so it never holds Tinycast's identity.
 - **The main app is the hub.** Only it runs engines. Another process asks it for work and mirrors what it
-  knows, and never talks to a third: Settings sends extension changes to the main app rather than running
-  them.
+  knows, and never talks to a third: Settings sends work to the main app rather than running it.
 - **A process lives as long as its work.** On macOS 27 a long-lived process keeps the pages its freed
   memory used, so work with a large passing peak gets a process that exits when the work ends. A headless
   Swift process also costs about 4 MB before it does anything, so always-on work joins a process that is
@@ -192,8 +188,7 @@ Three rules decide where new work runs:
 `App/ProcessLink+Role.swift` starts this one as a role. A role speaks this build's `Codable` types, so
 both ends must be one build: `Platform/LaunchedExecutable.swift` pins the executable's file identity at
 launch, and a role never starts once an update or a rebuild has replaced it; Settings then offers a
-relaunch. Code built apart from Tinycast, such as an extension, declares the Tinycast API version it
-supports instead.
+relaunch.
 
 ## The Settings process
 
@@ -234,15 +229,11 @@ and nothing is copied.
   and `AppSettings.reload()` switches over every `AppSettingsKey`, so a new key fails to build until it
   is adopted.
 - **Work only the main app can do** goes as a `SettingsAction`: the palette editors, the file index, the settings file and Support.
-  Extension changes use the same request and reply
-  lifecycle. Losing the connection finishes all pending requests. What only the main app
+  What only the main app
   knows comes back as `MainAppStatus`, rebuilt under observation and sent when it changes. Panes reach
   both through `MainAppLink` in the environment.
 - **Shortcut recording** pauses the main app's engines through `HotKeyManager.isRecordingInSettings`; the
   child's own `HotKeyManager` is loaded but never activated, so it registers nothing.
-- **Extensions** never run in Settings. `ExtensionLibrary` reads the catalog from disk and mirrors the
-  rest. The main app answers extension library requests. Native extension execution can have its own
-  process and permission model without changing how Settings talks to the main app.
 
 ## Observation
 
@@ -297,8 +288,7 @@ Tinycast/
                     AppDisplayName,
                     NotificationToken, AppPaths, Signposts, HealthTicker, Memo, ActivationPolicy,
                     PipeFraming, ProcessLink, ProcessDisplayName, LaunchedExecutable,
-                    Images/, Compression/
-  Resources/        RaycastRuntime.generated.js, the embedded extension runtime
+                    Images/
   Palette/          the palette shell: PalettePanel, PaletteWindowController, RootPaletteView,
                     the PaletteScreen protocol, PaletteCoordinator, PaletteState, PaletteMode
   Windows/          the non-palette AppKit surfaces: AppWindowController, Dialog/, HUD/, About/
@@ -309,7 +299,6 @@ Tinycast/
     Launcher/ Clipboard/ Calculator/
     Snippets/ SystemActions/ HotKeys/
     Onboarding/ AI/ Settings/
-    Extensions/
         Model/      pure: the harness inputs
         Service/    effects: stores, monitors, runners, AppKit glue
         UI/         screens, views, and the feature's coordinator

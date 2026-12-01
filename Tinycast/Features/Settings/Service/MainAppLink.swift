@@ -5,23 +5,16 @@ import AppKit
 @Observable
 final class MainAppLink {
     private(set) var status = MainAppStatus()
-    @ObservationIgnored private(set) lazy var extensions = ExtensionLibrary(mainApp: self)
 
     @ObservationIgnored private let link: ProcessLink<SettingsWire.ToMainApp, SettingsWire.ToSettings>
     @ObservationIgnored private let mirror: SharedStateMirror
     @ObservationIgnored private unowned let core: AppCore
-    private struct PendingCall {
-        let reply: CheckedContinuation<SettingsWire.Reply, Error>
-        let onProgress: (ExtensionCallEvent) -> Void
-    }
-
     private enum CloseState {
         case open
         case waiting((() -> Void)?)
         case ready
     }
 
-    @ObservationIgnored private var calls: [UUID: PendingCall] = [:]
     @ObservationIgnored private var closeTimeout: Task<Void, Never>?
     @ObservationIgnored private var closeState = CloseState.open
 
@@ -61,52 +54,7 @@ final class MainAppLink {
         NSRunningApplication(processIdentifier: getppid())?.activate(from: .current)
     }
 
-    func call(
-        _ call: ExtensionCall, onEvent: @escaping (ExtensionCallEvent) -> Void = { _ in }
-    ) async -> ExtensionCallResult {
-        do {
-            guard case .extensions(let result) = try await request(.extensions(call), onProgress: onEvent)
-            else { throw CocoaError(.coderReadCorrupt) }
-            return result
-        } catch is CancellationError {
-            return ExtensionCallResult()
-        } catch {
-            return ExtensionCallResult(error: error.localizedDescription)
-        }
-    }
-
-    private func request(
-        _ call: SettingsWire.Call, onProgress: @escaping (ExtensionCallEvent) -> Void = { _ in }
-    ) async throws -> SettingsWire.Reply {
-        try Task.checkCancellation()
-        guard acceptsRequests else { throw SettingsWire.Failure.disconnected }
-        mirror.flush()
-        let id = UUID()
-        let reply = try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
-                calls[id] = PendingCall(reply: continuation, onProgress: onProgress)
-                link.send(.call(id, call))
-            }
-        } onCancel: {
-            Task { @MainActor [weak self] in self?.cancel(id) }
-        }
-        try Task.checkCancellation()
-        switch reply {
-        case .cancelled: throw CancellationError()
-        case .failure(let message): throw SettingsWire.Failure(errorDescription: message)
-        default: return reply
-        }
-    }
-
-    private func cancel(_ id: UUID) {
-        link.send(.cancelCall(id))
-        calls.removeValue(forKey: id)?.reply.resume(throwing: CancellationError())
-    }
-
     private func didClose() {
-        let pending = calls.values
-        calls.removeAll()
-        for call in pending { call.reply.resume(throwing: SettingsWire.Failure.disconnected) }
         if case .open = closeState {
             core.terminate()
         } else {
@@ -149,10 +97,6 @@ final class MainAppLink {
             link.send(.activate(id))
         case .changed(let change):
             mirror.apply(change)
-        case .extensionProgress(let id, let event):
-            calls[id]?.onProgress(event)
-        case .reply(let id, let reply):
-            calls.removeValue(forKey: id)?.reply.resume(returning: reply)
         case .readyToClose:
             finishClosing()
         case .status(let status):

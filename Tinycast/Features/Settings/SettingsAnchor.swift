@@ -60,16 +60,6 @@ extension SettingsAnchor {
     static let clipboardDisabledApplications = Self(
         tab: .clipboard, title: "Excluded Applications")
 
-    static let extensionsExtensions = Self(tab: .extensions, title: "Extensions")
-    static let extensionsCompatibility = Self(tab: .extensions, title: "Compatibility")
-    static let extensionsInstalled = Self(
-        tab: .extensions,
-        title: LocalizedStringResource("extensions-installed-section", defaultValue: "Installed"))
-    static let extensionsInstall = Self(
-        tab: .extensions,
-        title: LocalizedStringResource("extensions-install-section", defaultValue: "Install"))
-    static let extensionsStorage = Self(tab: .extensions, title: "Storage")
-
     static let permissionsAccessibility = Self(tab: .permissions, title: "Accessibility")
 
     static let aboutAbout = Self(tab: .about, title: "About")

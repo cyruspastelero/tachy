@@ -8,7 +8,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
         case quickAction
         case snippet
         case systemAction
-        case extensionCommand
 
         var descriptor: KindDescriptor {
             switch self {
@@ -42,12 +41,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
                     label: "System Action", sectionTitle: "System Actions",
                     openVerb: "Run System Action", canHideFromSearch: true,
                     canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 3)
-            case .extensionCommand:
-                // The label is per-entry, the owning extension's title; this is the fallback.
-                return KindDescriptor(
-                    label: "Extension", sectionTitle: "Extensions",
-                    openVerb: "Run Command", canHideFromSearch: true,
-                    canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 3)
             }
         }
     }
@@ -77,19 +70,17 @@ struct AppEntry: Identifiable, Hashable, Sendable {
     var settingsOwner: SettingsTab?
     /// Secondary label beside the name, for an entry whose name alone can't say what it acts on.
     var subtitle: String?
-    /// Background-refresh dot for a scheduled extension command; nil everywhere else.
-    var backgroundRefresh: ExtensionRefreshState?
     /// Ranked like the name: a translation, a rename, `CFBundleAlternateNames`.
     var alternateTitles: [String] = []
     /// Per-item symbol, for the one kind whose glyph is the user's choice. Nil elsewhere.
     var symbolName: String?
-    /// Found by, never ranked by: a declared name, an extension's keywords.
+    /// Found by, never ranked by: a declared name.
     var keywords: [String] = []
     /// Moves when the bundle's icon changes on disk, retiring the cached bitmap. Applications only.
     var iconStamp: Int = 0
     /// Set by the feature that produced the entry when its glyph isn't derivable from `kind`.
     var iconOverride: EntryIcon?
-    /// What this entry comes from — an extension's title. Labels the row; ranks as a subtitle.
+    /// What this entry comes from. Labels the row; ranks as a subtitle.
     var ownerName: String?
     /// When it landed on disk, so a fresh install can be suggested before its first open.
     var installedAt: Date?
@@ -132,8 +123,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
             return bundleID.map { .settingsPane(bundleID: $0) }
         case .command, .quickAction, .systemAction, .snippet:
             return HotKeyAction(entryID: id)
-        case .extensionCommand:
-            return nil
         }
     }
 
@@ -165,7 +154,7 @@ struct AppEntry: Identifiable, Hashable, Sendable {
             }
             return .tile(symbol: action.sfSymbol, tint: action.tint)
         case .snippet: return .tile(symbol: "text.quote", tint: SettingsTab.snippets.tint)
-        case .application, .systemSettings, .extensionCommand:
+        case .application, .systemSettings:
             return .symbol(symbolName ?? "questionmark")
         }
     }
@@ -276,7 +265,6 @@ final class AppIndex {
 
     private var discoveredEntries: [AppEntry] = []
     private var customQuickActionEntries: [AppEntry] = []
-    private var extensionEntries: [AppEntry] = []
     /// The catalog's commands a disabled feature hides; the Commands slice is recomputed from it.
     private(set) var hiddenCommands: Set<CommandID> = []
     /// Kept out of launcher search by a "Show in launcher" switch, yet still runnable by shortcut.
@@ -344,12 +332,6 @@ final class AppIndex {
         let entries = actions.sorted(by: CustomQuickAction.precedes).map(AppEntry.init)
         guard entries != customQuickActionEntries else { return }
         customQuickActionEntries = entries
-        publishEntries()
-    }
-
-    func setExtensionCommands(_ entries: [AppEntry]) {
-        guard entries != extensionEntries else { return }
-        extensionEntries = entries
         publishEntries()
     }
 
@@ -508,7 +490,7 @@ final class AppIndex {
         let updated =
             discoveredEntries
             + Self.named(
-                extensionEntries + snippetEntries
+                snippetEntries
                     + Self.systemActionEntries + quickActionEntries
                     + commandEntries)
         guard updated != searchEntries else { return }
@@ -629,12 +611,9 @@ final class AppIndex {
                 && !($0.bundleID?.hasPrefix(Self.ownBundlePrefix) ?? false)
         }
         return LauncherSuggestions.select(from: eligible, now: usage.now) { entry in
-            // `hotKeyAction` is nil for an extension command, whose shortcut is keyed by entry ID.
-            let action: HotKeyAction? =
-                entry.kind == .extensionCommand ? .extensionCommand(entryID: entry.id) : entry.hotKeyAction
-            return LauncherSuggestions.Traits(
+            LauncherSuggestions.Traits(
                 signals: signals(for: entry, usage: usage), installedAt: entry.installedAt,
-                hasHotKey: action.flatMap(hotKeys.binding(for:)) != nil,
+                hasHotKey: entry.hotKeyAction.flatMap(hotKeys.binding(for:)) != nil,
                 priority: CommandCatalog.command(for: entry)?.suggestionPriority)
         }
     }

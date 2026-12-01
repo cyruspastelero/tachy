@@ -505,7 +505,6 @@ enum SettingsTab: Sendable {
     case ai, quickActions, snippets, commands
     var tint: IconTint { .gray }
 }
-enum ExtensionRefreshState: Hashable, Sendable { case idle }
 enum EntryIcon: Hashable, Sendable {
     case file(stamp: Int), symbol(String), tile(symbol: String, tint: IconTint)
 }
@@ -531,7 +530,7 @@ enum HotKeyAction: Hashable, Sendable {
     case togglePalette, command(CommandID)
     case app(bundleID: String), settingsPane(bundleID: String), quickAction(id: UUID)
     case systemAction(id: SystemAction.ID)
-    case snippet(id: UUID), extensionCommand(entryID: String)
+    case snippet(id: UUID)
     init?(entryID: String) { nil }
 }
 struct OtherEntry<Tag: Sendable>: Sendable {

@@ -9,7 +9,6 @@ final class LauncherCoordinator {
     private let settingsCoordinator: SettingsCoordinator
     private let systemActionCoordinator: SystemActionCoordinator
     private let snippetCoordinator: SnippetCoordinator
-    private let extensionCoordinator: ExtensionCoordinator
     private unowned let core: AppCore
 
     init(
@@ -19,7 +18,6 @@ final class LauncherCoordinator {
         settingsCoordinator: SettingsCoordinator,
         systemActionCoordinator: SystemActionCoordinator,
         snippetCoordinator: SnippetCoordinator,
-        extensionCoordinator: ExtensionCoordinator,
         core: AppCore
     ) {
         self.ranking = ranking
@@ -28,15 +26,12 @@ final class LauncherCoordinator {
         self.settingsCoordinator = settingsCoordinator
         self.systemActionCoordinator = systemActionCoordinator
         self.snippetCoordinator = snippetCoordinator
-        self.extensionCoordinator = extensionCoordinator
         self.core = core
     }
 
     // MARK: - Activation
 
-    func launch(
-        _ app: AppEntry, searchQuery: String? = nil, arguments: [String: String] = [:]
-    ) {
+    func launch(_ app: AppEntry, searchQuery: String? = nil) {
         // A category word is no search for the row: learning it would rank the row under "s".
         if !CommandCatalog.isQueryDriven(app) {
             let term = searchQuery.flatMap {
@@ -70,11 +65,6 @@ final class LauncherCoordinator {
             systemActionCoordinator.runSystemAction(id: action.id)
             return
         }
-        // Before the palette hides: a view command takes the palette over rather than closing it.
-        if app.kind == .extensionCommand {
-            extensionCoordinator.runExtensionCommand(app, arguments: arguments)
-            return
-        }
         let previous = windowController.previousTarget
         paletteCoordinator.hidePalette(restoreFocus: false)
         switch app.kind {
@@ -86,7 +76,7 @@ final class LauncherCoordinator {
         case .snippet:
             guard let snippetID = StoredSnippet.id(fromEntryID: app.id) else { return }
             snippetCoordinator.expandSnippet(id: snippetID, target: previous)
-        case .command, .quickAction, .systemAction, .extensionCommand:
+        case .command, .quickAction, .systemAction:
             break  // handled above
         }
     }
@@ -145,16 +135,6 @@ final class LauncherCoordinator {
     func showInFinder(_ app: AppEntry) {
         paletteCoordinator.hidePalette(restoreFocus: false)
         AppLauncher.showInFinder(app.url)
-    }
-
-    func argumentValues(for entry: AppEntry) -> [String: String] {
-        let palette = core.palette
-        var values: [String: String] = [:]
-        for argument in extensionCoordinator.commandArguments(for: entry) ?? [] {
-            let typed = palette.commandArguments[PaletteState.argumentKey(entry.id, argument.name)]
-            if let typed, !typed.isEmpty { values[argument.name] = typed }
-        }
-        return values
     }
 
     /// Focus is never handed back: the relaunch takes it, or the app that refused has it.

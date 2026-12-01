@@ -8,7 +8,6 @@ enum PaletteMode: String, CaseIterable, Identifiable {
     case calculatorHistory
     case snippets
     case snippetEditor
-    case extensionCommand
 
     var id: String { rawValue }
 
@@ -24,7 +23,6 @@ enum PaletteMode: String, CaseIterable, Identifiable {
         case .aiHistory: return "clock.arrow.circlepath"
         case .calculatorHistory: return "plus.forwardslash.minus"
         case .snippets, .snippetEditor: return "curlybraces"
-        case .extensionCommand: return "puzzlepiece.extension"
         }
     }
     var placeholder: String {
@@ -37,8 +35,6 @@ enum PaletteMode: String, CaseIterable, Identifiable {
             return String(localized: "Do math, convert units, or search your past calculations…")
         case .snippets: return String(localized: "Search snippets…")
         case .snippetEditor: return String(localized: "Snippet editor")
-        // Replaced by the command's own `searchBarPlaceholder` whenever it declares one.
-        case .extensionCommand: return String(localized: "Search…")
         }
     }
 }

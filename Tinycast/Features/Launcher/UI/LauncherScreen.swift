@@ -137,25 +137,6 @@ struct LauncherScreen: PaletteScreen {
         rows.indices.contains(selection) ? rows[selection] : nil
     }
 
-    /// What the controls are is the owning feature's business; this only forwards.
-    func headerAccessory(
-        at selection: Int, focus: FocusState<String?>.Binding
-    )
-        -> PaletteHeaderAccessory?
-    {
-        guard let entry = entry(at: selection) else { return nil }
-        return ExtensionArgumentsAccessory.make(
-            entry: entry, coordinator: core.extensionCoordinator,
-            values: { name in headerFieldBinding(entry: entry, name: name) },
-            focus: focus, metrics: core.settings.interfaceSize.metrics,
-            onSubmit: { activate(at: selection) })
-    }
-
-    private func headerFieldBinding(entry: AppEntry, name: String) -> Binding<String> {
-        let key = PaletteState.argumentKey(entry.id, name)
-        return Binding(get: { vm.commandArguments[key] ?? "" }, set: { vm.commandArguments[key] = $0 })
-    }
-
     private func entry(at selection: Int) -> AppEntry? {
         guard case .entry(let app) = row(at: selection) else { return nil }
         return app
@@ -211,8 +192,7 @@ struct LauncherScreen: PaletteScreen {
         case .color(let color):
             core.clipboardCoordinator.copyColor(color, as: ColorFormat.primary(for: color))
         case .entry(let app):
-            core.launcherCoordinator.launch(
-                app, searchQuery: vm.query, arguments: core.launcherCoordinator.argumentValues(for: app))
+            core.launcherCoordinator.launch(app, searchQuery: vm.query)
         case .fallback(let fallback, _):
             core.fallbackCoordinator.run(fallback, query: vm.query)
         case nil: break
@@ -406,8 +386,7 @@ struct LauncherScreen: PaletteScreen {
                 openActions()
             },
             onActivate: {
-                core.launcherCoordinator.launch(
-                    $0, searchQuery: vm.query, arguments: core.launcherCoordinator.argumentValues(for: $0))
+                core.launcherCoordinator.launch($0, searchQuery: vm.query)
             },
             onActions: { app in
                 if let index = rows.firstIndex(of: .entry(app)) { vm.selection = index }
