@@ -26,19 +26,22 @@ your clipboard, talk to the internet or run someone else's code.
 - Expands text snippets
 - Runs system actions such as lock, sleep and empty trash, and asks before the destructive ones
 - Lets you bind your own global shortcuts
+- Optional AI chat and quick actions through your own endpoint: any OpenAI-compatible server, such as
+  a LiteLLM proxy or a local Ollama, with your own key
 
 ## What it leaves out
 
-AI chat, extensions, plugins and MCP servers, dictation, iCloud sync, calendar, camera, window
-management, file search, notes, quicklinks, the emoji picker and the auto-updater. All of it is gone,
-not just switched off.
+Extensions, plugins and MCP servers, AI tools that run programs on your Mac, dictation, iCloud sync,
+calendar, camera, window management, file search, notes, quicklinks, the emoji picker and the
+auto-updater. All of it is gone, not just switched off.
 
 ## Security
 
 This is the reason Tachy exists, so it comes before features.
 
-- **No network.** The goal is an app with no network code at all. Removing what's left is the work
-  in progress right now.
+- **No network unless you ask for it.** The only connection Tachy makes is to the AI endpoint you add
+  yourself. It must be HTTPS, or a server on your own Mac, and your key stays in the Keychain. Removing
+  every other network call is the work in progress right now.
 - **No third-party code.** No extension runtime and no JavaScript engine, so nothing you install can
   run inside Tachy.
 - **Fewer permissions.** No camera, microphone, calendar or iCloud access.
