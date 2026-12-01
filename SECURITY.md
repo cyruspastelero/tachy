@@ -1,30 +1,25 @@
-# Security Policy
+# Security
 
-## Reporting a Vulnerability
+## Reporting a problem
 
-Report privately through GitHub: **Security** tab → **Report a vulnerability**.
+Please report privately: go to the **Security** tab of this repository and choose **Report a
+vulnerability**. Don't open a public issue for it.
 
-Include your macOS version, the Tinycast version and channel, reproduction steps, and the impact.
-Please don't disclose publicly until it's fixed.
+Include your macOS version, the Tachy commit or version, the steps to reproduce it and what an
+attacker could do with it. If an AI tool found the problem, say so, and check it yourself first.
 
-If an AI tool found the problem, say so, and confirm it yourself before you report it. A made-up
-report gets an instant block.
+We'll reply as soon as we can and keep you posted until it's fixed.
 
-We'll respond as quickly as we can and keep you posted.
+## What we care about most
 
-## Supported Versions
+- **Clipboard history**: anything that saves a copy it shouldn't, or exposes history on disk.
+- **Network**: Tachy should never reach the network. Any path that does is high severity.
+- **Accessibility and keyboard access**: anything that widens what the paste or snippet permissions
+  allow, or captures keystrokes it shouldn't.
+- **Settings file**: a settings change that grants a capability or runs a command.
 
-Current stable and beta only. Update (`brew upgrade --cask tinycast`) before reporting.
+Out of scope: attacks that already need code execution or admin rights on the Mac.
 
-## Scope
+## Supported versions
 
-Of particular interest:
-
-- **Accessibility (TCC)**: anything that widens what the paste grant enables.
-- **Clipboard history**: text and images cached on disk; unintended exposure or capture.
-- **Network**: Tinycast is offline by default and every networked feature is consent-gated. A path
-  that reaches the network without consent, or survives consent being withdrawn, is high severity.
-- **Hotkeys**: the in-house hotkey stack and the Input Monitoring grant.
-- **Signing and distribution**: the DMG and Homebrew cask chain.
-
-Out of scope: anything needing existing code execution or admin rights on the machine.
+Only the latest commit on `main` until the first release.
