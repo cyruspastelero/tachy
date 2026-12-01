@@ -106,10 +106,10 @@ enum SettingsSearchCatalog {
     // Pane order, then section order within a pane, so this reads as a table of contents.
 
     static let entries: [SettingsSearchEntry] =
-        general + iCloudSync + applications + systemSettings + systemActions + commands + quicklinks
+        general + applications + systemSettings + systemActions + commands + quicklinks
         + appleShortcuts + fallbacks + clipboard + snippets + fileSearch + windowManagement
         + navigation + notes + calendar + emoji + ai + quickActions + dictation + extensions + permissions
-        + backup + about
+        + about
 
     private static let general: [SettingsSearchEntry] = [
         .init(pane: .general, keywords: ["preferences", "settings"]),
@@ -190,7 +190,10 @@ enum SettingsSearchCatalog {
             keywords: ["reset", "history", "order", "privacy"]),
         .init(
             group: .generalDeepLinks, "Deeplinks",
-            keywords: ["link", "url", "tinycast://", "allow", "karabiner", "shortcuts", "automation"])
+            keywords: ["link", "url", "tinycast://", "allow", "karabiner", "shortcuts", "automation"]),
+        .init(
+            .generalSettingsFile, "Sync settings file",
+            keywords: ["settings.json", "config", "json", "dotfiles", ".config", "edit"])
     ]
 
     private static let applications: [SettingsSearchEntry] = [
@@ -670,41 +673,6 @@ enum SettingsSearchCatalog {
         .init(
             .permissionsMicrophone, "Microphone",
             keywords: ["dictation", "recording", "privacy", "grant"])
-    ]
-
-    private static let iCloudSync: [SettingsSearchEntry] = [
-        .init(pane: .iCloudSync, keywords: ["icloud", "sync", "cloud", "cloudkit", "other macs"]),
-        .init(.iCloudSyncSwitch, "Sync with iCloud", keywords: ["turn on", "enable", "sync"]),
-        .init(
-            group: .iCloudSyncContent, "Synced Content",
-            keywords: [
-                "notes", "snippets", "quicklinks", "chats", "extensions", "presets", "clipboard", "images"
-            ]),
-        .init(group: .iCloudSyncGeneral, "Synced Settings", keywords: ["appearance", "login", "menu bar"]),
-        .init(group: .iCloudSyncNotSynced, "Not Synced", keywords: ["copied files", "passwords", "excluded"]),
-        .init(group: .iCloudSyncMacs, "Synced Macs", keywords: ["devices", "remove", "rename", "computers"]),
-        .init(.iCloudSyncData, "Delete iCloud Data", keywords: ["reset", "erase", "remove", "cloud data"])
-    ]
-
-    private static let backup: [SettingsSearchEntry] = [
-        .init(
-            pane: .backup,
-            keywords: ["export", "import", "restore", "migrate", "raycast"]),
-        .init(
-            .backupExport, "Export Backup",
-            keywords: ["save", "tinycast file", "archive"]),
-        .init(
-            group: .backupNotIncluded, "Not Included",
-            keywords: ["excluded", "extensions", "chats", "passwords", "api keys"]),
-        .init(
-            .backupImport, "Backup File",
-            keywords: ["restore", "choose", "tinycast file"]),
-        .init(
-            .backupImportFromRaycast, "Raycast Export",
-            keywords: ["migrate", "rayconfig", "passphrase"]),
-        .init(
-            .backupSettingsFile, "Sync settings file",
-            keywords: ["settings.json", "config", "json", "dotfiles", ".config", "edit"])
     ]
 
     private static let about: [SettingsSearchEntry] = [

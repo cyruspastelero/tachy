@@ -454,8 +454,7 @@ the way System Settings draws its sidebar. The Settings sidebar uses the same ti
   a custom colour uses its saved RGBA components, and Automatic colour uses the accent. An Automatic
   shade follows the surface the tile sits on. The gradient and preset swatches live in `Theme.IconTile`.
 - **Built-in entries** declare the tint beside the symbol: `SettingsTab.systemImage` and `.tint`,
-  `CommandID.sfSymbol` and `.tint`, `SystemActionCatalog.symbol(for:)` and `tint(for:)`,
-  `SyncCategory` and `SyncExclusion`'s `.symbol` and `.tint`, `BackupCategory.descriptor`. The
+  `CommandID.sfSymbol` and `.tint`, `SystemActionCatalog.symbol(for:)` and `tint(for:)`. The
   switches are exhaustive, so a new case fails the build until it has both.
 - **User-made entries** keep the symbol the user picked and take their feature tab's tint:
   `SettingsTab.quicklinks.tint` for a quicklink, `.windowManagement` for window commands, layouts and
@@ -469,9 +468,7 @@ the way System Settings draws its sidebar. The Settings sidebar uses the same ti
   subtitle. A Settings list of user-made items, window commands or quick actions draws the same
   symbol and tint as the launcher row; a custom command or quicklink row has no subtitle. The
   Permissions pane's rows are `.feature`: Accessibility takes the Permissions tab's tint, Full Disk
-  Access gray, and Calendars and Microphone the Calendar and Dictation tabs' tints. iCloud Sync gives a
-  row for a whole feature that feature's tab icon, and a row for part of one its own symbol in that
-  feature's tint; General settings are gray. The Backup pane's checkbox grids follow the same rule.
+  Access gray, and Calendars and Microphone the Calendar and Dictation tabs' tints.
 - **Vector only.** `IconCache` cannot draw the rounded design off-main, so `AppIconView` draws
   `EntryIcon.tile` itself; a bitmap consumer of one gets the plain symbol tile.
 
@@ -551,7 +548,7 @@ alike.
 - **Icon.** `DialogRequest.symbol` is required and is always the subject's own glyph: a system
   command passes its `SystemAction.sfSymbol`, so the Restart dialog shows `arrow.clockwise` and
   Empty Trash shows `trash.slash`, the same glyph as the launcher row the user just activated.
-  Custom commands use `terminal`, the backup flows `square.and.arrow.up` / `.down`. Symbols render
+  Custom commands use `terminal`. Symbols render
   through `SymbolImage` (`DesignSystem/SymbolImage.swift`), never raw `Image(systemName:)`, because some
   catalog symbols are bundled template assets rather than SF Symbols; `toggleBluetooth` ships its
   own artwork since the logo is a SIG trademark, and a raw `Image(systemName:)` draws nothing for it.
@@ -788,7 +785,7 @@ system-drawn and a pane reads exactly as macOS System Settings does.
   `Form` row it keeps it. A panel with such a control asks for
   `settingsEditorPanelSurface(controlsOnGlass: false)`, which draws the same glass behind the content.
 - **A secret is a `RevealableSecureField`, never a bare `SecureField`.** One eye, one place, so an API
-  key, a header value and a passphrase all offer the same way to check a pasted value before saving.
+  key and a header value both offer the same way to check a pasted value before saving.
   It re-hides on its own once the field is cleared, and its eye is disabled while it is empty.
   A password field an extension declares, in a form or a preference, is left as it was.
 - **A `TextEditor` ignores `.disabled(_:)` on macOS**: its own and an ancestor's alike. The backing

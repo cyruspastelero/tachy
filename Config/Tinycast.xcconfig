@@ -1,2 +1,2 @@
-// Contributors build self-signed with no iCloud; a signer's own gitignored Local.xcconfig adds it.
+// Contributors build self-signed; a signer's own gitignored Local.xcconfig names the identity.
 #include? "Local.xcconfig"

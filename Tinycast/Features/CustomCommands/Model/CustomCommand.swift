@@ -92,7 +92,7 @@ struct CustomCommand: Codable, Hashable, Identifiable, Sendable {
         return UUID(uuidString: String(entryID.dropFirst(entryIDPrefix.count)))
     }
 
-    // Hand-written, so an added field keeps stored commands and older backups readable.
+    // Hand-written, so an added field keeps stored commands readable.
     private enum CodingKeys: String, CodingKey {
         case id, name, command, isEnabled, showsInRootSearch, loadsShellEnvironment
         case requiresConfirmation, showsConfirmation, arguments, showsOutput, workingDirectory
@@ -245,7 +245,7 @@ final class CustomCommandStore {
         return removed
     }
 
-    /// Replaces the whole set on backup import, dropping invalid and duplicate records.
+    /// Replaces the whole set, dropping invalid and duplicate records.
     @discardableResult
     func replace(with newCommands: [CustomCommand]) -> Int {
         let updated = Self.sanitized(newCommands)

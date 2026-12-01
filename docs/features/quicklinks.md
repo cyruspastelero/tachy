@@ -283,18 +283,6 @@ can't import its own duplicates. Skipped entries are counted and reported in the
 takes a fresh identity for every entry, so it can never collide with a shortcut an existing quicklink
 owns.
 
-Quicklinks and their bindings ride in a native backup's own Quicklinks category, and the settings
-flags in Settings & Shortcuts.
-Unlike `snippetsEnabled`, `quicklinksEnabled` grants no permission class and enables no listening, so
-excluding it would be cargo-culting.
-
-The encrypted `.rayconfig` flow in **Settings → Backup** can import Raycast's quicklinks as an
-independently selectable category. Tinycast reads `name`, `link`, `createdAt` and the optional
-`openWith` / `applicationId` from the export's `quicklinks.quicklinks` collection, resolving an app
-path through `openWithPlatforms` when the field is a platform id. Invalid entries are skipped; valid
-entries merge into the existing library the same way **Import Quicklinks** does. Importing at least
-one turns the feature on; the switch grants no permission class.
-
 ## Standalone harness
 
 ```sh

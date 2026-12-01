@@ -198,7 +198,7 @@ private struct MeetingBrowserPicker: View {
     }
 }
 
-/// Machine-local by nature, so these live on the store and never travel in a backup.
+/// Machine-local by nature, so these live on the store and never travel in the settings file.
 private struct CalendarPickerSection: View {
     @Environment(CalendarStore.self) private var store
     @State private var query = ""

@@ -42,9 +42,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case exportQuicklinks = "command:export-quicklinks"
     case searchSnippets = "command:search-snippets"
     case createSnippet = "command:create-snippet"
-    case exportSettings = "command:export-settings"
-    case importSettings = "command:import-settings"
-    case importFromRaycast = "command:import-from-raycast"
     case checkForUpdates = "command:check-for-updates"
     case settings = "command:settings"
     case about = "command:about"
@@ -119,9 +116,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .exportQuicklinks: return "Export Quicklinks"
         case .searchSnippets: return "Search Snippets"
         case .createSnippet: return "Create Snippet"
-        case .exportSettings: return "Export Backup"
-        case .importSettings: return "Import Backup"
-        case .importFromRaycast: return "Import from Raycast"
         case .checkForUpdates: return "Check for Updates"
         case .settings: return "Tinycast Settings"
         case .about: return "About Tinycast"
@@ -169,9 +163,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .exportQuicklinks: return "square.and.arrow.up.fill"
         case .searchSnippets: return "curlybraces"
         case .createSnippet: return "plus.rectangle.on.rectangle.fill"
-        case .exportSettings: return "square.and.arrow.up.fill"
-        case .importSettings: return "square.and.arrow.down.fill"
-        case .importFromRaycast: return "arrow.down.doc.fill"
         case .checkForUpdates: return "arrow.down.circle.fill"
         case .settings: return "gearshape.fill"
         case .about: return "info.circle.fill"
@@ -201,7 +192,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .createWindowLayout, .captureWindowLayout, .switchRoom, .createRoom,
             .switchToPreviousRoom, .tidyCurrentRoom:
             return .mint
-        case .exportSettings, .importSettings, .importFromRaycast: return .cyan
         case .support: return .pink
         }
     }

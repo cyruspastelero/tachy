@@ -73,9 +73,6 @@ final class OnboardingCoordinator {
         controller.show(chrome: chrome, orderFront: false) {
             OnboardingView(
                 model: model,
-                runImport: { [weak self] in
-                    if let self { model.run(core: core) }
-                },
                 finish: { [weak self] in self?.finishOnboarding(model) },
                 setMarkAnchor: { [weak chrome] in chrome?.markAnchor = $0 }
             )

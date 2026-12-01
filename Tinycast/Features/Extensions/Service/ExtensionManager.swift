@@ -318,7 +318,7 @@ final class ExtensionManager: ExtensionRuntimeDelegate, ExtensionHostContext {
         return failed
     }
 
-    /// Store installs: the ones another Mac can fetch again by handle and name.
+    /// Store installs: the ones that can be fetched again by handle and name.
     var storeInstalled: [InstalledExtension] {
         let tracked = storeVersions.tracked
         return installed.filter { tracked.contains($0.manifest.name) }

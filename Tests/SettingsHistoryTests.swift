@@ -57,8 +57,8 @@ struct SettingsHistoryTests {
         history.select(.general)
         expect(!history.canGoBack, "re-selecting the current pane pushes nothing")
 
-        history.select(.backup)
-        history.select(.backup)
+        history.select(.about)
+        history.select(.about)
         history.goBack()
         expect(history.current == .general, "and one Back still reaches the pane before it")
     }

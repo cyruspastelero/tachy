@@ -9,10 +9,8 @@ another app.
 - **Snippets are channel-isolated and path-identified.** They persist under
   `~/Library/Application Support/<bundle-id>/Snippets/` unless the user chooses a folder;
   `StoredSnippet.ID` is the standardized source path, and an external rename is a delete plus a create.
-  Across Macs, [iCloud Sync](icloud-sync.md) knows a snippet by its file name alone, since each Mac's
-  folder differs; one deleted on another Mac goes to the Trash.
 - **The feature ships off, and its enable switch doubles as keyword-expansion consent.**
-  `snippetsEnabled` is excluded from settings backups, and Accessibility (the only permission it needs,
+  Accessibility (the only permission it needs,
   since the listen-only tap needs nothing more) may be requested **only** from that explicit Settings
   gesture, never from startup, callbacks, watchers or health checks.
 - **All of `Model/` and `Service/` compiles into `SnippetsTests`** (it globs both), so the model, Markdown
@@ -38,8 +36,7 @@ Each app channel owns a separate library:
 **Snippets Folder** in the Snippets pane, or `snippets.folder` in the [settings file](settings-file.md),
 points the library at another folder, absolute or under `~/`, as it is: nothing moves out of the old one.
 `AppPaths.contentFolder` resolves it once, so a folder that is a symlink lists like any other, and
-`SnippetsStore.relocate` stops, swaps and reloads. The folder is excluded from backups, since it names
-a place on this Mac.
+`SnippetsStore.relocate` stops, swaps and reloads.
 
 Debug (`com.abueammar.tinycast.dev`), beta, and stable therefore never share snippet files. The storage
 root and bundle identifier are injectable in the standalone harness so tests cannot touch a real
@@ -51,7 +48,7 @@ record plus creation of a new one. Saving always updates the existing path; crea
 the same name uses distinct filename suffixes.
 
 The first load creates the folder and nothing else: a new channel starts with an empty library, and
-snippets only ever arrive from the editor or a Raycast import. Malformed Markdown is reported per file
+snippets only ever arrive from the editor or a link. Malformed Markdown is reported per file
 while valid files stay available.
 
 The store runs only while the feature is enabled: launch starts it for an enabled feature, and a
@@ -64,22 +61,7 @@ requests Accessibility, and it ships off. Switching it off is a full teardown (t
 the store and its watchers stop, and the launcher section disappears) while the files and the toggle
 states survive for re-enabling. "Show in launcher" takes the section and the two Snippet commands out
 of the launcher together; keyword expansion and the browser's shortcut keep working.
-`snippetsShowInLauncher` travels in settings backups; `snippetsEnabled` deliberately does not, so an
-import can never enable keystroke listening, which is why either importer's summary says the switch is
-still off when snippets land, so a dormant keyword doesn't read as a broken one. `AppCore`'s settings
-sinks re-project on every change.
-
-## Importing from Raycast
-
-The encrypted `.rayconfig` flow in **Settings → Backup** can import Raycast's built-in snippets as
-an independently selectable category. Tinycast reads `title`, `text` and the optional `keyword` from
-the export's `snippets.snippets` collection. Invalid entries are skipped; valid entries are added in
-source order without overwriting the existing library. Duplicate names receive the same filename
-suffixes as snippets created in Tinycast, and duplicate keywords are preserved.
-
-Imported snippets are enabled and launcher-visible, with their confirmation off. Importing
-never enables automatic keyword expansion. A failure writing the snippet files is reported in the
-import summary without aborting the settings and clipboard categories the user also selected.
+`AppCore`'s settings sinks re-project on every change.
 
 ## Markdown format
 
@@ -190,8 +172,7 @@ The browser stays reachable by its global shortcut, and the editor from the pane
 
 Automatic keyword expansion comes with the feature switch: enabling snippets in
 **Settings → Snippets** first shows an explanation, then stores the flag and requests Accessibility if
-it is missing. The flag is intentionally excluded from settings backups, so importing a backup cannot
-enable keystroke listening.
+it is missing.
 
 **Accessibility is the only permission snippets need.** The keyword listener installs a listen-only
 `CGEventTap`, which the Accessibility grant already authorizes, the same grant `HyperKeyTap` uses for
@@ -305,8 +286,7 @@ deleted files are in [hotkeys.md](hotkeys.md#persistence).
 ## Confirmation HUD
 
 The confirmation is per snippet and off by default: the only gate is `show_confirmation: true`, set
-from the launcher editor. Nothing about it reaches settings backups.
-The feature switch, which carries keyword-monitoring consent, is likewise excluded from backups.
+from the launcher editor.
 
 `MessageHUDController` is shared rather than snippet-specific. It takes a message and a `DialogTone`
 (defaulting to `.success`), the same tone vocabulary `DialogController`'s dialogs use, so a

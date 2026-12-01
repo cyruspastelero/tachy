@@ -200,7 +200,7 @@ struct AISettingsView: View {
         } header: {
             SettingsSectionHeader(.aiConversations)
         } footer: {
-            Text("Conversations stay on this Mac, outside settings backups.")
+            Text("Conversations stay on this Mac.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

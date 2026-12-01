@@ -174,8 +174,7 @@ re-runs the query.
 
 ## Scopes and ignore patterns
 
-Scopes are stored tilde-abbreviated in `fileSearchScopes` so a backup taken on one machine still points
-somewhere on another; `/` is shown as the startup volume's name. The helper resolves each root with
+Scopes are stored tilde-abbreviated in `fileSearchScopes`; `/` is shown as the startup volume's name. The helper resolves each root with
 `realpath`, since FSEvents reports real paths.
 
 `FileSearchIgnoreList` compiles each pattern once into one of three buckets:
@@ -315,7 +314,7 @@ nothing.
 
 A Files row is not an `AppEntry`: no `Kind`, ranking, alias or Hide from Search. Files and folders
 can be favorited through ⌘K or ⇧⌘F in either screen; their saved paths join the launcher’s Favorites
-section, share its reordering and ⌘-digit slots, and survive relaunch and settings backups. Explicit
+section, share its reordering and ⌘-digit slots, and survive relaunch. Explicit
 favorites remain searchable by filename at any query length with **Show in launcher** off. Matching
 favorites lead indexed file hits in the Files section, with repeated paths removed and the same
 five-row cap. Disabling File Search hides file favorites without deleting them. It is
@@ -330,8 +329,8 @@ fitted cache, purged when the palette hides.
 Settings ▸ File Search owns the `fileSearchEnabled` switch, which is off when its preference is absent,
 the **Show in launcher** switch beneath it, along with the Full Disk Access status, the index status and **Rebuild Index**, the scope list
 with **Include hidden files** (`fileSearchIncludesHiddenFiles`), the ignore patterns and the Search Files
-command row. The lists are ordinary settings carried by Tinycast
-settings backups; importing them grants no permission.
+command row. The lists are ordinary settings carried by
+`settings.json`; importing them grants no permission.
 
 `AppCore` observes the switch and asks `FileSearchCoordinator` to project `CommandID.searchFiles` into
 the launcher and to start or stop `FileIndexer`; a second observation hands it the new policy when either

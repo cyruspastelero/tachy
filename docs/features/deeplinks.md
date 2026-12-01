@@ -57,8 +57,7 @@ Settings shortcut field; only the Settings window sets it.
   it adds anything.
 - **A quicklink never opens a quicklink.** Its own-scheme link runs in-process and synchronously, so
   a quicklink that reached itself would recurse forever. `DeepLinkSource.mayRun(_:)` refuses it.
-- **Consent never travels.** `allowedDeepLinks` is excluded from backups and from
-  `settings.json`, since each entry lets any app or web page run a command unasked.
+- **Consent never travels.** `allowedDeepLinks` is excluded from `settings.json`, since each entry lets any app or web page run a command unasked.
 
 ## Links
 

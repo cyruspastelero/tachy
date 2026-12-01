@@ -16,8 +16,7 @@ hero shares the checkout page's brief offer copy from `website/src/data/support.
   A withheld ask leaves the anchor alone, so it is still owed and the pump comes back in ten minutes rather than a month.
 - **The checkbox defaults on, and off leaves one ask a year.** `AppSettings.supportRemindersEnabled`
   reads `defaults.object(forKey:) == nil || defaults.bool(forKey:)`, so absence is on and a stored
-  `false` survives. It rides a settings backup: it grants no capability, it silences a prompt, and a
-  user who turned it off should stay off across a restore. Off, only
+  `false` survives. Off, only
   `SupportReminderSchedule.givingWeek(in:)` asks.
 - **The schedule state is a file, not a default.** `support-reminder.json` lives under
   `AppPaths.applicationSupport()`, not `caches()`: a purged cache would reset the anchor and ask

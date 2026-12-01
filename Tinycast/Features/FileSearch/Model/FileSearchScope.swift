@@ -2,7 +2,7 @@ import Foundation
 
 /// The configured scopes are the crawl roots: only what lies under one is indexed or searched.
 enum FileSearchScope {
-    /// Stored tilde-abbreviated, so a backup stays portable.
+    /// Stored tilde-abbreviated, so a settings file stays portable.
     static let defaultScopes = ["~"]
 
     static func expand(_ scope: String, homeDirectory: URL) -> URL {

@@ -74,5 +74,5 @@ website/media/
 website/worker/worker-configuration.d.ts
 website/.dev.vars
 
-# A signer's own build settings: identity, team, iCloud entitlements, profile.
+# A signer's own build settings: identity, team.
 Config/Local.xcconfig

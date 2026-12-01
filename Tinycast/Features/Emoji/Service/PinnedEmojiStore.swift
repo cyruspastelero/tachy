@@ -17,7 +17,7 @@ final class PinnedEmojiStore {
         glyphs = Self.normalized(Self.stored(at: fileURL))
     }
 
-    /// Adopts pins another process wrote, as Settings' own does on a backup import.
+    /// Adopts pins another process wrote.
     func reload() {
         let stored = Self.normalized(Self.stored(at: fileURL))
         if stored != glyphs { glyphs = stored }
@@ -37,7 +37,7 @@ final class PinnedEmojiStore {
         didChange()
     }
 
-    /// Restores authored pins from a backup, preserving order while dropping invalid duplicates.
+    /// Restores authored pins, preserving order while dropping invalid duplicates.
     func replace(_ imported: [String]) {
         glyphs = Self.normalized(imported)
         didChange()

@@ -617,11 +617,6 @@ enum Permissions {
     static func isAccessibilityTrusted() -> Bool { isTrusted }
 }
 
-enum BackupActions {
-    static func chooseSaveLocation(named: String) -> URL? { nil }
-    static func chooseJSONFile() -> URL? { nil }
-}
-
 @MainActor
 enum QuicklinkLauncher {
     struct Opened { let link: String; let app: String? }

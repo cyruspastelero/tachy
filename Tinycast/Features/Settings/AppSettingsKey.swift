@@ -1,6 +1,6 @@
 import Foundation
 
-/// The UserDefaults keys `AppSettings` owns; `CaseIterable` so the backup harness enumerates them.
+/// The UserDefaults keys `AppSettings` owns; `CaseIterable` so a reload adopts every one.
 enum AppSettingsKey: String, CaseIterable {
     // Every raw value is spelled out so renaming a case can never rename a persisted key.
     case clipboardEnabled = "clipboardEnabled"
@@ -125,8 +125,5 @@ enum AppSettingsKey: String, CaseIterable {
     case dictationLanguage = "dictationLanguage"
     case supportReminders = "supportReminders"
     case settingsFileEnabled = "settingsFileEnabled"
-    case iCloudSyncEnabled = "iCloudSyncEnabled"
-    case iCloudSyncDisabledCategories = "iCloudSyncDisabledCategories"
-    case iCloudSyncOptedInCategories = "iCloudSyncOptedInCategories"
     case allowedDeepLinks = "allowedDeepLinks"
 }

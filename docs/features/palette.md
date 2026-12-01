@@ -254,7 +254,7 @@ install, then Search Files and Search Quicklinks; Search Snippets, Show Notes, M
 AI are also available. Disabled features retain their configured positions but disappear from the
 bar until re-enabled; Settings still offers them, under **Off** in both menus and marked Off in the
 list, so a slot can be ready before its feature is.
-The ordered command identifiers persist in preferences, backups and `appearance.compactBarCommands`
+The ordered command identifiers persist in preferences and `appearance.compactBarCommands`
 in settings.json. Invalid lists are rejected whole, and an empty array deliberately removes all slots.
 
 Search starts selected on every presentation. Left/Right traverses Search and the visible buttons,
@@ -373,9 +373,8 @@ home detent clears that display's stored position.
 The lower expanded-centre detent also records its display separately, so restoring it recomputes
 the centre for the current visible frame and Interface Size instead of reusing an obsolete offset.
 
-The position and its detent are deliberately **not** in a settings backup; they are machine-local
-geometry, the same reason the Settings window autosaves its frame instead
-([backup.md](backup.md)).
+The position and its detent are deliberately **not** in `settings.json`; they are machine-local
+geometry, the same reason the Settings window autosaves its frame instead.
 
 Which display the palette anchors to depends on the **Follow the cursor across displays**
 setting (`AppSettings.openOnCursorScreen`, on by default):

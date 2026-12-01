@@ -150,7 +150,7 @@ final class SnippetCoordinator {
                 symbol: "curlybraces", confirmTitle: String(localized: "Add"), tone: .neutral,
                 confirmRole: .standard)
         else { return }
-        // Matched as a backup import matches, so the same link twice leaves no second copy.
+        // Matched by name and text, so the same link twice leaves no second copy.
         let existing = Set(store.snippets.map { [$0.snippet.name, $0.snippet.text] })
         let fresh = incoming.filter { !existing.contains([$0.name, $0.text]) }
         guard !fresh.isEmpty else {

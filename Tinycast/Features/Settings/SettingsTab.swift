@@ -1,8 +1,8 @@
 enum SettingsTab: CaseIterable, Identifiable {
-    case general, iCloudSync, applications, systemSettings, systemActions, commands, quicklinks,
+    case general, applications, systemSettings, systemActions, commands, quicklinks,
         appleShortcuts,
         fallbacks, clipboard, snippets, fileSearch, windowManagement, navigation, notes, calendar, emoji,
-        dictation, ai, quickActions, extensions, permissions, backup, about
+        dictation, ai, quickActions, extensions, permissions, about
     /// The case, never an index: a selectable `List` flattens section and row IDs together.
     var id: Self { self }
 
@@ -15,7 +15,6 @@ enum SettingsTab: CaseIterable, Identifiable {
     var slug: String {
         switch self {
         case .general: "general"
-        case .iCloudSync: "icloud-sync"
         case .applications: "applications"
         case .systemSettings: "system-settings"
         case .systemActions: "system-actions"
@@ -36,7 +35,6 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .quickActions: "quick-actions"
         case .extensions: "extensions"
         case .permissions: "permissions"
-        case .backup: "backup"
         case .about: "about"
         }
     }
@@ -44,7 +42,6 @@ enum SettingsTab: CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .general: return String(localized: "General")
-        case .iCloudSync: return String(localized: "iCloud Sync")
         case .applications: return String(localized: "Applications")
         case .systemSettings: return String(localized: "System Settings")
         case .systemActions: return String(localized: "System Actions")
@@ -65,7 +62,6 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .calendar: return String(localized: "Calendar")
         case .extensions: return String(localized: "Extensions")
         case .permissions: return String(localized: "Permissions")
-        case .backup: return String(localized: "Backup")
         case .about: return String(localized: "About")
         }
     }
@@ -73,7 +69,6 @@ enum SettingsTab: CaseIterable, Identifiable {
     var systemImage: String {
         switch self {
         case .general: return "switch.2"
-        case .iCloudSync: return "icloud.fill"
         case .applications: return "square.grid.2x2.fill"
         case .systemSettings: return "gearshape.fill"
         case .systemActions: return "bolt.fill"
@@ -94,7 +89,6 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .calendar: return "calendar"
         case .extensions: return "puzzlepiece.extension.fill"
         case .permissions: return "lock.shield.fill"
-        case .backup: return "arrow.up.arrow.down.circle.fill"
         case .about: return "info.circle.fill"
         }
     }
@@ -104,7 +98,7 @@ enum SettingsTab: CaseIterable, Identifiable {
         case .general, .systemSettings, .fallbacks, .about: return .gray
         case .commands, .navigation: return .graphite
         case .permissions, .quicklinks, .fileSearch: return .blue
-        case .applications, .iCloudSync, .backup: return .cyan
+        case .applications: return .cyan
         case .windowManagement: return .mint
         case .extensions: return .green
         case .notes: return .yellow
@@ -135,7 +129,7 @@ enum SettingsSection: CaseIterable, Identifiable {
 
     var tabs: [SettingsTab] {
         switch self {
-        case .general: return [.general, .iCloudSync, .permissions]
+        case .general: return [.general, .permissions]
         case .launcher:
             return [
                 .applications, .systemSettings, .systemActions, .commands, .quicklinks,
@@ -147,7 +141,7 @@ enum SettingsSection: CaseIterable, Identifiable {
                 .clipboard, .snippets, .fileSearch, .windowManagement, .navigation, .notes,
                 .calendar, .emoji, .dictation, .ai, .quickActions, .extensions
             ]
-        case .advanced: return [.backup, .about]
+        case .advanced: return [.about]
         }
     }
 }

@@ -26,7 +26,7 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ Quicklink{,Destination,Store,Archive} · AppleShortcut · Notes/Model/* ·    │
 │ Snippets/Model/* ·                                                         │
 │ ShellCommandRunner · DoubleTap{Modifier,Detector} · ClipboardStore ·       │
-│ RaycastDecoder · Scrypt · AppSettingsKey · SettingsBackupCoverage          │
+│ AppSettingsKey ·                                                           │
 │ SettingsFile{JSON,Key,Value,Format,Binding,Issue,Identity} ·               │
 │ HotKeySpelling · WindowManagementFileFormat ·                              │
 │ MeetingLink · MeetingEvent · UpcomingWindow · MeetingDay · MenuBarSummary  │
@@ -93,12 +93,11 @@ app: the stores (`AppIndex`, `ClipboardStore`, `SnippetsStore`, `QuicklinkStore`
 `FavoritesStore`, `VisibilityStore`, `AliasStore`, `LauncherRankingStore`, `CalculatorHistoryStore`,
 `CurrencyRateStore`, `FrequentEmojiStore`, `CalendarStore`), the managers, monitors and clocks
 (`ClipboardManager`, the opt-in `ClipboardTextIndexer`, the opt-in `SettingsFileRepository`, the
-`SettingsBindingSet` it shares with iCloud Sync,
+`SettingsBindingSet`,
 `HotKeyManager`, `HyperKeyManager`, `RunningAppsMonitor`,
 `SnippetKeywordListener`), the shared state
 (`AppSettings`, `PaletteState`, `FileSearchSession`, `MenuSearchSession`, `UninstallSession`,
-`MeetingClock`), `NotesStore`, the twenty-two feature coordinators (`CloudSyncCoordinator` owns the
-opt-in iCloud Sync session) and the
+`MeetingClock`), `NotesStore`, the twenty-two feature coordinators and the
 window controllers.
 
 `AppDelegate.applicationDidFinishLaunching` calls `AppCore.shared.start(launchedByUser:)` and nothing
@@ -254,7 +253,7 @@ and nothing is copied.
 - **Focus.** macOS lets only the app the user just addressed bring another forward, so the child asks
   (`.activate`) once its window is up and the main app calls `activate(from:)`.
 - **State.** The main app owns shortcut writes, deletion of launcher items and their cross-store
-  references, and backup work. Settings asks for those changes and reads the resulting state through
+  references. Settings asks for those changes and reads the resulting state through
   the mirror. The live clipboard database opens only in the main app. For other preferences,
   `App/SharedStateMirror.swift` sends
   Settings' pending defaults edits to the main app, which orders them with its own edits and
@@ -271,8 +270,8 @@ and nothing is copied.
   and `AppSettings.reload()` switches over every `AppSettingsKey`, so a new key fails to build until it
   is adopted.
 - **Work only the main app can do** goes as a `SettingsAction`: the palette editors, rooms, running a
-  layout, iCloud Sync, the file index, dictation models, the settings file, updates and Support. MCP
-  edits, authentication, backup operations and extension changes use the same request and reply
+  layout, the file index, dictation models, the settings file, updates and Support. MCP
+  edits, authentication and extension changes use the same request and reply
   lifecycle. Losing the connection finishes all pending requests. What only the main app
   knows comes back as `MainAppStatus`, rebuilt under observation and sent when it changes. Panes reach
   both through `MainAppLink` in the environment.
@@ -345,7 +344,7 @@ Tinycast/
   Features/
     PaletteRowIndex.swift   the flat selection index, palette-owned, so it sits at the top
     Launcher/ Clipboard/ Calculator/ Calendar/ Emoji/ FileSearch/ MenuSearch/ Notes/
-    Quicklinks/ Snippets/ Uninstall/ SystemActions/ CustomCommands/ HotKeys/ Backup/
+    Quicklinks/ Snippets/ Uninstall/ SystemActions/ CustomCommands/ HotKeys/
     WindowManagement/ Onboarding/ Updates/ Support/ AI/ Settings/
     Extensions/
         Model/      pure: the harness inputs

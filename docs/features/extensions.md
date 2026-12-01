@@ -36,7 +36,7 @@ produces, rendered natively into the palette. No Electron, no browser, no Node.j
   foreground and menu commands, removes status items and refresh tasks, discards JS contexts, empties
   the installed set and clears the launcher rows;
   `refresh()` returns early while it is off, so nothing is scanned and nothing is held. Enabling is also
-  consent to run third-party code, so it confirms first and never rides a settings backup.
+  consent to run third-party code, so it confirms first.
 - **`SymbolCatalog` reads a system bundle, not API.** The list comes from `CoreGlyphs.bundle` at
   runtime; every read stays optional and falls back to `SymbolCatalog.suggested`, and Apple's restricted
   marks are never offered.
@@ -215,10 +215,9 @@ blocking Node shim on the runtime queue.
 
 A saved button restores after relaunch without executing JavaScript; only its next due refresh boots
 the runtime. Activation and the saved button live on the command's own record in
-`extension-commands.json`, which is channel-local Application Support data and is excluded from
-settings backups. The command's **Show in menu bar** toggle, uninstall, and disabling extensions
-all tear down the corresponding native items and work. Removing a menu item leaves the extension's
-other commands installed. Only explicitly activated commands have saved records.
+`extension-commands.json`, which is channel-local Application Support data. The command's **Show in
+menu bar** toggle, uninstall, and disabling extensions all tear down the corresponding native items
+and work. Removing a menu item leaves the extension's other commands installed. Only explicitly activated commands have saved records.
 
 `launchCommand` preserves `type`, arguments and JSON context. Background menu refreshes and explicit
 background `no-view` launches use the transient lane at utility priority and leave the palette alone.
@@ -577,10 +576,6 @@ _before_ the built-in list wherever it resolves a package manager or Node. Set o
 every future install. `ExtensionInstaller` takes it as `additionalSearchPaths` rather than reading
 settings itself, keeping the Model/Service split intact.
 
-Neither the package manager nor the custom search paths ride a settings backup: the first names a tool
-the machine an import lands on may not have, and the second is a set of paths specific to this Mac's
-toolchain layout.
-
 ## Updates
 
 Only store extensions update; a GitHub or folder install is the user's own copy, and reinstalling it
@@ -598,14 +593,6 @@ is the manifest's `owner` when it has one and its `author` otherwise. A differen
 A lookup that fails is skipped rather than reported, so a flaky network never invents an update.
 Updating is a store install of that listing, which replaces only the extension's directory; its
 preferences, storage and icon carry over.
-
-## iCloud Sync
-
-[iCloud Sync](icloud-sync.md) carries the same tracked set (store installs only) to the user's
-other Macs, found again by handle and name, and installs one only where Extensions is on. An
-uninstall reaches every Mac syncing extensions, and its confirmation says so. Text, checkbox and
-dropdown preferences travel; passwords, file and folder paths, local storage and OAuth tokens stay.
-Which commands show in the launcher stays per Mac.
 
 ## Shortcuts
 
@@ -681,7 +668,7 @@ while it is off, a warning with the error as its tooltip when the last backgroun
 the Actions menu offers Enable / Disable Background Refresh plus Refresh Now. Refresh Now never
 queues: while another command holds the runtime it shows a HUD saying so, since a deferred run could
 fire long after the click, when a foreground command finally closes, with nothing to show it ran.
-The override lives in `extension-commands.json` (derived state, so no backup carries it), and
+The override lives in `extension-commands.json` (derived state), and
 uninstall removes an extension's records with everything else. Deliberately not in
 `extension-data/<name>.json`: drawing a launcher row reads every command's metadata, and that file
 holds the extension's whole `Cache`.
@@ -1008,8 +995,7 @@ stroke that appearance calls for.
   immediately, so rows change without waiting for a rescan.
 - The pane's "Launcher icon" preview draws `SymbolTile`, which restates the pack tile inside the feature
   rather than borrowing `IconTile`. The picker lists plain symbols, as every icon picker does.
-- "Use Original" clears the override. Choices ride along in a settings backup; a colour an older
-  release stored is ignored on read.
+- "Use Original" clears the override. A colour an older release stored is ignored on read.
 
 ### Where the symbols come from
 

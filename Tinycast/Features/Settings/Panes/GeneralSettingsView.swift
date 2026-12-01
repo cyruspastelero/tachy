@@ -156,6 +156,23 @@ struct GeneralSettingsView: View {
             }
 
             AllowedDeepLinksSection()
+
+            Section {
+                Toggle(isOn: settingsFileSync) {
+                    SettingsRowTitle(.generalSettingsFile, "Sync settings file")
+                    Text(Self.settingsFilePath)
+                }
+                if settings.settingsFileEnabled {
+                    LabeledContent {
+                        Button("Show in Finder") { AppLauncher.showInFinder(AppPaths.settingsFile()) }
+                    } label: {
+                        Text("Settings changed here are written to the file, and edits to it apply here.")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } header: {
+                SettingsSectionHeader(.generalSettingsFile)
+            }
         }
         .formStyle(.grouped)
         .settingsScrollTarget(.general)
@@ -177,6 +194,49 @@ struct GeneralSettingsView: View {
                 for: InputSourceSwitcher.sourcesDidChange)
         ) { _ in
             refreshInputSources()
+        }
+    }
+
+    private static var settingsFilePath: String {
+        (AppPaths.settingsFile().path as NSString).abbreviatingWithTildeInPath
+    }
+
+    /// Turning it on may ask first, so the switch follows the setting rather than the click.
+    private var settingsFileSync: Binding<Bool> {
+        Binding(
+            get: { settings.settingsFileEnabled },
+            set: { enabled in
+                Task {
+                    guard let change = await settingsFileChange(enabling: enabled) else { return }
+                    mainApp.send(.setSettingsFile(change))
+                }
+            })
+    }
+
+    /// Turning the mirror on over a file that already exists asks which side wins; nil is Cancel.
+    private func settingsFileChange(enabling enabled: Bool) async -> SettingsFileChange? {
+        guard enabled else { return .stop }
+        guard FileManager.default.fileExists(atPath: AppPaths.settingsFile().path) else {
+            return .start(importing: false)
+        }
+        let choice = await core.choose(
+            title: String(localized: "Import the existing settings file?"),
+            message: String(
+                localized: """
+                    \(Self.settingsFilePath) already exists. Import applies its settings here; Replace \
+                    overwrites it with the current ones.
+                    """),
+            symbol: "square.and.arrow.down",
+            options: [
+                DialogAction(title: String(localized: "Import")),
+                DialogAction(title: String(localized: "Replace"), role: .destructive),
+                DialogAction(title: String(localized: "Cancel"), role: .cancel)
+            ],
+            defaultIndex: 0)
+        switch choice {
+        case 0: return .start(importing: true)
+        case 1: return .start(importing: false)
+        default: return nil
         }
     }
 

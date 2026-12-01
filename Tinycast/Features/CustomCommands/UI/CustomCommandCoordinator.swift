@@ -237,7 +237,7 @@ final class CustomCommandCoordinator {
         return panel.url
     }
 
-    /// Scripts run arbitrary code, so this warns the way a backup of custom commands does.
+    /// Scripts run arbitrary code, so this warns before adding them.
     private func confirmScriptImport(count: Int) async -> Bool {
         await core.confirm(
             title: String(localized: "Import \(count) scripts?"),

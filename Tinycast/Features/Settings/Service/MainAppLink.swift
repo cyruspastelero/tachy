@@ -83,20 +83,6 @@ final class MainAppLink {
         return status
     }
 
-    func prepareBackup(at url: URL) async throws -> BackupPreview {
-        guard case .backupPreview(let preview) = try await request(.backup(.prepare(url))) else {
-            throw CocoaError(.coderReadCorrupt)
-        }
-        return preview
-    }
-
-    func runBackup(_ call: BackupSettingsCall) async throws -> String {
-        guard case .backupMessage(let message) = try await request(.backup(call)) else {
-            throw CocoaError(.coderReadCorrupt)
-        }
-        return message
-    }
-
     private func request(
         _ call: SettingsWire.Call, onProgress: @escaping (ExtensionCallEvent) -> Void = { _ in }
     ) async throws -> SettingsWire.Reply {

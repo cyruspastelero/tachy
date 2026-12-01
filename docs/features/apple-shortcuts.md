@@ -75,9 +75,8 @@ name, alias, shortcut recorder and the checkbox that hides one row from launcher
 shortcut keeps working. Its filter is membership in `AppIndex.matches`, so it answers to aliases.
 
 `HotKeyAction.appleShortcut(id:)` persists under `hotkey.appleShortcut.<uuid>` with a
-`boundAppleShortcutIDs` index. `appleShortcutsEnabled` rides in settings backups like the quicklink
-flags, since running a shortcut the user built grants no permission class. Bindings are not in
-`HotkeyBackup`, the same as extension commands.
+`boundAppleShortcutIDs` index. `appleShortcutsEnabled` is in settings.json like the quicklink
+flags, since running a shortcut the user built grants no permission class.
 
 ## Standalone harness
 

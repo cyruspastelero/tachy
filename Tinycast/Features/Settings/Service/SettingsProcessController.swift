@@ -21,7 +21,6 @@ final class SettingsProcessController {
     private var pendingShow: (id: UUID, request: SettingsRequest)?
     private var hasShown = false
     private var isClosing = false
-    private var stagedBackup: (preview: BackupPreview, staging: BackupStaging)?
 
     init(core: AppCore) {
         self.core = core
@@ -89,7 +88,6 @@ final class SettingsProcessController {
         case .call(let id, let call): start(call, id: id)
         case .cancelCall(let id):
             calls.removeValue(forKey: id)?.cancel()
-            if stagedBackup?.preview.id == id { discardStagedBackup() }
         case .openURL(let url): core.handleOpenURL(url)
         case .activate(let id):
             hasShown = true
@@ -122,7 +120,6 @@ final class SettingsProcessController {
         hyperKeyInspection = HyperKeyInspection()
         calls.values.forEach { $0.cancel() }
         calls = [:]
-        discardStagedBackup()
         for id in unsavedMCPServers { core.mcpCoordinator.discardUnsaved(id) }
         unsavedMCPServers.removeAll()
         generation += 1
@@ -148,18 +145,6 @@ final class SettingsProcessController {
         case .restartHyperKey:
             core.hyperKey.restart()
             inspectHyperKey(diagnostics: true)
-        case .setICloudSyncEnabled(let enabled):
-            core.cloudSyncCoordinator.setEnabled(enabled)
-        case .setICloudSyncIncluded(let category, let included):
-            core.cloudSyncCoordinator.setIncluded(included, for: category)
-        case .refreshICloudSync:
-            core.cloudSyncCoordinator.refresh()
-        case .renameThisMac(let name):
-            core.cloudSyncCoordinator.renameThisMac(name)
-        case .removeSyncDevice(let id):
-            core.cloudSyncCoordinator.removeDevice(id)
-        case .deleteICloudData:
-            Task { await core.cloudSyncCoordinator.deleteCloudData() }
         case .editCustomCommand(let id):
             core.customCommandCoordinator.editCustomCommand(id.flatMap(core.customCommands.command(id:)))
         case .deleteCustomCommand(let id):
@@ -232,8 +217,6 @@ final class SettingsProcessController {
             send(makeStatus())
         case .setExtensionPreference(let name, let key, let value):
             core.extensions.storage.setPreference(extension: name, key: key, value: value)
-        case .discardBackup(let id):
-            if stagedBackup?.preview.id == id { discardStagedBackup() }
         case .checkForUpdates:
             core.updateCoordinator.checkForUpdates()
         case .showSupport:
@@ -256,7 +239,6 @@ final class SettingsProcessController {
                 switch call {
                 case .extensions(let call): reply = try await performExtension(call, report: report)
                 case .mcp(let call): reply = try await performMCP(call)
-                case .backup(let call): reply = try await performBackup(call, id: id)
                 }
             } catch is CancellationError {
                 reply = .cancelled
@@ -330,45 +312,6 @@ final class SettingsProcessController {
         return .mcp(nil)
     }
 
-    private func performBackup(_ call: BackupSettingsCall, id: UUID) async throws -> SettingsWire.Reply {
-        switch call {
-        case .prepare(let file):
-            let generation = generation
-            let (staging, preview) = try await BackupActions.openBackup(at: file, id: id)
-            guard generation == self.generation, !Task.isCancelled, !isClosing else {
-                staging.discard()
-                throw CancellationError()
-            }
-            discardStagedBackup()
-            stagedBackup = (preview, staging)
-            return .backupPreview(preview)
-        case .apply(let id, let categories):
-            guard let stagedBackup, stagedBackup.preview.id == id else { throw CancellationError() }
-            self.stagedBackup = nil
-            defer { stagedBackup.staging.discard() }
-            let selected = categories.intersection(stagedBackup.preview.manifest.categories)
-            let summary = await Task {
-                await BackupApplier.apply(selected, from: stagedBackup.staging.bundle, to: core)
-            }.value
-            return .backupMessage(BackupActions.summaryText(summary))
-        case .export(let destination, let categories):
-            let result = try await BackupActions.exportBackup(
-                core: core, categories: categories, to: destination)
-            return .backupMessage(BackupActions.exportText(result))
-        case .importRaycast(let url, let passphrase, let options):
-            let result = try await Task {
-                try await BackupActions.importRaycast(
-                    core: core, file: url, passphrase: passphrase, options: options)
-            }.value
-            return .backupMessage(BackupActions.raycastText(result))
-        }
-    }
-
-    private func discardStagedBackup() {
-        stagedBackup?.staging.discard()
-        stagedBackup = nil
-    }
-
     private func inspectHyperKey(diagnostics: Bool) {
         let manager = core.hyperKey
         let report = diagnostics ? manager.diagnostics() : nil
@@ -403,7 +346,6 @@ final class SettingsProcessController {
     private func makeStatus() -> MainAppStatus {
         let models = core.dictationModels
         let progress = models.downloadProgress
-        let cloud = core.cloudSyncCoordinator
         let updates = core.updateCoordinator
         return MainAppStatus(
             hiddenCommands: core.appIndex.hiddenCommands,
@@ -415,9 +357,6 @@ final class SettingsProcessController {
             modifierTapsNeedAccessibility: core.hotKeys.modifierTapMonitor.needsAccessibility,
             snippetsNeedAccessibility: core.snippetListener.status == .needsAccessibility,
             fileIndex: core.fileIndexer.status,
-            cloudSync: MainAppStatus.CloudSync(
-                status: cloud.status, stopReason: cloud.stopReason, counts: cloud.counts,
-                thisMac: cloud.devices.name, otherDevices: cloud.otherDevices),
             dictationModels: MainAppStatus.DictationModels(
                 installed: models.installedModels, downloading: models.downloading,
                 received: progress?.received, total: progress?.total, removing: models.removing,

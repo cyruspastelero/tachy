@@ -419,11 +419,9 @@ and every shortcut stays editable afterwards.
   `boundCustomWindowSizeIDs` index, the shape window layouts use. It dispatches through
   `WindowCommandCoordinator.runCustomWindowSize(id:)`, the same funnel and the same feature gate.
 - **`AppIndex.setCustomWindowSizes(_:)`** publishes the custom-size slice immediately after the
-  window commands, inside the same section. Custom sizes and their bindings ride in a backup's
-  Window Management category, with layouts and rooms.
+  window commands, inside the same section.
 - **Settings**: `windowManagementEnabled` (off), `windowManagementShowInLauncher` (on), `windowGap`
-  (0), `windowCycle` (`.off`), `windowWrapsDisplays` (on) and `windowKeepsProportions` (on). All six
-  ride in settings backups: unlike `snippetsEnabled` they grant no permission class of their own.
+  (0), `windowCycle` (`.off`), `windowWrapsDisplays` (on) and `windowKeepsProportions` (on).
 - **Per-command visibility** reuses `VisibilityStore` as-is; clearing a recorded shortcut is how a
   hotkey is disabled, so there is no separate per-command enabled flag. Each command and custom-size
   row carries an alias field, dimmed while its entry is hidden from the launcher. Window commands

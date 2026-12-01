@@ -71,7 +71,7 @@ final class FrequentEmojiStore {
         return Array(sorted.prefix(n))
     }
 
-    /// A backup can repeat a glyph; only its newest tally is kept, so each takes one grid cell.
+    /// An import can repeat a glyph; only its newest tally is kept, so each takes one grid cell.
     private static func history(_ tallies: [FrequentEmoji]) -> [FrequentEmoji] {
         var seen = Set<String>()
         return Array(

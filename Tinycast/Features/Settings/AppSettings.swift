@@ -317,7 +317,7 @@ final class AppSettings {
         didSet { defaults.set(fileSearchEnabled, forKey: Key.fileSearchEnabled.rawValue) }
     }
 
-    /// Tilde-abbreviated, so a backup taken on one machine still points somewhere on another.
+    /// Tilde-abbreviated, so a settings file from one machine still points somewhere on another.
     var fileSearchScopes: [String] {
         didSet { defaults.set(fileSearchScopes, forKey: Key.fileSearchScopes.rawValue) }
     }
@@ -440,7 +440,7 @@ final class AppSettings {
         }
     }
 
-    /// Also keyword-expansion consent, so it confirms first and never rides a backup.
+    /// Also keyword-expansion consent, so it confirms first and never rides the settings file.
     var snippetsEnabled: Bool {
         didSet { defaults.set(snippetsEnabled, forKey: Key.snippetsEnabled.rawValue) }
     }
@@ -478,7 +478,7 @@ final class AppSettings {
         }
     }
 
-    /// Consent to run third-party JavaScript: it confirms, defaults off, rides no backup.
+    /// Consent to run third-party JavaScript: it confirms, defaults off, rides no settings file.
     var extensionsEnabled: Bool {
         didSet { defaults.set(extensionsEnabled, forKey: Key.extensionsEnabled.rawValue) }
     }
@@ -688,28 +688,6 @@ final class AppSettings {
         didSet { defaults.set(settingsFileEnabled, forKey: Key.settingsFileEnabled.rawValue) }
     }
 
-    /// Sends this Mac's data to iCloud, so only the iCloud Sync pane may turn it on.
-    var iCloudSyncEnabled: Bool {
-        didSet { defaults.set(iCloudSyncEnabled, forKey: Key.iCloudSyncEnabled.rawValue) }
-    }
-
-    /// The categories this Mac leaves out; stored as exclusions, so a new category starts synced.
-    var iCloudSyncDisabledCategories: Set<SyncCategory> {
-        didSet {
-            defaults.set(
-                iCloudSyncDisabledCategories.map(\.rawValue).sorted(),
-                forKey: Key.iCloudSyncDisabledCategories.rawValue)
-        }
-    }
-
-    var iCloudSyncOptedInCategories: Set<SyncCategory> {
-        didSet {
-            defaults.set(
-                iCloudSyncOptedInCategories.map(\.rawValue).sorted(),
-                forKey: Key.iCloudSyncOptedInCategories.rawValue)
-        }
-    }
-
     /// Rows a link from outside may run without asking; only `DeepLinkCoordinator` adds to it.
     var allowedDeepLinks: [String] {
         didSet { defaults.set(allowedDeepLinks, forKey: Key.allowedDeepLinks.rawValue) }
@@ -829,9 +807,6 @@ final class AppSettings {
         case .dictationLanguage: adopt(\.dictationLanguage, from: stored)
         case .supportReminders: adopt(\.supportRemindersEnabled, from: stored)
         case .settingsFileEnabled: adopt(\.settingsFileEnabled, from: stored)
-        case .iCloudSyncEnabled: adopt(\.iCloudSyncEnabled, from: stored)
-        case .iCloudSyncDisabledCategories: adopt(\.iCloudSyncDisabledCategories, from: stored)
-        case .iCloudSyncOptedInCategories: adopt(\.iCloudSyncOptedInCategories, from: stored)
         case .allowedDeepLinks: adopt(\.allowedDeepLinks, from: stored)
         // Read by the AI, Quick Actions and MCP stores, which reload themselves.
         case .aiInstalledProviders, .aiConnections, .aiDefaultModel, .aiWebSearch, .aiChoices,
@@ -1099,13 +1074,6 @@ final class AppSettings {
             defaults.object(forKey: Key.supportReminders.rawValue) == nil
             || defaults.bool(forKey: Key.supportReminders.rawValue)
         settingsFileEnabled = defaults.bool(forKey: Key.settingsFileEnabled.rawValue)
-        iCloudSyncEnabled = defaults.bool(forKey: Key.iCloudSyncEnabled.rawValue)
-        iCloudSyncDisabledCategories = Set(
-            (defaults.stringArray(forKey: Key.iCloudSyncDisabledCategories.rawValue) ?? [])
-                .compactMap(SyncCategory.init(rawValue:)))
-        iCloudSyncOptedInCategories = Set(
-            (defaults.stringArray(forKey: Key.iCloudSyncOptedInCategories.rawValue) ?? [])
-                .compactMap(SyncCategory.init(rawValue:)))
         allowedDeepLinks = defaults.stringArray(forKey: Key.allowedDeepLinks.rawValue) ?? []
     }
 }

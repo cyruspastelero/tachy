@@ -7,7 +7,7 @@ and run from Return, a favorite slot, or an optional global shortcut. A command 
 finishes.
 
 The pane carries the feature switch (off out of the box) and its launcher-visibility companion,
-both in `AppSettings` and in settings backups. Switching the feature off empties the launcher section and makes
+both in `AppSettings`. Switching the feature off empties the launcher section and makes
 `CustomCommandCoordinator.runCustomCommand` (the single funnel for palette activation and global shortcuts) refuse to
 run anything; shortcuts leave Carbon but their bindings stay put, so re-enabling registers every
 shortcut again. "Show in launcher" only hides the section; shortcuts keep working.
@@ -38,8 +38,7 @@ Editing preserves the UUID and therefore its alias, favorite, visibility, and ho
 **Enabled** checkbox is the only writer of `isEnabled`, so the editor carries its current value through a
 save rather than offering a second control for it. Deleting
 goes through `CustomCommandCoordinator`, which unregisters the hotkey and clears those references before removing the
-command. A native backup's Custom Commands category carries both commands and bindings; import warns
-before accepting executable content.
+command.
 Deletion from Settings or the command browser confirms through Tinycast's dialog before removing the command.
 
 ## Launcher integration
@@ -139,7 +138,7 @@ so the kernel reads the `#!` line and starts what it names: `#!/opt/homebrew/bin
 `#!/usr/bin/env python3`, `#!/usr/bin/osascript`. This, not reading the login shell, is how someone
 on another shell gets it. The same text means different things to different shells
 (`a=(x y); echo "${a[1]}"` prints `x` in zsh and `y` in bash), so the text has to say which one it is
-written for, and a backup carries that with the command. Text without `#!` runs exactly as before.
+written for. Text without `#!` runs exactly as before.
 
 The zsh hop keeps one path for both run modes and for Stop's whole-session signal, and hands the
 interpreter the login `PATH`, so `#!/usr/bin/env node` finds a Homebrew `node`. **Load shell
@@ -379,7 +378,7 @@ script. The `"$@"` matters: [the runner](#execution-contract) puts argument valu
 positional list, so without forwarding them the script would see none, and forwarding them quoted is
 what keeps the [never-spliced invariant](#invariants) true across the extra hop.
 
-An import warns before it applies, the same as a backup carrying custom commands, and it goes in as
+An import warns before it applies, and it goes in as
 one `CustomCommandStore.add(contentsOf:)`: one persist and one launcher rebuild for the whole folder
 rather than one per script. A name already in the library is skipped and counted, so re-importing a
 folder after adding one script to it adds only that script.

@@ -32,14 +32,7 @@
 - A database that cannot be opened is deleted and recreated. That is sound because a history is
   captured rather than authored, and there is no UI for an unavailable clipboard; `QuicklinkStore`
   deliberately does the opposite. It is **not** a licence to treat the file as disposable: it lives in
-  Application Support precisely because nothing else can put it back. The rebuild sets `wasRebuilt`,
-  so iCloud Sync merges the empty history again instead of deleting it from every Mac.
-- **Rowid order is the history's recency, synced rows included.** `applySynced` writes another
-  Mac's entries on its own connection off the main actor, in one transaction, then moves every row
-  from the earliest arrival on to fresh rowids in time order. Re-indexing FTS is what that costs,
-  about 70 µs a row, which is why it never runs on the main actor; the main connection's busy
-  timeout outlasts it, so a capture waits rather than failing. Anything that fails rolls the batch
-  back and comes back as ids to retry, and a removed row's blob is deleted only after the commit.
+  Application Support precisely because nothing else can put it back.
 - **A link or an address is derived from the text, never persisted.** `ClipboardItem.Kind` holds
   only what capture can tell apart on the pasteboard (`text`, `image`, `file`), so improving the
   _classifier_ stays a code change rather than a database migration plus a backfill, while a new
@@ -142,21 +135,19 @@ Copies are made and deleted on one serial `ImageDerivative.queue`, so a copy's d
 copy in flight; the blob itself is still deleted at once. The helper's wait runs on that queue, off
 the cooperative pool, with a 10 s deadline and the caller's cancellation. `load` sweeps copies whose
 blob is gone, which a quit before the queue ran can leave. Copies are keyed by the blob's whole file
-name. An image outside `images/`, such as a Raycast import, never gets copies.
+name. An image outside `images/` never gets copies.
 
-**A backup reads the whole table, not `items`.** `forEachStoredItem(inDatabaseAt:)` is `nonisolated`
-and opens a second connection, because the resident window stops at 1000 rows while the table is
-capped only by age: an export that read `items` would silently drop the rest of someone's history,
-and walking an uncapped table is not main-actor work. That connection is `SQLITE_OPEN_READWRITE`,
-not read-only: a read-only connection to a WAL database still has to create its `-shm` file, and
-fails confusingly when it cannot. It reads in `rowid` order, oldest first, so a streaming
-import rebuilds the same order it exported.
+**An import's dedupe reads the whole table, not `items`.** `forEachStoredItem(inDatabaseAt:)` is
+`nonisolated` and opens a second connection, because the resident window stops at 1000 rows while the
+table is capped only by age, and walking an uncapped table is not main-actor work. That connection is
+`SQLITE_OPEN_READWRITE`, not read-only: a read-only connection to a WAL database still has to create
+its `-shm` file, and fails confusingly when it cannot. It reads in `rowid` order, oldest first.
 
-**A restore streams back the same way.** `importStoredItems(inDatabaseAt:adoptingImagesInto:_:)` is the
+**An import streams in the same way.** `importStoredItems(inDatabaseAt:adoptingImagesInto:_:)` is the
 one insert path a bulk import takes, `importEntries` included: it hashes the existing rows once into a
 dedupe set rather than scanning the table per candidate, holds one transaction, and moves a staged blob
 into `imagesDir` only once the row is known to be new. `adoptingImagesInto` is nil where the paths
-handed in are already the ones to keep, as the Raycast import's are.
+handed in are already the ones to keep.
 
 **The load query is deliberately two indexed branches**, not one `pinned_at IS NOT NULL OR rowid >= ?`.
 It fetches every pinned row plus the newest `memoryWindow` unpinned ones, keyed off the floor rowid
@@ -181,8 +172,7 @@ capture-time pruning from hitching.
 
 ## Image and PDF text search
 
-**Search text in images and PDFs is off by default.** The per-machine switch is excluded from
-settings backups. A cold disabled launch creates no OCR schema, indexer, search task or Vision request,
+**Search text in images and PDFs is off by default.** A cold disabled launch creates no OCR schema, indexer, search task or Vision request,
 and loads no extracted strings. Existing derived data stays on disk when disabled and is reused on
 reenabling; deletion and retention still remove it with its original item.
 
@@ -224,8 +214,7 @@ query or filter, palette dismissal, disabling, and any history mutation cancel w
 obsolete, and a request identity keeps a late answer from publishing. Publication follows the
 selected item by UUID; pinning and promoting keep the matches already on screen while it refreshes.
 Clearing or reloading rotates the extraction generation, and the insert selects its row rather than
-naming it, so it cannot recreate a deleted entry. Backups stream the original fields and never load
-OCR metadata.
+naming it, so it cannot recreate a deleted entry.
 
 Work is bounded: files up to 32 MB, the first 64 PDF pages, a 4,194,304-pixel bitmap budget with a
 4096-pixel maximum edge, and 32 KB of UTF-8 text per item. An empty, unsupported, oversized or
@@ -238,8 +227,7 @@ are recognized in full-width 2048-pixel strips overlapping by 256 pixels, with V
 minimum text-height cutoff disabled so it cannot discard small text on a tall screenshot or page.
 Strips never split a line across columns, and each keeps only the lines centred in its half of an
 overlap, so a line is read once and the text keeps its reading order. A referenced file is read once
-when it is indexed; editing it later does not refresh the historical search text. Backups carry the
-original content and references, and a restored entry is recognized again.
+when it is indexed; editing it later does not refresh the historical search text.
 
 ## Copy Text from an image
 
@@ -479,11 +467,6 @@ field; see [palette.md](palette.md#the-keyboard-belongs-to-the-search-field).
 of a 359 pt content area, and the overflow pushed the bottom bar out and the panel taller. Every other
 preview kind already shrinks (an image scales to fit, text scrolls), so the player does too, and only
 its maximum is a token.
-
-**A backup carries the path, never the bytes.** `BackupClipboardItem.file` exports `text` and no
-blob, a file already gone at export time is counted missing, and a restore drops a row whose path
-does not exist on this Mac, the same thing the Raycast import already does for an image path.
-Carrying file bytes would make a backup unbounded and defeat the point of referencing in place.
 
 ## Dragging out
 

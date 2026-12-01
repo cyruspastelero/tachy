@@ -19,9 +19,7 @@ compilation of its 2-bit weights; Ultra's encoder and both variants' decoder/joi
 - `AppCore` owns the model store and coordinator. The microphone session, panel and focused target
   belong only to `DictationCoordinator`; no recording starts merely by launching Tinycast or opening
   Settings.
-- The enable switch is consent. It explains microphone and Accessibility access before enabling,
-  and, like every Dictation preference, is excluded from backups so importing settings cannot arm
-  a global recording shortcut.
+- The enable switch is consent. It explains microphone and Accessibility access before enabling.
 - Microphone status appears in Permissions and the Dictation pane. Neither pane prompts on display;
   only a user action requests access, while revoked access is refreshed from macOS.
 - `HotKeyAction.dictation` uses the shared recorder and conflict handling. Toggle mode accepts any

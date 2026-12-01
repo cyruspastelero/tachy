@@ -66,8 +66,7 @@ a compiler diagnostic is far longer than `PIPE_BUF`, so eleven workers streaming
 interleave into nonsense.
 
 A `run` line takes optional markers before the harness name. `-O` compiles that harness optimised,
-which is worth it only where the run dominates the compile: `RaycastTests` spends 47 seconds in
-scrypt at `-Onone` and one second at `-O`. `slow` dispatches it in the first wave, so the longest
+which is worth it only where the run dominates the compile. `slow` dispatches it in the first wave, so the longest
 harnesses are not still running after everything else has finished.
 
 The script is the **only** place the harness set is written down. Nothing runs it for you, so run it
@@ -127,7 +126,6 @@ If a change touches anything in the right column, the harness on the left is man
 | `ClipboardTextTests`        | Apple Vision/PDF extraction, scheduling, retry backoff and recovery                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `PasteSequenceTests`        | `Clipboard/Model/PasteSequence.swift`: the walk's order, its end, and what starts it over                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `ClipboardTests`            | `Clipboard/Model/ClipboardStore.swift`, `ClipboardFilter.swift`, `ClipboardFileKind.swift`, the colour trio                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `ClipboardSyncTests`        | `Clipboard/Service/ClipboardSyncSource.swift` between two real stores: text keyed by content, owned images with their blob, files kept home, deletions of every duplicate, paused while off or closed                                                                                                                                                                                                                                                                                                                                                                                        |
 | `ClipboardCoordinatorTests` | Edit Entry selection across query/type changes and pins, failed writes, deletion during editing and cancellation; isolated database and recorded clipboard effects                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `ClipboardThumbnailTests`   | `Platform/Images/ImageThumbnail.swift` copies against the real store: a remove or clear mid-copy leaves none, same-named JPEG/PNG copies stay apart, a timeout or cancel frees the queue, and a failed or unreadable copy falls back to the original; a stand-in script plays the helper                                                                                                                                                                                                                                                                                                     |
 | `PasteboardTests`           | `Clipboard/Service/ClipboardManager.swift` capture and `Paster.write`: what a Finder copy reads as, and what a file or image entry writes back                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -173,7 +171,6 @@ If a change touches anything in the right column, the harness on the left is man
 | `SnippetsTests`             | all of `Snippets/Model/` and `Snippets/Service/`, plus editor drafts, placeholder selection and `Platform/HealthTicker.swift`                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `NotesTests`                | all of `Notes/Model/` and `Notes/Service/`, including the Markdown parser, edit plans and reveal policy, plus the real fuzzy matcher and signposts                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `NotesEditorTests`          | the Notes editor, rendered and literal, with real TextKit 2 and AppKit editing objects: styling, reveal, layout fragments, keys, chords, clicks beside hidden syntax, checkboxes and links                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `RaycastTests`              | `Backup/Service/RaycastDecoder.swift`, `Scrypt.swift`, `Platform/Compression/Zlib.swift`, `Clipboard/Model/RaycastClipboardImport.swift` and import-time clipboard retention                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `SymbolsTests`              | `Extensions/Service/SymbolCatalog.swift`, against this machine's CoreGlyphs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `ExtensionStoreTests`       | `Extensions/Model/`: GitHub source parsing and URLs, the store and Git tree parsers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `ExtensionRefreshTests`     | `Extensions/Model/ExtensionRefreshPolicy.swift`: interval parsing, due dates, backoff, subtitle fallback, indicator state, Refresh Now refusals                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -185,12 +182,9 @@ If a change touches anything in the right column, the harness on the left is man
 | `IconCacheTests`            | `Platform/Images/IconCache.swift`: row sizing at 1×/2×, warm reuse, stamp and style invalidation, bitmap release, fitted geometry across all 256 alpha values, and that a row icon draws identically to the 96px one                                                                                                                                                                                                                                                                                                                                                                         |
 | `EntryIconTests`            | `EntryIcon`: that each case draws, caches and prints apart from the others, and that a moved `FileIconStamp` retires the bitmap decoded before it                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `TextDiffTests`             | `QuickActions/Model/TextDiffEngine.swift`: exact chunks, coalescing, Unicode, ties, token-cap boundaries and fast paths                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `CloudSyncTests`            | `CloudSync/Model/` and `Settings/Model/SettingsFileKey.swift`: record names, the ledger's diff, last-write-wins, edit-beats-delete, echo-free apply and re-fetch skip, category merge, setting scope (every feature switch, folder and device stays local) and entry-key spelling                                                                                                                                                                                                                                                                                                            |
-| `SettingsBackupTests`       | `Settings/AppSettingsKey.swift`, `Backup/Model/SettingsBackupCoverage.swift`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `SettingsFileTests`         | `Settings/Model/` and `Settings/Service/`: key paths, value tokens, the printer and parser, and the repository's import, replace, save, reload and symlink handling on a scratch folder                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `WindowFileTests`           | `WindowManagement/Model/WindowManagementFileFormat.swift`: command shortcuts, custom sizes, layouts and rooms as settings.json spells them, hand edits and bad records                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `LauncherSettingsFileTests` | Launcher settings application: invalid records, partial edits, deferred bundles, shortcut moves and records outside search scopes; isolated preferences and in-memory scan/Carbon effects                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `BackupArchiveTests`        | all of `Backup/Model/`, plus `Backup/Service/BackupStaging.swift`: the bundle, the archive, and every `SettingsBackup` field in exactly one slice that a crafted file cannot widen                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `UpdatesTests`              | `Updates/Model/`: version precedence, channel filtering, install route, readiness                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `UpdateCheckTests`          | `UpdateCheckStore`: stopping, in-flight cancellation, cached offer suppression, restart and independent manual checking                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `SupportTests`              | `Support/Model/`: when the support reminder comes due, a clock moved backwards, giving week                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -642,7 +636,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   button both open Privacy & Security › Full Disk Access; granting it starts a build with no relaunch
 - The first build shows a rising item count in Settings and the palette, then a final count and date;
   Activity Monitor shows the helper's memory, and Tinycast's own footprint is back at its baseline after
-- Enabling in Settings exposes Search Files immediately; it persists across relaunch and backup import
+- Enabling in Settings exposes Search Files immediately; it persists across relaunch
 - Disabling during a query cancels it, returns the open screen to the launcher and deletes the index
 - File Search and Quicklinks remain independently visible in all four enabled/disabled combinations
 - An empty query lists recent files under home; a filename query returns only entries beneath the scopes
@@ -664,7 +658,6 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Built-in ignore rows carry no remove button; user rows do, and a duplicate or blank is refused
 - Recording a shortcut opens the palette straight into File Search, hidden from the launcher or not
 - Search Files is absent from Settings ▸ Commands, and `Enable Commands` off leaves its shortcut live
-- Export, clear both lists and the shortcut, re-import: all three return, defaults undo not duplicated
 - **Show in launcher** off (the default): a typed filename lists no Files section
 - **Show in launcher** on: three or more characters list up to five files between Results and the
   fallbacks; two do not. ↵ opens, ⌘↵ reveals, the copy, paste and ⌃X chords act
@@ -765,7 +758,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   window brings the counts back
 - ⌥⌘C and ⇧⌘B toggle a code block and a quote; with Render Markdown off they do nothing special
 - Settings > Notes > Show Formatting Bar is disabled while Render Markdown is off, Settings search for
-  "formatting" lands on it, and a backup round trip restores it
+  "formatting" lands on it
 - With Show in Menu Bar on, the Notes icon appears at once; a click shows Notes and a second click
   hides it, and right-, Control- and Option-click open Create Note and Search Notes. Turning the
   setting or Notes off removes the icon, and a ⌘-dragged position survives a relaunch
@@ -829,7 +822,6 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - A meeting with no link is listed and searchable, and answers Open in Calendar rather than Join
 - Two upcoming meetings with titles in reverse alphabetical order appear earliest first in the
   launcher's Meetings section and the `Meetings` category listing, even after opening the later one
-- Import a backup taken with Calendar on: it comes back **off**, and no calendar toggle travels
 - Calendar in Menu Bar on Disabled: the calendar item is gone and Tinycast's own item is unaffected;
   turning `Show in menu bar` off leaves an enabled calendar item in place, and both off leaves neither
 - On Meeting Title with Show Upcoming Events at 5 minutes, the title and countdown appear at T-5 and
@@ -869,8 +861,6 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Arrow keys move the caret in the event title field, and still step the Set Volume slider.
 - Every command row of Settings ▸ Calendar has Add Alias, Record Hotkey and a checkbox, and none of
   the five appears in Settings ▸ Commands
-- Export with auto join and camera preview on, import onto a clean profile: both come back **off**,
-  while the menu-bar settings carry over
 
 ### File favorites
 
@@ -884,7 +874,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Search for a saved filename, including a short query and accented text: the favorite appears once.
   Turn Show in launcher off: saved files remain available; disable File Search: they disappear.
   Re-enable it: their order returns.
-- Export and import settings: the mixed order survives. Move or remove a saved file: opening reports
+- Move or remove a saved file: opening reports
   the failure and Remove from Favorites still works.
 
 ### System actions and window management
@@ -941,7 +931,7 @@ Debug answers `tinycast-dev://`; use that scheme for every link below.
 - The first link to a window command, system action or quicklink asks. Return chooses Cancel. Run
   Once runs it and asks again next time; Always Allow runs it and never asks again. Settings →
   General → Deeplinks lists it; remove it there and the next link asks again. A clipboard-history
-  link with no input never asks. Export a backup: the allowed list is not in it
+  link with no input never asks
 - `search?fallbackText=echo%20hi` asks first and shows `echo hi`; Cancel leaves the launcher closed.
   Always Allow it: the same link no longer asks, `search?fallbackText=echo%20bye` still does
 - Open two asking links back to back: only the first asks; the second runs nothing
@@ -989,12 +979,12 @@ Debug answers `tinycast-dev://`; use that scheme for every link below.
   supported; an alias set there finds the command from its start and shows the chip
 - Hiding the extension from the launcher, or turning off Show in launcher, dims its alias fields
 
-### Settings and backup
+### Settings
 
 - General → Automatically check for updates defaults on; turn it off and relaunch: it stays off,
   no background check or update offer occurs, and Check for Updates still works. Re-enable it:
-  checks resume. Settings search for "updates" reveals the toggle; settings.json edits and a backup
-  round trip preserve the choice.
+  checks resume. Settings search for "updates" reveals the toggle; settings.json edits preserve the
+  choice.
 - Settings → About shows the update row: "Last checked" with a relative time after a check, "Checking
   for updates…" while Check Now runs, and the local-build line in a Dev build
 - Every pane renders and the sidebar switches without flicker
@@ -1015,40 +1005,9 @@ Debug answers `tinycast-dev://`; use that scheme for every link below.
   "… saved", whether the editor closes or returns to its browser; a failed save shows none
 - Favorite a launcher item while a Settings deletion confirmation is open for a different favorite.
   Confirm the deletion and verify the new favorite survives.
-- Mirrored status updates live: File Search indexing, iCloud Sync, a dictation model download,
+- Mirrored status updates live: File Search indexing, a dictation model download,
   MCP server state, Hyper Key status and diagnostics, extension updates and install progress
 - A feature switch takes effect in the launcher immediately; every setting survives relaunch
-- Export produces a `.tinycast`; import applies it and reports a per-category summary, and the
-  launcher shows the imported ranking, frequent emoji, calculator history, pins, notes and clips at once
-- Untick a category on export, and the import picker greys that row out rather than offering it
-- Untick a category on **import** and confirm it did not arrive, while the ticked ones did
-- An image clip round-trips and still renders; the archive can then be deleted without breaking it
-- A file whose `manifest.json` `format` was hand-edited is refused **with a message naming it**
-- Cancelling the save panel leaves nothing in `~/Library/Caches/com.abueammar.tinycast.dev/backup-staging/`
-- **`snippetsEnabled` is not in the exported file**, and importing does not enable snippets
-- Nothing in the extracted tree names a Keychain item, an extension, or an AI conversation
-- Export only Quicklinks: the file holds `quicklinks.json` with their shortcuts, and importing it
-  restores both without touching settings; every Not Included row shows its reason on hover
-
-### iCloud Sync
-
-Needs a Dev build signed with `Config/Local.xcconfig` ([signing.md](signing.md)). A second macOS user
-signed in to the same Apple ID is a second Mac on one machine.
-
-- A self-signed contributor build shows "iCloud Sync needs a signed release build" and nothing crashes
-- Turning sync on asks first, then shows "Setting up…" and settles on "Up to date"; the counts match
-- On the second Mac: notes, snippets, quicklinks, a hotkey, an alias, a favorite and an appearance
-  change arrive; no note is rewritten or renamed when both Macs already held it
-- Edit the same note on both while offline: the later edit wins; an open note with unsaved typing
-  keeps it and uploads it
-- Delete a note on one Mac: it moves to the Trash on the other
-- Install a store extension on one Mac: it installs on the other only once Extensions is on there;
-  uninstalling removes it from both
-- A clashing hotkey keeps each Mac's own choice and is not bounced back
-- Unchecking a category stops it in both directions; checking it again merges rather than deletes
-- Remove the other Mac: it turns sync off there and says why
-- Delete iCloud Data turns sync off on every Mac and leaves their data
-- Signing out of iCloud shows the reason; signing back in resumes on its own
 
 ### Clean install
 
@@ -1073,23 +1032,13 @@ tccutil reset Accessibility com.abueammar.tinycast.dev 2>/dev/null || true
   Motion or Tinycast animations disabled, the wizard appears directly with its shadow
 - Welcome leads straight to the pasting step. Without Accessibility there is no Skip: Grant Access is
   the only way forward, and Return opens System Settings. Once access is granted, the button becomes
-  Next and continues to import. Each short page is centered between the top of the window and the
+  Next and continues. Each short page is centered between the top of the window and the
   footer. Next and Back slide the pages in opposite directions.
   Escape leaves the wizard open on every step. Closing the wizard opens the launcher, as Get
   Started does, and onboarding does not return on relaunch. Quit Tinycast partway, during the intro
   or on any step: the next launch shows onboarding again from the intro. Settings › General ›
   Welcome guide › Show Again replays it from the intro, in front of the Settings window.
-- Try both the Raycast file picker and a Finder drop. A recognized export shows its passphrase field.
-  The passphrase field keeps the system focus ring, hidden and visible. Toggling the eye while
-  editing keeps the selection.
-  Before an export is chosen, Skip is violet and Return skips the step.
-  Return activates Import once a passphrase and at least one category are set.
-  Open and close the category row: check the chevron rotation and the scroll in both directions.
-  Click anywhere on a category tile to toggle it. Selected tiles and Select All use Tinycast violet.
-  Click the selected file row to replace the export. Its × clears the passphrase and selection.
-  The export stays on disk.
-  Choosing an invalid file hides the passphrase and categories.
-- On the last step, check Launch at login reflects the current setting after importing or skipping.
+- On the last step, check Launch at login reflects the current setting.
   Without clicking anything, hold modifiers: the keys follow them. Type a shortcut: it is saved at
   once and survives Back and Next. Type one Tinycast already uses: the card names its owner. A lone
   modifier tap records nothing; a double tap does. Press the saved shortcut and verify the keys

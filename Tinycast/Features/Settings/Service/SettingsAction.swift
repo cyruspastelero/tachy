@@ -5,12 +5,6 @@ enum SettingsAction: Codable, Sendable {
     case resetLauncherRanking
     case inspectHyperKey(diagnostics: Bool)
     case restartHyperKey
-    case setICloudSyncEnabled(Bool)
-    case setICloudSyncIncluded(SyncCategory, Bool)
-    case refreshICloudSync
-    case renameThisMac(String)
-    case removeSyncDevice(String)
-    case deleteICloudData
     case editCustomCommand(UUID?)
     case deleteCustomCommand(UUID)
     case editQuicklink(UUID?)
@@ -41,7 +35,6 @@ enum SettingsAction: Codable, Sendable {
     case setExtensionBackground(ExtensionCommandRef, Bool)
     case setExtensionMenuBar(ExtensionCommandRef, Bool)
     case setExtensionPreference(String, key: String, ExtensionPreferenceValue?)
-    case discardBackup(UUID)
     case checkForUpdates
     case showSupport
     case showOnboarding
@@ -54,7 +47,7 @@ enum SettingsAction: Codable, Sendable {
     }
 }
 
-/// What the Backup pane decided about the settings file, after asking in its own window.
+/// What the General pane decided about the settings file, after asking in its own window.
 enum SettingsFileChange: Codable, Sendable {
     case stop
     case start(importing: Bool)

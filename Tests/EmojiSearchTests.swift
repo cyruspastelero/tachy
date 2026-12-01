@@ -36,7 +36,7 @@ struct EmojiSearchTests {
         pinned.toggle("C")
         expect(pinned.glyphs == ["A", "B"], "toggling an existing pin removes it")
         pinned.replace(["B", "B", "D", ""])
-        expect(pinned.glyphs == ["B", "D"], "backup replacement preserves sanitized order")
+        expect(pinned.glyphs == ["B", "D"], "replacement preserves sanitized order")
         expect(
             PinnedEmojiStore(fileURL: pinnedURL).glyphs == ["B", "D"],
             "pin order survives a store reload")

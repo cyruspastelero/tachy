@@ -10,14 +10,6 @@ struct MainAppStatus: Codable, Equatable, Sendable {
         var diagnostics: HyperKeyDiagnostics?
     }
 
-    struct CloudSync: Codable, Equatable, Sendable {
-        var status: CloudSyncStatus = .off
-        var stopReason: CloudSyncStopReason?
-        var counts: [SyncCategory: CloudSyncCoordinator.Counts] = [:]
-        var thisMac = ""
-        var otherDevices: [SyncDevice] = []
-    }
-
     struct DictationModels: Codable, Equatable, Sendable {
         var installed: Set<DictationModel> = []
         var downloading: DictationModel?
@@ -59,7 +51,6 @@ struct MainAppStatus: Codable, Equatable, Sendable {
     var modifierTapsNeedAccessibility = false
     var snippetsNeedAccessibility = false
     var fileIndex: FileIndexer.Status = .off
-    var cloudSync = CloudSync()
     var dictationModels = DictationModels()
     var mcpStatuses: [UUID: MCPServerStatus] = [:]
     var mcpAuthentication: [UUID: MCPOAuthManager.Status] = [:]

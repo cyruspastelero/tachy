@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 
 @MainActor
 @Observable
@@ -418,17 +419,6 @@ final class QuicklinkCoordinator {
         return true
     }
 
-    @discardableResult
-    func replaceQuicklinks(_ incoming: [Quicklink]) -> Int {
-        let previous = store.quicklinks
-        let count = store.replace(with: incoming)
-        let liveIDs = Set(store.quicklinks.map(\.id))
-        let removed = previous.filter { !liveIDs.contains($0.id) }
-        removeQuicklinkReferences(
-            ids: Set(removed.map(\.id)), entryIDs: Set(removed.map(\.entryID)))
-        return count
-    }
-
     private func removeQuicklinkReferences(ids: Set<UUID>, entryIDs: Set<String>) {
         for id in ids {
             let action = HotKeyAction.quicklink(id: id)
@@ -453,7 +443,7 @@ final class QuicklinkCoordinator {
                 symbol: Quicklink.sfSymbol, tone: .neutral)
             return
         }
-        guard let url = BackupActions.chooseSaveLocation(named: "Tinycast-Quicklinks") else {
+        guard let url = Self.chooseSaveLocation(named: "Tinycast-Quicklinks") else {
             return
         }
         do {
@@ -466,7 +456,28 @@ final class QuicklinkCoordinator {
         }
     }
 
-    /// Merges into the library the way Settings → Import does, so Raycast and JSON share one rule.
+    private static func chooseSaveLocation(named base: String) -> URL? {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        panel.nameFieldStringValue = "\(base)-\(formatter.string(from: Date())).json"
+        panel.canCreateDirectories = true
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK else { return nil }
+        return panel.url
+    }
+
+    private static func chooseJSONFile() -> URL? {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK else { return nil }
+        return panel.url
+    }
+
+    /// Merges into the library, skipping links it already holds.
     @discardableResult
     func addImportedQuicklinks(_ incoming: [Quicklink]) -> [Quicklink] {
         let merge = QuicklinkArchive.merge(incoming, into: store.quicklinks)
@@ -492,7 +503,7 @@ final class QuicklinkCoordinator {
     }
 
     func importQuicklinks() async {
-        guard let url = BackupActions.chooseJSONFile() else { return }
+        guard let url = Self.chooseJSONFile() else { return }
         do {
             let incoming = try QuicklinkArchive.decode(Data(contentsOf: url))
             let added = addImportedQuicklinks(incoming)

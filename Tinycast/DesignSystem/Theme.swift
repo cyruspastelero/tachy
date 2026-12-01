@@ -426,13 +426,8 @@ enum Theme {
     enum Onboarding {
         static let inset: CGFloat = 36
         static let setupWidth: CGFloat = 460
-        static let importOptionsWidth: CGFloat = 552
-        static let passphraseWidth: CGFloat = 196
-        static let fileCardInset: CGFloat = 16
-        static let fileGlyphSize: CGFloat = 24
         static let compactSetupHeight: CGFloat = 340
         static let setupIconSize: CGFloat = 60
-        static let importItemPadding: CGFloat = 5
         static let titleSize: CGFloat = 42
         static let stepTitleSize: CGFloat = 34
         static let markSize: CGFloat = 84
@@ -462,7 +457,6 @@ enum Theme {
         static let pageMotion = Animation.smooth(duration: 0.28, extraBounce: 0)
 
         static let night = Color(red: 0.038, green: 0.025, blue: 0.072)
-        static let importItemSelectedFill = Colors.brand.opacity(0.28)
         static let featureIconFill = Colors.brand.opacity(0.14)
         static let emblemInk = Colors.brand.mix(with: .primary, by: 0.40)
         static let featureIconTopEdge = RadialGradient(
@@ -471,7 +465,6 @@ enum Theme {
         static let featureIconBottomEdge = RadialGradient(
             colors: [emblemInk.opacity(0.20), .clear],
             center: .bottom, startRadius: 0, endRadius: featureIconEdgeRadius)
-        static let fileCardFill = Colors.cardFill.opacity(0.74)
         static let returnKeyBorder = Color.white.opacity(0.45)
         /// "↵" falls back to a face that seats high, so it drops as it does in `KeyCapChip`.
         static let returnGlyphDrop: CGFloat = 1.1

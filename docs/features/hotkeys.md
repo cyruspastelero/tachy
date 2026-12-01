@@ -94,16 +94,13 @@ the first successful read of the library, since a failed read looks exactly like
 Snippets index `StoredSnippet.ID`, the file's path, in `boundSnippetIDs`. The store runs only while
 the feature is on, so they are swept not at launch but on every snapshot, by
 `removeSnippetBindings`; a file that fails to parse still counts, since it is mid-edit rather than
-gone. A rename outside Tinycast or a new Snippets Folder therefore drops the shortcut, and none
-travels in a backup, where an imported snippet lands at a new path
+gone. A rename outside Tinycast or a new Snippets Folder therefore drops the shortcut
 (see [snippets.md](snippets.md#shortcuts)).
 
 `HotKeyBinding` takes the synthesised `Codable`, so a `.combo` writes
 `{"combo":{"_0":{"carbonKeyCode":N,"carbonModifiers":N}}}` and a `.doubleTap` writes
 `{"doubleTap":{"_0":"command"}}`. `KeyShortcut` keeps a hand-written `init(from:)`: not a format seam,
 but the guarantee that every decode runs through the initializer that masks device modifier bits off.
-`SettingsBackup.HotkeyBackup` stores the same values, so the backup file carries this shape too; only
-export → import within one build is guaranteed to round-trip.
 
 Every built-in command is bindable: `CommandID.hotKeyAction` answers `.command(self)` by default, and
 names the three exceptions. Open in Browser and Run Shell Command are query-driven (their input is the
@@ -123,8 +120,6 @@ disabling the feature does: whatever `AppCore.allowsHotKeyAction` refuses, `HotK
 unregisters from Carbon, so the key reaches other apps rather than being swallowed and ignored.
 Disabling one snippet, quicklink or custom command does the same for its own shortcut. Snippets load
 after `start()`, so their shortcuts register once the store's `snippets` arrive.
-`SettingsBackup.HotkeyBackup` carries them as one `commands` map keyed by
-`CommandID` raw value.
 
 System actions and window commands are the fixed-catalog case: they persist under
 `hotkey.systemAction.<raw-id>` and `hotkey.windowCommand.<raw-id>`

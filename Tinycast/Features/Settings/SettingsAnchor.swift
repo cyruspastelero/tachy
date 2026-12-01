@@ -23,6 +23,7 @@ extension SettingsAnchor {
     static let generalCalculator = Self(tab: .general, title: "Calculator")
     static let generalGeneral = Self(tab: .general, title: "General")
     static let generalDeepLinks = Self(tab: .general, title: "Deeplinks")
+    static let generalSettingsFile = Self(tab: .general, title: "Settings File")
 
     static let applicationsSearchScopes = Self(tab: .applications, title: "Search Scopes")
     static let applicationsApplications = Self(tab: .applications, title: "Applications")
@@ -125,19 +126,6 @@ extension SettingsAnchor {
     static let permissionsFullDiskAccess = Self(tab: .permissions, title: "Full Disk Access")
     static let permissionsCalendars = Self(tab: .permissions, title: "Calendars")
     static let permissionsMicrophone = Self(tab: .permissions, title: "Microphone")
-
-    static let iCloudSyncSwitch = Self(tab: .iCloudSync, title: "iCloud Sync")
-    static let iCloudSyncContent = Self(tab: .iCloudSync, title: "Content")
-    static let iCloudSyncGeneral = Self(tab: .iCloudSync, title: "General Settings")
-    static let iCloudSyncAlways = Self(tab: .iCloudSync, title: "Always Synced")
-    static let iCloudSyncNotSynced = Self(tab: .iCloudSync, title: "Not Synced")
-    static let iCloudSyncMacs = Self(tab: .iCloudSync, title: "Macs")
-    static let iCloudSyncData = Self(tab: .iCloudSync, title: "iCloud Data")
-    static let backupExport = Self(tab: .backup, title: "Export")
-    static let backupNotIncluded = Self(tab: .backup, title: "Not Included")
-    static let backupImport = Self(tab: .backup, title: "Import")
-    static let backupImportFromRaycast = Self(tab: .backup, title: "Import from Raycast")
-    static let backupSettingsFile = Self(tab: .backup, title: "Settings File")
 
     static let aboutAbout = Self(tab: .about, title: "About")
     static let aboutLinks = Self(tab: .about, title: "Links")

@@ -114,7 +114,7 @@ final class LauncherRankingStore {
         didMutate()
     }
 
-    /// Replaces the table wholesale from a backup, dropping what the initialiser would.
+    /// Replaces the table wholesale, dropping what the initialiser would.
     func replace(_ imported: [String: LauncherVisit]) {
         visits = Self.live(imported, at: now())
         didMutate()

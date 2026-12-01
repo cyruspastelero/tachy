@@ -20,8 +20,7 @@ selectable Markdown renderer with AI Chat.
   through `AppIndex.setCommandsVisible`, and the custom ones leave it through
   `AppIndex.setCustomQuickActions`, the way Notes and AI Chat drop theirs.
   `AppCore.allowsHotKeyAction` also reads the flag, so their shortcuts leave Carbon while it is off
-  and return when it is on. The flag grants keystroke delivery into other apps, so like
-  `snippetsEnabled` it is excluded from settings backups; an import must never arm it.
+  and return when it is on.
 - **One funnel, whichever way an action started.** A shortcut and a launcher row both land on
   `QuickActionCoordinator.run(_:)`, which captures the target **before** hiding the palette. An
   external app remains the usual target; a selected passage in the Notes editor is captured directly
@@ -74,11 +73,6 @@ selectable Markdown renderer with AI Chat.
   Summarize opens a sheet prefilled with the exact built-in prompt and the action's model. Saving
   replaces both for only that action; Use Default restores the prompt. Translate has no editor because no model handles translation. The same
   pencil on a custom action opens its editor, which owns the name and glyph too.
-- **A custom action never travels in a backup.** Neither the record, its shortcut nor its route, for
-  the reason `quickActionInstructions` already doesn't: an import must never change what a shortcut
-  does to somebody's documents. Its JSON sits outside `UserDefaults`, so no settings key can sweep it
-  up, and `quickActionModelOverrides` is excluded like `quickActionModel`. Only the user's own
-  [iCloud Sync](icloud-sync.md) carries the record to their other Macs; its route stays behind.
 
 ## The actions
 
@@ -103,9 +97,6 @@ started.
 A custom action previews by default, switchable to Replace per row: Tinycast cannot know whether an
 arbitrary prompt transforms the text or answers a question about it, and only the second destroys what
 it replaces. No diff, for the same reason.
-
-Custom instructions stay on this Mac and are excluded from settings backups, like chat's system
-prompt, because importing them would change results without the reader seeing them first.
 
 ## Custom actions
 

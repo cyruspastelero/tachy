@@ -18,18 +18,12 @@ not read MCP settings. `AIChatCoordinator.send` is the one place the two meet.
   exits: when MCP goes off, or a server it runs is removed, set to Never Allow or signed out of,
   `ChatGPTSubscriptionManager.dropWithdrawnServers` stops it between turns rather than leave the
   server process and any lent token in it for its ten idle minutes; a change made mid-turn leaves it
-  to the next turn's relaunch or that idle stop. Both flags and `mcpServers`
-  are excluded from settings backups: a server list is a source of executable code and a
-  destination for chat context, and the flag doubles as consent to run it, so an import can never
-  arrive having connected one. [iCloud Sync](icloud-sync.md) carries the list to the user's own
-  Macs, never a credential or a trust grant: an arriving server asks before it runs, unless it
-  replaces the same server set up on this Mac, whose credentials and trust it takes over. The switch
-  stays per Mac.
+  to the next turn's relaunch or that idle stop.
 - **Credentials live only in the login Keychain.** `MCPServer` persists the endpoint, authentication
   mode, the header _name_, the command, its arguments and its environment variable _names_ in
   `UserDefaults`; it never contains a secret. The HTTP header value, environment values, OAuth client
   registration and tokens are one JSON item per server under `KeychainSecretStore.mcpSecrets`, and
-  never enter logs, errors or backups.
+  never enter logs or errors.
 - **Remote endpoints require HTTPS**, through the same `AIEndpointPolicy.validate` the AI providers
   use: plain HTTP only for `localhost`, `127.0.0.1` and `::1`, and no other scheme at all. There is
   one place that decides this and MCP does not get a second one.
@@ -371,7 +365,6 @@ caught there rather than in the middle of a conversation.
   is managed by your organization and the turn runs with no MCP flags at all.
 - Switching MCP off, then AI off, leaves no server process resident, including right after a
   Codex turn that used a local server.
-- A settings backup carries neither a server nor the flag.
 - Harnesses: `MCPTests`, `MCPStdioTests` and `MCPOAuthTests`, plus the tool halves of `AIProviderTests`
   (catalog and turn encoding, fragmented argument decoding, both CLIs' launch encodings and their
   two consent channels), `AIChatTests` (the loop, its cap, its output bounds, and tool-use

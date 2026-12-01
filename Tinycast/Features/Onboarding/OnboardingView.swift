@@ -4,7 +4,6 @@ struct OnboardingView: View {
     private typealias Step = OnboardingModel.Step
 
     @Bindable var model: OnboardingModel
-    let runImport: () -> Void
     let finish: () -> Void
     let setMarkAnchor: (NSView) -> Void
     @Environment(AppSettings.self) private var settings
@@ -20,19 +19,14 @@ struct OnboardingView: View {
                     && geometry.size.height < Theme.Onboarding.compactSetupHeight
                 let inset = compact ? Theme.Spacing.xl : Theme.Spacing.xxxl
                 ZStack {
-                    ScrollViewReader { scroll in
-                        ScrollView {
-                            page(
-                                step, compact: compact,
-                                contentHeight: max(0, geometry.size.height - 2 * inset), scroll: scroll
-                            )
+                    ScrollView {
+                        page(step, compact: compact)
                             .padding(.horizontal, Theme.Onboarding.inset)
                             .padding(.vertical, inset)
                             .frame(maxWidth: .infinity)
-                        }
-                        .defaultScrollAnchor(.center, for: .alignment)
-                        .scrollIndicators(.hidden)
                     }
+                    .defaultScrollAnchor(.center, for: .alignment)
+                    .scrollIndicators(.hidden)
                     .id(step)
                     .transition(PageTransition(model: model))
                 }
@@ -67,17 +61,12 @@ struct OnboardingView: View {
     }
 
     @ViewBuilder
-    private func page(
-        _ step: Step, compact: Bool, contentHeight: CGFloat, scroll: ScrollViewProxy
-    ) -> some View {
+    private func page(_ step: Step, compact: Bool) -> some View {
         switch step {
         case .welcome:
             welcome
         case .accessibility:
             OnboardingSetupPages.Pasting(trusted: accessibilityTrusted, compact: compact)
-        case .importData:
-            OnboardingSetupPages.Import(
-                model: model, compact: compact, contentHeight: contentHeight, scroll: scroll)
         case .ready:
             OnboardingShortcutView(session: model.shortcut)
         }
@@ -128,20 +117,11 @@ struct OnboardingView: View {
                 }
                 .accessibilityHidden(true)
                 HStack(spacing: Theme.Spacing.xl) {
-                    if showsSkip {
-                        footerButton(String(localized: "Skip"), usesReturn: !showsPrimary, action: advance)
-                    }
-                    if model.importing {
-                        ProgressView().controlSize(.small)
-                    }
-                    if showsPrimary {
-                        footerButton(primaryTitle, usesReturn: true, action: primaryAction)
-                            .disabled(model.step == .importData && !model.didImport && !model.canImport)
-                    }
+                    footerButton(primaryTitle, usesReturn: true, action: primaryAction)
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .disabled(model.importing || model.shortcut.isConfirmed)
+            .disabled(model.shortcut.isConfirmed)
             .padding(Theme.Spacing.xxl)
         }
     }
@@ -164,19 +144,9 @@ struct OnboardingView: View {
         .keyboardShortcut(usesReturn ? .defaultAction : nil)
     }
 
-    private var showsPrimary: Bool {
-        model.step != .importData || model.isRaycastExport
-    }
-
-    private var showsSkip: Bool {
-        model.step == .importData && !model.didImport
-    }
-
     private var primaryTitle: String {
         switch model.step {
         case .accessibility where !accessibilityTrusted: String(localized: "Grant Access")
-        case .importData where model.importing: String(localized: "Importing…")
-        case .importData where !model.didImport: String(localized: "Import")
         case .ready: String(localized: "Get Started")
         default: String(localized: "Next", comment: "Button that advances to the next onboarding step")
         }
@@ -185,7 +155,6 @@ struct OnboardingView: View {
     private func primaryAction() {
         switch model.step {
         case .accessibility where !accessibilityTrusted: Permissions.openAccessibilitySettings()
-        case .importData where !model.didImport: runImport()
         case .ready: finish()
         default: advance()
         }

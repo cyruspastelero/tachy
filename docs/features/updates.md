@@ -55,8 +55,7 @@ uninstall` and `brew list` keep working unchanged.
 - **Automatic checking is optional; manual checking stays available.** Settings → General →
   Automatically check for updates defaults on. Turning it off stops the background task and any
   in-flight automatic request, so neither a response nor a cached release can make a new offer.
-  The preference travels through settings backups and `general.automaticallyCheckForUpdates` in
-  settings.json; release metadata stays in the feature's own cache file.
+  The preference travels through `general.automaticallyCheckForUpdates` in settings.json; release metadata stays in the feature's own cache file.
 - **The app shows no release notes.** The Changelog item in the palette's app menu opens
   `https://tinycast.dev/changelog/`.
 

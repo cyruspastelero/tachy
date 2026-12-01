@@ -28,14 +28,11 @@ enum SettingsWire {
     enum Call: Codable, Sendable {
         case extensions(ExtensionCall)
         case mcp(MCPSettingsCall)
-        case backup(BackupSettingsCall)
     }
 
     enum Reply: Codable, Sendable {
         case extensions(ExtensionCallResult)
         case mcp(MCPServerStatus?)
-        case backupPreview(BackupPreview)
-        case backupMessage(String)
         case failure(String)
         case cancelled
     }
@@ -55,18 +52,4 @@ enum MCPSettingsCall: Codable, Sendable {
     case test(MCPServer, MCPSecretStore.Secrets)
     case save(MCPServer, MCPSecretStore.Secrets)
     case remove(UUID)
-}
-
-enum BackupSettingsCall: Codable, Sendable {
-    case prepare(URL)
-    case apply(UUID, Set<BackupCategory>)
-    case export(URL, Set<BackupCategory>)
-    case importRaycast(URL, passphrase: String, options: RaycastImportOptions)
-}
-
-struct BackupPreview: Codable, Sendable {
-    let id: UUID
-    let manifest: BackupManifest
-    let customCommands: Int
-    let globalShortcuts: Int
 }

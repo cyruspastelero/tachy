@@ -18,8 +18,7 @@ picker. ⌘J hands a Quick AI conversation to the window.
   `chat-presets.json` read, no Codex helper for chat, no stop for it on Tab's ring, the palette leaves `.ai` and the window closes.
   Installed providers may still remain available for Quick Actions, which has its own switch and route. Turning AI off cancels
   every streaming reply and drops both transcripts, but touches neither the saved conversations in
-  `ai-chats.sqlite3` nor a Keychain key. `aiEnabled` is excluded from settings backups like every
-  other AI key, so an import can never arm a feature it cannot configure.
+  `ai-chats.sqlite3` nor a Keychain key.
 - **Installed model discovery is per-provider.** Settings → AI → Providers keeps Codex, Claude, Grok,
   OpenCode and Cursor visible with an individual toggle for each, all off by default. Turning one off cancels
   its check, clears its catalog and releases its process; Apple Intelligence is the default route when
@@ -58,7 +57,7 @@ picker. ⌘J hands a Quick AI conversation to the window.
   toward it, so that route always gets the conversation alone.
 - **API keys live only in the login Keychain.** `AIConnection` persists the provider, endpoint and
   model identifiers in `UserDefaults`; it never contains a key. Keys are addressed by connection UUID
-  through `KeychainSecretStore.aiAPIKeys`, and never enter logs, errors or settings backups. A key is issued for one
+  through `KeychainSecretStore.aiAPIKeys`, and never enter logs or errors. A key is issued for one
   endpoint and never follows a connection retargeted at another: change the provider or base URL and
   both model discovery and Save ask for a new key, rather than introduce the saved one to a host it
   was never meant to reach (`AIEndpointPolicy.sameDestination`). A connection's custom request
@@ -993,7 +992,6 @@ doesn't simply returns the provider's error.
 
 Web search is a Settings → AI toggle, `aiWebSearch`, off by default: a prompt reaches a search engine
 only once the user has opted in.
-It's still excluded from backups: which Mac may send prompts to a search engine is that Mac's call.
 Nothing _guesses_ at a capability: images ride on what the model's own catalog said, and a vendor
 API that does not take one simply returns its error. What is gated is only what a route provably
 cannot carry (a PDF to a text transport), refused at the composer with a HUD naming the reason.
@@ -1093,13 +1091,10 @@ shows while the chat's route is Apple Intelligence.
 
 A plain chat started after a preset chat, in the same state, goes back to every tool server on.
 ⌘N in an empty chat drops the preset picked in it, and the window's open policy never replaces an
-empty chat that has one. Presets live outside `UserDefaults` and so never travel in a settings backup
-or `settings.json`, for the reason the system prompt stays out of backups: standing instructions must
-not arrive on another Mac unread. [iCloud Sync](icloud-sync.md) is the exception the user turns on:
-presets, the system prompt, chats and their retention reach only that user's own Macs, and a chat's
-attachments stay on the Mac they were added on.
+empty chat that has one. Presets live outside `UserDefaults` and so never travel in
+`settings.json`.
 
-## Settings and backup boundary
+## Settings boundary
 
 Settings → AI is a normal grouped `Form` inside Tinycast's existing Settings window. Its top AI
 section owns the feature switch and the **Providers → Manage…** action, and **Default model** below
@@ -1156,18 +1151,7 @@ switch must not be able to lift it. An armed turn's instruction lets those MCP t
 offer, commands and files included: the CLI's own tools are already off by flag and every call
 passes consent, so forbidding it there would only make the model refuse a server the user chose.
 
-`mcpEnabled` and `mcpServers` are excluded for the reasons in [mcp.md](mcp.md).
-`aiConnections`, `aiDefaultModel`, `aiSystemPrompt` and `aiSystemPromptEnabled` are deliberately
-excluded from settings backups. The first is meaningless without machine-local Keychain items; the
-second names an external destination and must not silently redirect AI traffic after an import; the
-last two are standing instructions and the switch that sends them, both of which change every
-answer and must not arrive on another Mac unread. `aiRetention`, `aiOpensTo` and `aiNewChatAfter`
-join them: all three are decisions about conversations that never leave the Mac that had them, and
-an import must not arrive carrying an instruction to delete them. `aiToolRounds` stays behind too: it
-limits what a tool-driven reply may spend, and an import must not raise that unasked.
-`aiUsageMenuBar` and `aiUsageAlerts` stay behind as well: they read the commands signed in on this
-Mac, and no other AI setting travels.
 `aiShownModels` and `aiDisabledRoutes` name this Mac's own tools, connections and their models, which
 another Mac may not have. `aiInstalledOverrides` names a command to run and the variables to run it
-with, and an import must never decide which program a Mac launches. None of the three has a
-`settings.json` key, for the same reasons: they are machine state, and the last grants a capability.
+with. None of the three has a `settings.json` key: they are machine state, and the last grants a
+capability.

@@ -19,7 +19,6 @@ final class LauncherCoordinator {
     private let notesCoordinator: NotesCoordinator
     private let extensionCoordinator: ExtensionCoordinator
     private let calendarCoordinator: CalendarCoordinator
-    /// The backup commands only, which need the live stores to gather from and apply to.
     private unowned let core: AppCore
 
     init(
@@ -252,15 +251,6 @@ final class LauncherCoordinator {
         case .exportQuicklinks:
             dismissPalette()
             Task { await quicklinkCoordinator.exportQuicklinks() }
-        case .exportSettings:
-            dismissPalette()
-            Task { await BackupActions.runExportCommand(core: core) }
-        case .importSettings:
-            dismissPalette()
-            Task { await BackupActions.runImportCommand(core: core) }
-        case .importFromRaycast:
-            dismissPalette()
-            settingsCoordinator.showBackupSettings()
         case .checkForUpdates:
             dismissPalette()
             core.updateCoordinator.checkForUpdates()

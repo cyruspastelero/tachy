@@ -39,15 +39,14 @@ camera preview, and individual events as searchable launcher entries.
 - **The menu bar's `Today` horizon follows the same empty-state rule.** It carries any remaining
   event that starts today, plus an event within 30 minutes after midnight; only then does the title
   mode read `No upcoming events`.
-- **`calendarEnabled` doubles as consent**, so it is in `SettingsBackupCoverage.deliberatelyExcluded`
-  and only `CalendarCoordinator.setCalendarEnabled` may write it. Tinycast's own dialog comes first,
+- **`calendarEnabled` doubles as consent**, so only `CalendarCoordinator.setCalendarEnabled` may write
+  it. Tinycast's own dialog comes first,
   the macOS prompt second, and only from the gesture that asked. **It is written only after macOS
   grants**, so a prompt that fails or is dismissed can never leave the feature reading as on with no
   access. Enabling is re-offered whenever access is anything but granted, by the Calendar pane and by
   the Permissions pane, so a TCC record lost after the setting was already on never strands it.
 - **Per-calendar toggles live on `CalendarStore`, not `AppSettings`.** Calendar identifiers are
-  machine-specific, so they are deliberately outside the backup mirror, the same reasoning as
-  `palettePosition`.
+  machine-specific.
 - **`MeetingEvent` carries only what a row needs.** Location, notes and attendees are read for one
   occurrence when its details page opens, never for the whole span, so a busy calendar's invites
   never sit in the snapshot every surface diffs.
@@ -317,13 +316,6 @@ because a `Form` realizes every row it is handed; a few light rows don't need `L
 
 The hidden-calendar set stores **exclusions**, so a calendar added after the setting was written
 defaults to on. Holidays and Birthdays are what people switch off.
-
-`autoJoinMeetings` and `cameraPreview` join `calendarEnabled` in
-`SettingsBackupCoverage.deliberatelyExcluded`: one arms the app to open links unattended and the
-other turns on the camera, and an import must grant neither. `meetingBrowser` is excluded too: it names an
-app installed on this Mac, which another Mac may not have. The menu-bar settings carry over
-normally, and so does `calendarSpan`: it sets how far ahead is read rather than widening what
-can be reached.
 
 Because the span is a setting, the two sentences that name the days (the consent dialog and the
 pane's own subtitle) interpolate `MeetingSpan.possessivePhrase` rather than spelling the days out,

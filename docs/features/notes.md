@@ -25,10 +25,7 @@ commands and global shortcuts can show, search, or extend the collection.
   collection navigation cannot abandon an in-memory draft.
 - **Tinycast is the only writer while editing.** There is no watcher or disk revision check: a save
   replaces the file with what is in the editor. Every show re-lists the folder and reloads the clean
-  active note; an unsaved draft is retained, including after a failed save. [iCloud
-  Sync](icloud-sync.md) writes a note another Mac changed only while the editor holds no unsaved
-  edit to it; one that does keeps its edit, which then uploads as the newer copy. A note deleted on
-  another Mac goes to the Trash.
+  active note; an unsaved draft is retained, including after a failed save.
 - **Search is on demand and unindexed.** An empty switcher query reads metadata plus the head of every
   unnamed note; a nonempty query reads bodies sequentially off-main and retains no collection-sized
   source cache.
@@ -63,8 +60,7 @@ The per-channel directory is:
 
 **Notes Folder** in the Notes pane, or `notes.folder` in the [settings file](settings-file.md), uses
 another folder, absolute or under `~/`, as it is: nothing moves out of the old one. `NotesStore.relocate`
-saves the open draft where it was before it lists the new folder. The folder is excluded from backups,
-since it names a place on this Mac.
+saves the open draft where it was before it lists the new folder.
 
 `NoteID` is the relative filename. A rename therefore returns a new identity; there are no per-note
 launcher items, hotkeys, favorites, or visibility settings that could retain the old one. Immediate
@@ -72,11 +68,10 @@ regular `.md` children are sorted by modification date, then localized title. Su
 files, and symbolic links are ignored.
 
 Create uses `Untitled.md`, then `Untitled 2.md`, and so on, and rename claims a free name by the same
-rule. `importNotes` claims one the same way, so a note restored from a backup lands beside the note it
-shares a title with rather than over it. Collisions with _another_ note are case- and diacritic-insensitive, so `plán` beside `Plan`
+rule. Collisions with _another_ note are case- and diacritic-insensitive, so `plán` beside `Plan`
 becomes `plán 2.md`. A note never collides with itself: only an exact filename match is a no-op, which
 is what lets a rename change nothing but the case or the accents. The active filename is local UI state
-in UserDefaults and does not ride settings backups.
+in UserDefaults.
 
 ## Derived titles
 
@@ -119,8 +114,7 @@ failed flush retains the draft for retry.
 - **Create Note** creates and selects one unique Untitled note, including from an empty channel.
 - **Search Notes** shows the same panel with the switcher open and its search field focused.
 
-Settings > Notes > **Show in Menu Bar** is `AppSettings.notesShowsInMenuBar`, off when absent and
-carried by settings backups. While it and Notes are both on, `NotesCoordinator` owns a
+Settings > Notes > **Show in Menu Bar** is `AppSettings.notesShowsInMenuBar`, off when absent. While it and Notes are both on, `NotesCoordinator` owns a
 `NotesMenuBarController`: a click on its status item is Show Notes, and a right-, Control- or
 Option-click opens a menu of Create Note and Search Notes. Turning either setting off removes the
 status item rather than hiding it.
@@ -297,8 +291,7 @@ lane, and the band never widens the note.
 
 Expanded or collapsed is window state, not a preference: `AppCore` reads and writes it under
 `notesFormattingBarExpanded` in `UserDefaults` and hands it to `NotesCoordinator`, the way it hands
-the store the active note's filename. It is deliberately not an `AppSettings` key, so no settings
-backup carries it. With Show Formatting Bar off there is no round button at all and the counts return
+the store the active note's filename. It is deliberately not an `AppSettings` key. With Show Formatting Bar off there is no round button at all and the counts return
 to their own footer.
 
 `NoteEditorView` reports `NoteMarkdownEditing.formatting(source:selection:markdown:)` on every
@@ -315,13 +308,13 @@ an edit, the note window losing key, and hiding. It is a copy of the popover men
 
 ### The setting
 
-Settings > Notes > **Render Markdown** is `AppSettings.notesRendersMarkdown`, on when absent and carried
-by settings backups. `NotesCoordinator` exposes it and `NotesView` hands it to `NoteEditorView`. Off
+Settings > Notes > **Render Markdown** is `AppSettings.notesRendersMarkdown`, on when absent.
+`NotesCoordinator` exposes it and `NotesView` hands it to `NoteEditorView`. Off
 gives the literal editor: one font and colour, native Return, Tab and shortcuts, and no parsing.
 Flipping it restyles the open note without touching its undo history or marking it dirty.
 
-Settings > Notes > **Show Formatting Bar** is `AppSettings.notesShowsFormattingBar`, on when absent and
-carried by settings backups. It only takes effect while Render Markdown is on, and its row is disabled
+Settings > Notes > **Show Formatting Bar** is `AppSettings.notesShowsFormattingBar`, on when absent. It
+only takes effect while Render Markdown is on, and its row is disabled
 otherwise.
 
 An empty note shows a `Start writing…` placeholder aligned to the 16-point text container inset. The

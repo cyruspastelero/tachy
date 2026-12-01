@@ -29,7 +29,7 @@ final class ExtensionCoordinator {
 
     // MARK: - Feature presence
 
-    /// Applies both switches as they stand — on launch, and after a backup import moves them.
+    /// Applies both switches as they stand — on launch, and after an import moves them.
     func applyEnabled() {
         extensions.setShowsInLauncher(settings.extensionsShowInLauncher)
         Task { await extensions.setEnabled(settings.extensionsEnabled) }
@@ -142,17 +142,11 @@ final class ExtensionCoordinator {
     func confirmsUninstall(_ owner: InstalledExtension) async -> Bool {
         await core.confirm(
             title: String(localized: "Uninstall \(owner.title)?"),
-            message: core.cloudSyncCoordinator.syncs(.extensions)
-                ? String(
-                    localized: """
-                        Removes the extension and everything it stored — its preferences, its \
-                        cache and its own files — on this Mac and your other Macs.
-                        """)
-                : String(
-                    localized: """
-                        Removes the extension and everything it stored — its preferences, its cache \
-                        and its own files. Its commands leave the launcher.
-                        """),
+            message: String(
+                localized: """
+                    Removes the extension and everything it stored — its preferences, its cache \
+                    and its own files. Its commands leave the launcher.
+                    """),
             symbol: "trash", confirmTitle: String(localized: "Uninstall"))
     }
 
