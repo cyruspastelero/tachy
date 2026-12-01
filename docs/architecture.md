@@ -22,7 +22,6 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ WindowCommand · WindowPlacementEngine · WindowActionMemory · WindowLayout/* ·      │
 │ CustomWindowSize{,Store} · Room/* ·                                        │
 │ PaletteRowIndex ·                                                          │
-│ Uninstall{Target,SearchRoot,Rules,Protection,Plan} ·                       │
 │ LinkDestination ·                                                          │
 │ Snippets/Model/* ·                                                         │
 │ ShellCommandRunner · DoubleTap{Modifier,Detector} · ClipboardStore ·       │
@@ -38,7 +37,7 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ AppIndex · FileIndexer · SettingsPaneScanner ·                             │
 │ AXWindowAccess · AXScreens · WindowInventory · WindowLayoutRunner ·        │
 │ RoomWindowSweep · RoomRunner ·                                             │
-│ IconCache · WindowMover · UninstallScanner · UninstallRunner ·             │
+│ IconCache · WindowMover ·                                                  │
 │ SystemActionRunner · LinkLauncher · TextInjector ·                         │
 │ SnippetKeywordListener · CurrencyRateStore · Paster ·                      │
 │ HotKeyCenter · HyperKeyTap · KeyboardRemapper · ModifierTapMonitor ·       │
@@ -63,8 +62,7 @@ in whichever of the two owns it.
 - **`Model/`: pure.** Foundation only, plus SQLite3 or CoreGraphics where the data demands it.
   Everything from the environment is **injected**: `CalcEngine` takes `now` / `calendar` / `rates`,
   `LauncherRankingStore` takes `now` and its file URL, `WindowActionMemory` takes `now` as a parameter,
-  `UninstallRules` is handed directory _names_ rather than URLs, and `LinkDestination` is handed the home
-  directory. This is the layer that **decides** things.
+  and `LinkDestination` is handed the home directory. This is the layer that **decides** things.
 - **`Service/`: effects.** Stores, monitors, runners, scanners and AppKit glue. Every `AXUIElement`
   call, `CGEventTap`, `NSWorkspace.open`, `URLSession` request, `FileManager` walk and CoreAudio read
   lives here. This is the layer that **does** things.
@@ -93,7 +91,7 @@ app: the stores (`AppIndex`, `ClipboardStore`, `SnippetsStore`, `CustomCommandSt
 `SettingsBindingSet`,
 `HotKeyManager`, `HyperKeyManager`, `RunningAppsMonitor`,
 `SnippetKeywordListener`), the shared state
-(`AppSettings`, `PaletteState`, `FileSearchSession`, `MenuSearchSession`, `UninstallSession`),
+(`AppSettings`, `PaletteState`, `FileSearchSession`, `MenuSearchSession`),
 `NotesStore`, the twenty-two feature coordinators and the
 window controllers.
 
@@ -326,7 +324,7 @@ Tinycast/
   Features/
     PaletteRowIndex.swift   the flat selection index, palette-owned, so it sits at the top
     Launcher/ Clipboard/ Calculator/ FileSearch/ MenuSearch/
-    Snippets/ Uninstall/ SystemActions/ CustomCommands/ HotKeys/
+    Snippets/ SystemActions/ CustomCommands/ HotKeys/
     WindowManagement/ Onboarding/ Updates/ AI/ Settings/
     Extensions/
         Model/      pure: the harness inputs

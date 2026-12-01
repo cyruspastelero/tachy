@@ -121,8 +121,6 @@ enum Theme {
         static let contextRingStroke: CGFloat = 2
         static let dropHintStroke: CGFloat = 2
         static let dropHintDash: CGFloat = 6
-        /// The uninstall list's leading checkbox / lock glyph.
-        static let checkbox: CGFloat = 16
         static let clipboardListWidth: CGFloat = 290
         static let menuWidth: CGFloat = 276
         static let formMenuMinimumWidth: CGFloat = 200

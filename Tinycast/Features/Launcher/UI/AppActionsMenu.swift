@@ -51,15 +51,6 @@ enum AppActionsMenu {
                     core.launcherCoordinator.quit(app, force: true)
                 })
         }
-        if app.kind == .application, app.primaryInstallationID == nil {
-            items.append(
-                PopoverMenuItem(
-                    title: String(localized: "Uninstall Application"), systemImage: "trash",
-                    startsSection: true, isDestructive: true
-                ) {
-                    core.uninstallCoordinator.beginUninstall(app)
-                })
-        }
         if app.kind == .extensionCommand {
             if core.extensions.isBackgroundSchedulable(for: app) {
                 let enabled = core.extensions.isBackgroundEnabled(for: app)

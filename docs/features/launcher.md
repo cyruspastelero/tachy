@@ -9,8 +9,7 @@ Favorites and Suggestions show the representative, while the other copies remain
 Version subtitles distinguish copies; equal or missing versions also show the containing folder.
 Return opens the selected path with running-application substitution disabled, so a different running
 version cannot replace it. Restart also reopens the selected path. Bundle-ID-based operations such as
-Window Layouts retain macOS's default running-application substitution. Uninstall is unavailable while
-indexed copies share the bundle ID, because their support files and preferences may be shared.
+Window Layouts retain macOS's default running-application substitution.
 
 `./Scripts/run-tests.sh AppInstallationTests` covers the shipped index and app-wide preferences.
 Set `TINYCAST_TEST_APP_LAUNCH=1` for temporary native-app launch, quit and restart checks; the harness

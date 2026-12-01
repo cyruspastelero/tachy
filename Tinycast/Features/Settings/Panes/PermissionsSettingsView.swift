@@ -59,7 +59,7 @@ struct PermissionsSettingsView: View {
                         SettingsSymbolTile(symbol: "internaldrive.fill", tint: .gray, scale: .feature)
                         VStack(alignment: .leading, spacing: Theme.Spacing.xxs) {
                             SettingsRowTitle(.permissionsFullDiskAccess, "Full Disk Access")
-                            Text("Allows File Search and finding protected app leftovers.")
+                            Text("Allows File Search.")
                                 .foregroundStyle(.secondary)
                         }
                     }
