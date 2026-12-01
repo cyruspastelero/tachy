@@ -13,7 +13,6 @@ enum AppSettingsKey: String, CaseIterable {
     case hyperKeyQuickPress = "hyperKeyQuickPress"
     case hyperKeySecureInputCompatibility = "hyperKeySecureInputCompatibility"
     case showInMenuBar = "showInMenuBar"
-    case automaticallyCheckForUpdates = "automaticallyCheckForUpdates"
     case popToRootTimeout = "popToRootTimeout"
     case escapeKeyBehavior = "escapeKeyBehavior"
     case appearance = "appearance"

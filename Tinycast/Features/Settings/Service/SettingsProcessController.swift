@@ -210,8 +210,6 @@ final class SettingsProcessController {
             send(makeStatus())
         case .setExtensionPreference(let name, let key, let value):
             core.extensions.storage.setPreference(extension: name, key: key, value: value)
-        case .checkForUpdates:
-            core.updateCoordinator.checkForUpdates()
         case .showOnboarding:
             core.onboardingCoordinator.showOnboarding()
         }
@@ -337,7 +335,6 @@ final class SettingsProcessController {
     private func makeStatus() -> MainAppStatus {
         let models = core.dictationModels
         let progress = models.downloadProgress
-        let updates = core.updateCoordinator
         return MainAppStatus(
             hiddenCommands: core.appIndex.hiddenCommands,
             unlistedCommands: core.appIndex.unlistedCommands,
@@ -357,9 +354,6 @@ final class SettingsProcessController {
                     ($0.id, core.mcpCoordinator.status(of: $0.id))
                 }),
             mcpAuthentication: core.mcpOAuth.statuses,
-            updates: MainAppStatus.Updates(
-                updatesItself: updates.updatesItself, isChecking: updates.isChecking,
-                lastCheckedAt: updates.lastCheckedAt, availableVersion: updates.availableVersion?.description),
             extensions: extensionsStatus())
     }
 

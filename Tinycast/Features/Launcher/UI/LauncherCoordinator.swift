@@ -190,9 +190,6 @@ final class LauncherCoordinator {
             customCommandCoordinator.editCustomCommand(nil)
         case .searchCustomCommands:
             customCommandCoordinator.showCustomCommands()
-        case .checkForUpdates:
-            dismissPalette()
-            core.updateCoordinator.checkForUpdates()
         case .settings:
             dismissPalette()
             settingsCoordinator.showSettings()

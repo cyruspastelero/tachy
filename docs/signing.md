@@ -44,7 +44,7 @@ Now local builds (Xcode, VS Code F5, `xcodebuild`) sign with it, and you grant A
 
 ## 2. The release secrets
 
-Releases read seven secrets from the repo's `release` environment (**Settings → Environments**). The
+Releases read six secrets from the repo's `release` environment (**Settings → Environments**). The
 environment deploys from `main` only, so a workflow pushed to any other branch can never read them.
 
 | Secret                              | Holds                                                                                           |
@@ -53,7 +53,6 @@ environment deploys from `main` only, so a workflow pushed to any other branch c
 | `DEVELOPER_ID_P12_PASSWORD`         | the password the `.p12` was exported with                                                       |
 | `NOTARY_KEY_P8_BASE64`              | an App Store Connect API team key (`.p8`) with Developer access, base64                         |
 | `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID` | that key's ID and its issuer ID                                                                 |
-| `UPDATE_SIGNING_KEY`                | the release key: an Ed25519 private key, base64, whose public half is `TinycastUpdatePublicKey` |
 
 Export the Developer ID identity alone: `security export -t identities` bundles every identity in
 the keychain. In Keychain Access, open **My Certificates**, select
@@ -66,26 +65,16 @@ gh secret set DEVELOPER_ID_P12_PASSWORD --env release --repo abue-ammar/tinycast
 base64 -i AuthKey_<key-id>.p8 | gh secret set NOTARY_KEY_P8_BASE64 --env release --repo abue-ammar/tinycast
 gh secret set NOTARY_KEY_ID --env release --repo abue-ammar/tinycast --body "<key-id>"
 gh secret set NOTARY_ISSUER_ID --env release --repo abue-ammar/tinycast --body "<issuer-id>"
-gh secret set UPDATE_SIGNING_KEY --env release --repo abue-ammar/tinycast
 ```
 
-The password and the private key go in at `gh`'s prompt, never through `--body`, which would leave
-them in your shell history.
-
-The release key is made once and never renewed. This prints its private half, then the public half
-that goes into `Info.plist` as `TinycastUpdatePublicKey`:
-
-```sh
-echo 'import CryptoKit; let k = Curve25519.Signing.PrivateKey()
-print(k.rawRepresentation.base64EncodedString(), k.publicKey.rawRepresentation.base64EncodedString())' |
-    xcrun swift -
-```
+The password goes in at `gh`'s prompt, never through `--body`, which would leave
+it in your shell history.
 
 **Renew the certificate yearly.** Apple issues a Developer ID certificate for about 13 months.
 Before it expires, the account holder creates a new one on developer.apple.com (**Developer ID
 Application**, **G2 Sub-CA**) and replaces the two `DEVELOPER_ID_P12_*` secrets. Nothing else
-changes: a shipped build stays valid because its signature carries Apple's timestamp, and macOS and
-the updater both match the team rather than the certificate. The API key does not expire.
+changes: a shipped build stays valid because its signature carries Apple's timestamp, and macOS
+matches the team rather than the certificate. The API key does not expire.
 
 ## Hardened runtime
 
@@ -121,25 +110,6 @@ timestamped Developer ID signature on the app _and_ every helper, an intact nest
 `get-task-allow`, and an entitlement for every usage string `Info.plist` declares. Both release jobs
 run it before submitting: a nested binary missing the runtime flag is the most common notarization
 rejection, and a usage string missing its entitlement ships a permission that can never be granted.
-
-## Update trust
-
-The updater trusts a downloaded bundle through either of two roots
-([features/updates.md](features/updates.md)):
-
-- **The release key.** `Scripts/sign-update.swift` signs every updater zip with
-  `UPDATE_SIGNING_KEY`, and refuses unless the built app's `TinycastUpdatePublicKey` is its public
-  half, so a release can never ship trusting a key the next one is not signed with. The bundle must
-  still carry a Developer ID signature, from any team, so a leaked key alone cannot ship an ad-hoc
-  build.
-- **The running copy's designated requirement**, read at runtime rather than pinned. For a Developer
-  ID build that is the team, so a certificate renewal still matches.
-
-**Never change both in one release.** A new Apple team ships signed by the old key, a new key under
-the old team, and the release after that may change the other. `Scripts/check-update-path.sh`
-enforces it: before notarizing, it downloads the last release on the channel and fails the run
-unless that release trusts the new build's key or the new build satisfies its designated
-requirement.
 
 ## Developer ID stays in CI
 

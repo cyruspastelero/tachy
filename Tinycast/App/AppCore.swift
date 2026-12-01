@@ -47,7 +47,6 @@ final class AppCore {
     let calcHistory = CalculatorHistoryStore()
     let currencyRates = CurrencyRateStore()
     let regionNumberFormat = RegionNumberFormatMonitor()
-    let updateChecker = UpdateCheckStore()
     let runningApps = RunningAppsMonitor()
     let palette = PaletteState()
     let fileIndexer = FileIndexer()
@@ -170,8 +169,6 @@ final class AppCore {
     @ObservationIgnored private(set) lazy var windowSwitchCoordinator = WindowSwitchCoordinator(
         settings: settings, appIndex: appIndex, session: windowSwitch, palette: palette,
         paletteCoordinator: paletteCoordinator, core: self)
-    @ObservationIgnored private(set) lazy var updateCoordinator = UpdateCoordinator(
-        store: updateChecker, core: self)
     @ObservationIgnored private(set) lazy var quickActionCoordinator = QuickActionCoordinator(
         settings: settings, store: quickActionSettings, customActions: customQuickActions,
         injector: textInjector, appIndex: appIndex, hotKeys: hotKeys, favorites: favorites,
@@ -273,10 +270,7 @@ final class AppCore {
                 default: break
                 }
             }
-            updateCoordinator.applyEnabled()
             currencyRates.start()
-            updateChecker.onUpdateAvailable = { [weak self] in self?.updateCoordinator.offer($0) }
-            updateCoordinator.applyAutomaticChecking()
 
             hyperKey.healthTicker = healthTicker
             hotKeys.modifierTapMonitor.healthTicker = healthTicker
@@ -354,7 +348,6 @@ final class AppCore {
             } else if launchedByUser {
                 paletteCoordinator.showPalette(mode: .launcher)
             }
-            reportInstall(updateChecker.takeInstallReport())
         }
     }
 
@@ -413,23 +406,6 @@ final class AppCore {
             windowRoomIDs: Set(rooms.rooms.map(\.id)),
             customWindowSizeIDs: Set(customWindowSizes.sizes.map(\.id)),
             quickActionIDs: Set(customQuickActions.actions.map(\.id)))
-    }
-
-    private func reportInstall(_ report: UpdateCheckStore.InstallReport?) {
-        switch report {
-        case .installed(let version):
-            showMessage(String(localized: "Updated to Tinycast \(version.description)"))
-        case .notInstalled(let version):
-            showMessage(
-                String(
-                    localized: """
-                        Tinycast \(version.description) could not be installed. \
-                        Check for updates to try again.
-                        """),
-                tone: .danger)
-        case nil:
-            break
-        }
     }
 
     func handleReopen() {
@@ -551,7 +527,6 @@ final class AppCore {
         mcpOAuth.stop()
         mcp.stop()
         installedAI.stop()
-        updateCoordinator.installStagedUpdate()
         if relaunchRequested { RelaunchRunner.relaunchAfterExit(Bundle.main.bundleURL) }
     }
 
@@ -626,9 +601,6 @@ final class AppCore {
     }
 
     private func observeFeatureSwitches() {
-        track(
-            { _ = $0.automaticallyCheckForUpdates },
-            reproject: { $0.updateCoordinator.applyAutomaticChecking() })
         track(
             {
                 _ = $0.windowManagementEnabled
@@ -879,19 +851,6 @@ final class AppCore {
         guard let summary = SettingsFileIssue.summary(issues) else { return }
         showMessage(summary, tone: .danger)
     }
-
-    // MARK: - Interruption
-
-    var currentActivity: UpdateActivity {
-        UpdateActivity(
-            isExpandingSnippet: textInjector.isDelivering,
-            isRunningExtension: extensions.running != nil,
-            isRecordingHotKey: hotKeys.recordingAction != nil,
-            isShowingDialog: isShowingDialog,
-            isPaletteVisible: paletteCoordinator.isVisible)
-    }
-
-    var canInterruptUser: Bool { UpdateReadiness.evaluate(currentActivity) == nil }
 
     // MARK: - Dialogs, routed here so `dialogs` stays the single owner
 

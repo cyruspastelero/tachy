@@ -27,33 +27,6 @@ CI releases are signed with the team's Developer ID, notarized and stapled, so a
 opens without a Gatekeeper warning. Local builds, `build-dmg.sh` included, keep signing with
 `Tinycast Self-Signed` and are never notarized. Full details in [signing.md](signing.md).
 
-## How the in-app updater consumes a release
-
-Every release publishes three assets from one build: `Tinycast-<version>.dmg`, which people download
-by hand and which the cask installs, `Tinycast-<version>.zip`, which the in-app updater installs, and
-`Tinycast-<version>.zip.sig`, the zip's signature by the release key. The zip is produced with
-`ditto -c -k --keepParent --sequesterRsrc`, the only zip that leaves the code signature verifiable,
-which matters because the updater refuses any bundle it cannot prove is ours.
-
-A stable release publishes two more from the `universal` job, `Tinycast-Universal-<version>.dmg` and
-`.zip`, built from the same commit at the same version and bundle id but with both slices. They are
-uploaded _after_ the thin pair, which keeps the thin zip first in the asset list so builds predating
-architecture-aware selection keep choosing it.
-
-Three things a release must keep true, or the updater skips it:
-
-- **It carries a `.zip` asset this Mac can run.** A DMG-only release is not installable and is not
-  offered, and an Intel build is offered nothing rather than a thin arm64 zip.
-- **The tag parses as `vMAJOR.MINOR.PATCH` or `vMAJOR.MINOR.PATCH-beta.N`,** and agrees with the
-  `prerelease` flag. A tag of any other shape is treated as mis-published and skipped.
-- **It is not a draft.**
-
-**Every cask declares `auto_updates true`.** That is Homebrew's flag for an app that manages its own
-version, and it is what keeps `brew update && brew upgrade` from fighting an app that updated itself:
-brew never reports Tinycast outdated, never re-downloads it, and never rolls a self-updated copy back.
-Removing that line would reintroduce exactly those three problems. See
-[features/updates.md](features/updates.md).
-
 ## Pull request review
 
 There is no CI workflow and no automated reviewer, so the whole bar in
@@ -75,13 +48,13 @@ stops the run until it is deleted ([migrations.md](migrations.md)). The check re
 so the checkout fetches every commit without blobs.
 
 It builds on an `xcode-27` runner with the newest released Xcode 27 and publishes a GitHub Release
-tagged `v<full-version>` with a versioned DMG and zip asset, marked prerelease for beta. On success
+tagged `v<full-version>` with a versioned DMG asset, marked prerelease for beta. On success
 it also announces the release on Discord. A stable run also dispatches the Website workflow, because
 the site reads the latest version and the [changelog](https://tinycast.dev/changelog/) from GitHub at
 build time.
 
 A stable run then fans out to a second job, `universal`, which rebuilds the same commit with
-`ARCHS="arm64 x86_64"` and attaches `Tinycast-Universal-<version>.dmg` / `.zip` to the release the
+`ARCHS="arm64 x86_64"` and attaches `Tinycast-Universal-<version>.dmg` to the release the
 first job created, then bumps `tinycast-universal`. macOS 26 is the last release that boots on Intel,
 and those Macs need both slices. Both jobs pin `ARCHS` explicitly and assert the slices on _every_
 shipping binary (the app, `ClipboardTextHelper`, `FileIndexHelper` and `Tinycast Dictation`):
@@ -93,11 +66,8 @@ OCR or dictation stops working.
 Both jobs run in the `release` environment, which holds the signing and notary secrets and deploys
 from `main` only ([signing.md](signing.md#2-the-release-secrets)). After `verify-signature.sh`,
 `Scripts/package-release.sh` packs and signs the DMG, submits it once with `notarytool --wait`, and
-staples the ticket to the DMG and to the app before zipping it, so the updater's zip is stapled too.
+staples the ticket to the DMG.
 Any status but `Accepted` prints Apple's log and stops the run before anything is published.
-`Scripts/sign-update.swift` then signs the zip, and fails the run if the built app trusts a different
-update key. `Scripts/check-update-path.sh` runs just before notarizing, and fails the run unless the
-last release on the channel would install this build ([signing.md](signing.md#update-trust)).
 
 Channel builds override `TINYCAST_BUNDLE_IDENTIFIER`, not the target-wide `PRODUCT_BUNDLE_IDENTIFIER`.
 The Dictation helper derives its own identifier with a `.dictation` suffix; signature verification

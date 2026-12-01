@@ -250,7 +250,7 @@ and nothing is copied.
   and `AppSettings.reload()` switches over every `AppSettingsKey`, so a new key fails to build until it
   is adopted.
 - **Work only the main app can do** goes as a `SettingsAction`: the palette editors, rooms, running a
-  layout, the file index, dictation models, the settings file, updates and Support. MCP
+  layout, the file index, dictation models, the settings file and Support. MCP
   edits, authentication and extension changes use the same request and reply
   lifecycle. Losing the connection finishes all pending requests. What only the main app
   knows comes back as `MainAppStatus`, rebuilt under observation and sent when it changes. Panes reach
@@ -325,7 +325,7 @@ Tinycast/
     PaletteRowIndex.swift   the flat selection index, palette-owned, so it sits at the top
     Launcher/ Clipboard/ Calculator/ FileSearch/ MenuSearch/
     Snippets/ SystemActions/ CustomCommands/ HotKeys/
-    WindowManagement/ Onboarding/ Updates/ AI/ Settings/
+    WindowManagement/ Onboarding/ AI/ Settings/
     Extensions/
         Model/      pure: the harness inputs
         Service/    effects: stores, monitors, runners, AppKit glue

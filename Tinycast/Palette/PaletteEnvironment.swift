@@ -32,7 +32,6 @@ extension View {
             .environment(core.hotKeys)
             .environment(core.snippetsStore)
             .environment(core.extensions)
-            .environment(core.updateCoordinator)
             .motionScope()
     }
 }

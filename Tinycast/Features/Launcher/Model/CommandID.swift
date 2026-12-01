@@ -27,7 +27,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case tidyCurrentRoom = "command:tidy-current-room"
     case searchSnippets = "command:search-snippets"
     case createSnippet = "command:create-snippet"
-    case checkForUpdates = "command:check-for-updates"
     case settings = "command:settings"
     case about = "command:about"
     case quit = "command:quit"
@@ -85,7 +84,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .tidyCurrentRoom: return "Tidy Current Room"
         case .searchSnippets: return "Search Snippets"
         case .createSnippet: return "Create Snippet"
-        case .checkForUpdates: return "Check for Updates"
         case .settings: return "Tinycast Settings"
         case .about: return "About Tinycast"
         case .quit: return "Quit Tinycast"
@@ -116,7 +114,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .tidyCurrentRoom: return "rectangle.grid.2x2.fill"
         case .searchSnippets: return "curlybraces"
         case .createSnippet: return "plus.rectangle.on.rectangle.fill"
-        case .checkForUpdates: return "arrow.down.circle.fill"
         case .settings: return "gearshape.fill"
         case .about: return "info.circle.fill"
         case .quit: return "power"
@@ -128,7 +125,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .quickAI, .aiChat: return .purple
         case .fixGrammar, .rewrite, .translate, .summarize, .clipboardHistory, .pasteSequentially:
             return .indigo
-        case .calculatorHistory, .checkForUpdates: return .green
+        case .calculatorHistory: return .green
         case .searchFiles, .openInBrowser:
             return .blue
         case .searchMenuItems, .switchWindows, .switchWindowsBackwards, .runShellCommand,

@@ -56,7 +56,7 @@ Every persisted thing is keyed by bundle id: `~/Library/Preferences/<id>.plist` 
 bindings), `~/Library/Application Support/<id>/` (the onboarding marker, snippets,
 clipboard history, calculator history and launch ranking; snippets unless
 a folder is chosen),
-`~/Library/Caches/<id>/` (exchange rates, the update check, staged downloads), the opt-in
+`~/Library/Caches/<id>/` (exchange rates), the opt-in
 `~/.config/tinycast-dev/settings.json` (`tinycast` on stable), the `SMAppService`
 login item, and the Accessibility / Input Monitoring (TCC) grants, so a local build can neither read
 nor clobber an installed app's state, and both run side by side.

@@ -24,7 +24,6 @@ struct MenuBarMenu: View {
             }
         }
         Divider()
-        Button("Check for Updates…") { AppCore.shared.updateCoordinator.checkForUpdates() }
         Button("Settings…") { AppCore.shared.settingsCoordinator.showSettings() }
             .keyboardShortcut(",")
         Divider()

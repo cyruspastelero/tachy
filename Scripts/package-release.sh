@@ -1,16 +1,14 @@
 #!/bin/bash
-# Notarize the DMG, then zip and sign the stapled app. Usage: package-release.sh <app> <dmg> <zip>
+# Notarize the DMG and staple it. Usage: package-release.sh <app> <dmg>
 set -euo pipefail
 
-APP="${1:?usage: package-release.sh <app> <dmg> <zip>}" DMG="${2:?}" ZIP="${3:?}"
+APP="${1:?usage: package-release.sh <app> <dmg>}" DMG="${2:?}"
 : "${SIGNING_IDENTITY:?}" "${NOTARY_KEY_P8_BASE64:?}" "${NOTARY_KEY_ID:?}" "${NOTARY_ISSUER_ID:?}"
-: "${UPDATE_SIGNING_KEY:?}"
 KEY="$(mktemp)"
 trap 'rm -f "$KEY"' EXIT
 base64 --decode <<< "$NOTARY_KEY_P8_BASE64" > "$KEY"
 AUTH=(--key "$KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID")
 
-mkdir -p "$(dirname "$ZIP")"
 "$(dirname "$0")/make-dmg.sh" "$APP" "$DMG"
 codesign -s "$SIGNING_IDENTITY" --timestamp "$DMG"
 
@@ -21,9 +19,4 @@ if [ "$(jq -r '.status // empty' <<< "$RESULT")" != Accepted ]; then
     exit 1
 fi
 
-# The DMG's ticket covers the app inside it, so the updater's zip carries one too.
 xcrun stapler staple "$DMG"
-xcrun stapler staple "$APP"
-# Only `ditto` keeps the signature verifiable; plain `zip` drops symlinks and the seal.
-ditto -c -k --keepParent --sequesterRsrc "$APP" "$ZIP"
-"$(dirname "$0")/sign-update.swift" "$APP" "$ZIP"

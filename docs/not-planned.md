@@ -33,8 +33,6 @@ launchers. We accept that to keep the app simple.
   ([#148](https://github.com/abue-ammar/tinycast/issues/148))
 - **A beta switch in the regular app.** Stable and beta stay separate until at least version 1.0.
   ([#1411](https://github.com/abue-ammar/tinycast/issues/1411))
-- **Updates on accounts without admin rights.** The built-in updater must write to the Applications
-  folder. **Instead:** install and update with Homebrew. ([#1340](https://github.com/abue-ammar/tinycast/issues/1340))
 
 ## Typing in other languages
 
