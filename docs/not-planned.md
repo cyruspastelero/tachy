@@ -126,8 +126,6 @@ Tinycast is an all-in-one launcher, not a full window manager. Its window tools 
 - **Drag a window to a screen edge to snap it.** ([#984](https://github.com/abue-ammar/tinycast/issues/984))
 - **macOS Fill & Arrange layouts.** ([#652](https://github.com/abue-ammar/tinycast/issues/652))
 - **Layouts per workspace (like FlashSpace).** ([#639](https://github.com/abue-ammar/tinycast/issues/639))
-- **Switch Windows changes.** The order stays stable for muscle memory. No switch-on-release, and no
-  alias search. ([#1506](https://github.com/abue-ammar/tinycast/issues/1506), [#1590](https://github.com/abue-ammar/tinycast/issues/1590), [#1589](https://github.com/abue-ammar/tinycast/issues/1589))
 - **Follow Stage Manager.** **Instead:** try Window Rooms. ([#1249](https://github.com/abue-ammar/tinycast/issues/1249))
 - **Safari's width after Mission Control.** Safari may reset its width afterwards. ([#1556](https://github.com/abue-ammar/tinycast/issues/1556))
 

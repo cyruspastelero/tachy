@@ -108,8 +108,6 @@ enum SettingsFileSchema {
         case .snippetsFolder: return bind(settings, \.snippetsFolder, accept: folder)
         case .snippetDefaultAction: return bind(settings, \.snippetDefaultAction)
         case .snippetsCommands: return launcher.commandsBinding(for: key, owner: .snippets)
-        case .navigationEnabled: return bind(settings, \.navigationEnabled)
-        case .navigationCommands: return launcher.commandsBinding(for: key, owner: .navigation)
         case .windowManagementEnabled: return bind(settings, \.windowManagementEnabled)
         case .windowManagementShowInLauncher:
             return bind(settings, \.windowManagementShowInLauncher)

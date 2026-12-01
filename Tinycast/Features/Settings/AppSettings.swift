@@ -339,10 +339,6 @@ final class AppSettings {
         didSet { defaults.set(snippetDefaultAction.rawValue, forKey: Key.snippetDefaultAction.rawValue) }
     }
 
-    var navigationEnabled: Bool {
-        didSet { defaults.set(navigationEnabled, forKey: Key.navigationEnabled.rawValue) }
-    }
-
     /// Consent to run third-party JavaScript: it confirms, defaults off, rides no settings file.
     var extensionsEnabled: Bool {
         didSet { defaults.set(extensionsEnabled, forKey: Key.extensionsEnabled.rawValue) }
@@ -479,7 +475,6 @@ final class AppSettings {
         case .snippetsShowInLauncher: adopt(\.snippetsShowInLauncher, from: stored)
         case .snippetsFolder: adopt(\.snippetsFolder, from: stored)
         case .snippetDefaultAction: adopt(\.snippetDefaultAction, from: stored)
-        case .navigationEnabled: adopt(\.navigationEnabled, from: stored)
         case .windowManagementEnabled: adopt(\.windowManagementEnabled, from: stored)
         case .windowManagementShowInLauncher: adopt(\.windowManagementShowInLauncher, from: stored)
         case .windowGap: adopt(\.windowGap, from: stored)
@@ -678,7 +673,6 @@ final class AppSettings {
             .flatMap(ExtensionPackageManager.init(rawValue:)) ?? .automatic
         extensionCustomSearchPaths =
             defaults.stringArray(forKey: Key.extensionCustomSearchPaths.rawValue) ?? []
-        navigationEnabled = defaults.bool(forKey: Key.navigationEnabled.rawValue)
         windowManagementEnabled = defaults.bool(forKey: Key.windowManagementEnabled.rawValue)
         windowManagementShowInLauncher =
             defaults.object(forKey: Key.windowManagementShowInLauncher.rawValue) == nil

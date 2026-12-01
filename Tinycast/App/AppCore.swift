@@ -51,7 +51,6 @@ final class AppCore {
     let palette = PaletteState()
     let fileIndexer = FileIndexer()
     @ObservationIgnored private(set) lazy var fileSearch = FileSearchSession(index: fileIndexer.index)
-    let windowSwitch = WindowSwitchSession()
     let activationPolicy = ActivationPolicy()
     /// Lazy, so Settings' own process never builds the extension runtime.
     @ObservationIgnored private(set) lazy var extensions = ExtensionManager(clipboardStore: clipboardStore)
@@ -101,7 +100,7 @@ final class AppCore {
 
     @ObservationIgnored private(set) lazy var paletteCoordinator = PaletteCoordinator(
         palette: palette, settings: settings, appIndex: appIndex,
-        fileSearch: fileSearch, windowSwitch: windowSwitch,
+        fileSearch: fileSearch,
         windowController: windowController)
     /// Its own window and lifecycle: neither coordinator shows or closes the other's surface.
     @ObservationIgnored private(set) lazy var settingsCoordinator = SettingsCoordinator(core: self)
@@ -147,7 +146,7 @@ final class AppCore {
         windowCommandCoordinator: windowCommandCoordinator,
         windowLayoutCoordinator: windowLayoutCoordinator,
         snippetCoordinator: snippetCoordinator, fileSearchCoordinator: fileSearchCoordinator,
-        windowSwitchCoordinator: windowSwitchCoordinator, extensionCoordinator: extensionCoordinator,
+        extensionCoordinator: extensionCoordinator,
         core: self)
     @ObservationIgnored private(set) lazy var fallbackCoordinator = FallbackCoordinator(
         store: fallbacks, settings: settings, visibility: visibility, core: self)
@@ -161,9 +160,6 @@ final class AppCore {
         settings: settings, appIndex: appIndex, session: fileSearch, indexer: fileIndexer,
         palette: palette, paletteCoordinator: paletteCoordinator,
         windowController: windowController, core: self)
-    @ObservationIgnored private(set) lazy var windowSwitchCoordinator = WindowSwitchCoordinator(
-        settings: settings, appIndex: appIndex, session: windowSwitch, palette: palette,
-        paletteCoordinator: paletteCoordinator, core: self)
     @ObservationIgnored private(set) lazy var quickActionCoordinator = QuickActionCoordinator(
         settings: settings, store: quickActionSettings, customActions: customQuickActions,
         injector: textInjector, appIndex: appIndex, hotKeys: hotKeys, favorites: favorites,
@@ -230,7 +226,6 @@ final class AppCore {
             extensions.start(appIndex: appIndex, coordinator: extensionCoordinator)
             extensionCoordinator.applyEnabled()
             fileSearchCoordinator.applyEnabled()
-            windowSwitchCoordinator.applyEnabled()
             fileSearchCoordinator.applyPolicy()
             aiChatCoordinator.applyEnabled()
             planUsageCoordinator.applyEnabled()
@@ -258,7 +253,6 @@ final class AppCore {
             roomCoordinator.recoverParkedWindows()
             paletteCoordinator.onScreenOpening = { [weak self] mode in
                 switch mode {
-                case .switchWindows: self?.windowSwitchCoordinator.load()
                 case .rooms, .roomWindows: self?.roomCoordinator.load()
                 default: break
                 }
@@ -626,7 +620,6 @@ final class AppCore {
         track(
             { _ = $0.fileSearchShowInLauncher },
             reproject: { $0.fileSearchCoordinator.applyLauncherFiles() })
-        track({ _ = $0.navigationEnabled }, reproject: { $0.windowSwitchCoordinator.applyEnabled() })
         track({ _ = $0.aiEnabled }, reproject: { $0.aiChatCoordinator.applyEnabled() })
         track({ _ = $0.aiEnabled }, reproject: { $0.planUsageCoordinator.applyEnabled() })
         track(

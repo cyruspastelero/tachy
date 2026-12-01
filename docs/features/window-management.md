@@ -20,8 +20,7 @@ entries and its shortcuts are unregistered, so their keys reach other apps.
   stay Foundation + CoreGraphics and pure**: no AX, no `NSScreen`, no clock (`WindowActionMemory`
   takes `now` as a parameter, `SpaceGesture` takes `timestamp`). Every `AXUIElement` call and the
   Cocoa↔AX flip live in `Service/`; every `CGEvent` call lives in `SpaceSwitcher.swift`.
-- **`AXWindowAccess` is the one AX layer**, shared by the mover, the layout runner and
-  [Navigation](navigation.md)'s window switcher. Its `write` is the size → position → size sequence:
+- **`AXWindowAccess` is the one AX layer**, shared by the mover and the layout runner. Its `write` is the size → position → size sequence:
   two copies of it would land a stubborn app two ways.
 - **Our own windows are written through AppKit, never AX.** `WindowMover.Surface` is the split:
   an `AXUIElement` write into our own process would stall the main thread that services it.

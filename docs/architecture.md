@@ -27,8 +27,7 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ ShellCommandRunner · DoubleTap{Modifier,Detector} · ClipboardStore ·       │
 │ AppSettingsKey ·                                                           │
 │ SettingsFile{JSON,Key,Value,Format,Binding,Issue,Identity} ·               │
-│ HotKeySpelling · WindowManagementFileFormat ·                              │
-│ WindowSwitch{Entry,Order,Query}                                            │
+│ HotKeySpelling · WindowManagementFileFormat                                │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ consumed by
 ┌─ EFFECT ─────────────────────────▼─────────────────────────────────────────┐
@@ -41,7 +40,6 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ SnippetKeywordListener · CurrencyRateStore · Paster ·                      │
 │ HotKeyCenter · HyperKeyTap · KeyboardRemapper · ModifierTapMonitor ·       │
 │ SecureInputMonitor · RunningAppsMonitor ·                                  │
-│ WindowZOrder · WindowSwitchSweep ·                                         │
 │ SettingsFileRepository · SettingsFileMonitor ·                             │
 │ WindowManagementSettingsFile                                               │
 └──────────────────────────────────┬─────────────────────────────────────────┘

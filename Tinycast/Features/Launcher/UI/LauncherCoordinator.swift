@@ -13,7 +13,6 @@ final class LauncherCoordinator {
     private let windowLayoutCoordinator: WindowLayoutCoordinator
     private let snippetCoordinator: SnippetCoordinator
     private let fileSearchCoordinator: FileSearchCoordinator
-    private let windowSwitchCoordinator: WindowSwitchCoordinator
     private let extensionCoordinator: ExtensionCoordinator
     private unowned let core: AppCore
 
@@ -28,7 +27,6 @@ final class LauncherCoordinator {
         windowLayoutCoordinator: WindowLayoutCoordinator,
         snippetCoordinator: SnippetCoordinator,
         fileSearchCoordinator: FileSearchCoordinator,
-        windowSwitchCoordinator: WindowSwitchCoordinator,
         extensionCoordinator: ExtensionCoordinator,
         core: AppCore
     ) {
@@ -42,7 +40,6 @@ final class LauncherCoordinator {
         self.windowLayoutCoordinator = windowLayoutCoordinator
         self.snippetCoordinator = snippetCoordinator
         self.fileSearchCoordinator = fileSearchCoordinator
-        self.windowSwitchCoordinator = windowSwitchCoordinator
         self.extensionCoordinator = extensionCoordinator
         self.core = core
     }
@@ -157,10 +154,6 @@ final class LauncherCoordinator {
             core.clipboardCoordinator.pasteNextInSequence()
         case .searchFiles:
             fileSearchCoordinator.show()
-        case .switchWindows:
-            windowSwitchCoordinator.show()
-        case .switchWindowsBackwards:
-            windowSwitchCoordinator.show(backwards: true)
         case .openInBrowser, .runShellCommand:
             break  // Query-driven: each runs where the typed text is, never through this funnel.
         case .searchSnippets:

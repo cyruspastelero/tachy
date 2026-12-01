@@ -623,22 +623,13 @@ and three places read it: `FeatureCommandsSection` draws the pane's rows from it
 category gate for it in both `isVisible` and `allowsHotKey`. Stamping the entry rather than sniffing its
 id is what keeps "which pane owns this" out of the entry-ID namespace.
 
-Seven panes own commands today: AI, Quick Actions, File Search, Snippets, Navigation,
+Six panes own commands today: AI, Quick Actions, File Search, Snippets,
 Window Management and Clipboard. What is left in Settings › Commands is
-the set no feature switch governs: Calculator History, Check
-for Updates, Tinycast Settings, About and Quit.
+the set no feature switch governs: Calculator History, Tinycast Settings, About and Quit.
 
 A pane's list is also its display order, so `CommandID`'s declaration order is grouped by owner.
 Nothing keys on that order (`CommandCatalog.all` sorts by name and every preference keys on the raw
 value), so a command may be moved between owners without migrating anything.
-
-## Navigation commands
-
-`CommandID.switchWindows` opens every running app's windows as a palette screen,
-and `CommandID.switchWindowsBackwards` opens the same screen and steps it the other way. Both are plain command
-entries (no new `AppEntry.Kind` and no `VisibilityStore` category), owned by Settings › Navigation
-through `SettingsTab.ownedCommands`, so `navigationEnabled` is their switch. Their invariants and
-internals live in [navigation.md](navigation.md).
 
 > **Invariant:** `Tests/FuzzTests.swift` compiles the real `Launcher/Model/LauncherMatch.swift` and
 > `LauncherOrder.swift`, so both must stay Foundation-only and pure. There is no copy of the ranking

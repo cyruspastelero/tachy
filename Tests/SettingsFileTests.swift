@@ -46,7 +46,7 @@ struct SettingsFileTests {
             SettingsFileKey.sections == [
                 "general", "appearance", "hyperKey", "calculator", "search", "applications",
                 "systemSettings", "systemActions", "commands", "ai",
-                "quickActions", "dictation", "fileSearch", "snippets", "navigation",
+                "quickActions", "dictation", "fileSearch", "snippets",
                 "windowManagement", "clipboard", "extensions"
             ])
 

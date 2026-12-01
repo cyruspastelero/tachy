@@ -12,8 +12,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case clipboardHistory = "command:clipboard-history"
     case pasteSequentially = "command:paste-sequentially"
     case searchFiles = "command:search-files"
-    case switchWindows = "command:switch-windows"
-    case switchWindowsBackwards = "command:switch-windows-backwards"
     case openInBrowser = "command:open-in-browser"
     case runShellCommand = "command:run-shell-command"
     case createCustomCommand = "command:create-custom-command"
@@ -68,8 +66,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .clipboardHistory: return "Clipboard History"
         case .pasteSequentially: return "Paste Sequentially"
         case .searchFiles: return "Search Files"
-        case .switchWindows: return "Switch Windows"
-        case .switchWindowsBackwards: return "Switch Windows Backwards"
         case .openInBrowser: return "Open in Browser"
         case .runShellCommand: return "Run Shell Command"
         case .createCustomCommand: return "Create Custom Command"
@@ -100,7 +96,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .clipboardHistory: return "list.clipboard.fill"
         case .pasteSequentially: return "arrow.right.doc.on.clipboard"
         case .searchFiles: return "doc.text.magnifyingglass"
-        case .switchWindows, .switchWindowsBackwards: return "macwindow.on.rectangle"
         case .openInBrowser: return "globe"
         case .runShellCommand, .createCustomCommand, .searchCustomCommands: return "terminal.fill"
         case .createWindowLayout: return "plus.rectangle.on.rectangle.fill"
@@ -125,7 +120,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .calculatorHistory: return .green
         case .searchFiles, .openInBrowser:
             return .blue
-        case .switchWindows, .switchWindowsBackwards, .runShellCommand,
+        case .runShellCommand,
             .createCustomCommand, .searchCustomCommands:
             return .graphite
         case .settings, .about: return .gray

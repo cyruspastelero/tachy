@@ -108,7 +108,7 @@ enum SettingsSearchCatalog {
     static let entries: [SettingsSearchEntry] =
         general + applications + systemSettings + systemActions + commands
         + fallbacks + clipboard + snippets + fileSearch + windowManagement
-        + navigation + ai + quickActions + dictation + extensions + permissions
+        + ai + quickActions + dictation + extensions + permissions
         + about
 
     private static let general: [SettingsSearchEntry] = [
@@ -378,18 +378,6 @@ enum SettingsSearchCatalog {
         .init(
             .snippetsLibrary, "Snippets Folder",
             keywords: ["reveal", "finder", "markdown", "files", "location", "path", "dotfiles"])
-    ]
-
-    private static let navigation: [SettingsSearchEntry] = [
-        .init(
-            pane: .navigation,
-            keywords: ["window", "switch", "focus", "raise"]),
-        .init(
-            .navigationNavigation, "Enable navigation",
-            keywords: ["window switcher", "accessibility"]),
-        .init(
-            group: .navigationCommands, "Navigation commands",
-            keywords: ["shortcut", "hotkey", "alias", "launcher"])
     ]
 
     private static let windowManagement: [SettingsSearchEntry] = [

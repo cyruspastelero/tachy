@@ -31,7 +31,6 @@ open with an `## Invariants` section; read it before changing anything in that a
 [file search](features/file-search.md) ·
 [snippets](features/snippets.md) ·
 [hotkeys](features/hotkeys.md) ·
-[navigation](features/navigation.md) ·
 [window management](features/window-management.md) ·
 [window layouts](features/window-layouts.md) ·
 [rooms](features/window-rooms.md) ·
