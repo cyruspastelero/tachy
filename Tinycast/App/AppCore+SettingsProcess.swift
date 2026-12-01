@@ -48,9 +48,6 @@ extension AppCore {
         favorites.reload()
         fallbacks.reload()
         customCommands.reload()
-        windowLayouts.reload()
-        customWindowSizes.reload()
-        rooms.reload()
         hotKeys.reloadBindings()
     }
 

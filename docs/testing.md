@@ -149,9 +149,6 @@ If a change touches anything in the right column, the harness on the left is man
 | `SystemActionTests`         | `SystemActions/Model/SystemAction.swift`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `MicrophoneMuteTests`       | Native input mute, delayed confirmation, device switches and failures; injected CoreAudio calls only                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `VolumeTests`               | `SystemActions/Model/VolumeLevel.swift`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `WindowCommandTests`        | `WindowManagement/WindowCommand.swift`, `WindowPlacementEngine.swift`, `WindowActionMemory.swift`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `WindowLayoutTests`         | `WindowManagement/Model/WindowLayout*.swift` and `CustomWindowSize*.swift`: the layout record, its geometry and its inverse, the plan and the store, reloads included; custom sizes' units, frames and store                                                                                                                                                                                                                                                                                                                                                                                 |
-| `WindowRoomTests`           | `WindowManagement/Model/Room*.swift`: every room layout and its minimum sizes, the grid, arrangement reading, window matching, parking, the plan, Tab's choices, going back and the three stores                                                                                                                                                                                                                                                                                                                                                                                             |
 | `CustomCommandTests`        | Command storage and execution, a reload of another writer's library, editor drafts, argument identities and dynamic keyboard focus                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `CustomCommandListTests`    | Browser result snapshots, observation, row actions and empty-library messages                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `SnippetsTests`             | all of `Snippets/Model/` and `Snippets/Service/`, plus editor drafts, placeholder selection and `Platform/HealthTicker.swift`                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -167,7 +164,6 @@ If a change touches anything in the right column, the harness on the left is man
 | `EntryIconTests`            | `EntryIcon`: that each case draws, caches and prints apart from the others, and that a moved `FileIconStamp` retires the bitmap decoded before it                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `TextDiffTests`             | `QuickActions/Model/TextDiffEngine.swift`: exact chunks, coalescing, Unicode, ties, token-cap boundaries and fast paths                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `SettingsFileTests`         | `Settings/Model/` and `Settings/Service/`: key paths, value tokens, the printer and parser, and the repository's import, replace, save, reload and symlink handling on a scratch folder                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `WindowFileTests`           | `WindowManagement/Model/WindowManagementFileFormat.swift`: command shortcuts, custom sizes, layouts and rooms as settings.json spells them, hand edits and bad records                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `LauncherSettingsFileTests` | Launcher settings application: invalid records, partial edits, deferred bundles, shortcut moves and records outside search scopes; isolated preferences and in-memory scan/Carbon effects                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `AIProviderTests`           | `AI/Model/` and `AISettingsStore`: instruction composition, provider requests and streams, route settings, protocol framing, CLI launch encodings and queued Codex writes across cancellation, timeout and Stop                                                                                                                                                                                                                                                                                                                                                                              |
 | `OpenCodeMCPTests`          | OpenCode's per-turn MCP bridge and installed CLI launch, authentication, scoped catalog, consent dispatch, serial calls, result budgets and cancellation                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -206,7 +202,6 @@ when touching a pure file:
 - `Calculator/Model/` still takes its clock via `now`/`calendar`, its rates via `rates` and its
   separators via `format`
 - `HotKeys/Model/DoubleTap*` still take the clock as a parameter
-- `WindowManagement/Model/` still touches no `NSScreen` and makes no AX call, layouts included
 - `Features/PaletteRowIndex.swift` still imports Foundation alone, despite living under `Features/`
 - `FileSearch/Model/` is still handed the home directory rather than reading it
 
@@ -415,7 +410,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   answers `3`, and ↵ pastes `3,8`; General ▸ Calculator ▸ Number format `English` restores `2.3 + 1.5`
   and re-renders past Calculator History in the chosen format
 - Section headers appear in order: Favorites, Applications, System Settings, Snippets,
-  System Actions, Window Management, Custom Commands, Commands
+  System Actions, Custom Commands, Commands
 - With a non-ASCII input source active, ⌘K opens Actions; ↑/↓ move it, ↵ activates, Escape closes it
 - In either ⌘K Actions panel, typing filters immediately in the bottom search band without changing
   the palette query; sections survive filtering, **No Results** is centred, and no dissolve covers the
@@ -597,7 +592,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Move or remove a saved file: opening reports
   the failure and Remove from Favorites still works.
 
-### System actions and window management
+### System actions
 
 - A confirmation-gated action (Restart, Quit All) confirms, showing the subject's own glyph
 - Restart and Shut Down follow "Reopen windows when logging back in": after logging back in,
@@ -612,19 +607,6 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   externally controlled mute reports failure. Rapid repeats while a change is pending are ignored
 - Holding a bound hotkey does **not** stack dialogs
 - Lock Screen locks from a global hotkey with the palette closed, including a Hyper-key binding
-- Window commands move the window you were last in; cycle-on-repeat steps ½ → ⅓ → ⅔
-- "Top Half" lands flush with the top of the visible frame, on a secondary display too
-- A command with Settings focused places Settings, not the app behind it
-- Cycling, Restore, custom sizes and display moves all work on Settings
-- Fullscreen on Settings toggles it; HUDs are never placed
-- Rooms: create one from Switch Room; ⇥ glides the preview through its layouts; ↵ lands its windows
-  with the gap, hides other apps and parks their extra windows; quitting, `kill -9` then relaunching, and
-  turning Window Management off each bring every window back.
-  Repeat on two displays and with Reduce Motion on
-- Rooms by shortcut: entering one shows the room HUD (never with the preview); Switch to Previous
-  Room toggles between the last two, including two presses during the first transition. With a
-  different room previewed, the shortcut fades that preview and shows the destination HUD. Tidy
-  Current Room puts moved windows back
 
 ### Extensions
 
@@ -649,7 +631,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   Relaunch brings back a Tinycast whose Settings opens
 - While a shortcut records in Settings, the main app's shortcuts stay silent (⌃Space opens nothing and
   the recorder reports the conflict); `kill -9` the Settings process mid-recording and they work again
-- A palette editor opened from Settings (custom command, snippet, room) saves, and the
+- A palette editor opened from Settings (custom command, snippet) saves, and the
   pane lists the change; a delete in the pane leaves the launcher at once
 - Saving a new snippet or custom command shows a "… created" HUD, and saving an edit shows
   "… saved", whether the editor closes or returns to its browser; a failed save shows none

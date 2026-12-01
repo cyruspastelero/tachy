@@ -36,7 +36,7 @@ Five load-bearing ideas, in priority order:
 These are the things that quietly break the look if changed. Preserve them unless the task is explicitly to change them.
 
 - **Dark is the baseline and its values are frozen.** Every `Theme.Colors` token resolves per appearance, and its **dark branch is the literal the forced-dark build shipped**, restated, never recomputed. Retune a light branch freely; touch a dark one only when the task is to change Dark. `AppCore.applyAppearance()` is the only place an appearance is assigned, from `AppSettings.appearance`; `.system` assigns `nil` so AppKit follows macOS.
-- **New colors go through `Theme.Colors.ramp(dark:light:)`** (an alpha that inverts) or `adaptive(dark:light:)` (two explicit `NSColor`s, for anything that isn't a plain inversion: `panelScrim`, `layoutPreviewGround`). Never a bare `Color.white.opacity(…)` in a view: it disappears in Light.
+- **New colors go through `Theme.Colors.ramp(dark:light:)`** (an alpha that inverts) or `adaptive(dark:light:)` (two explicit `NSColor`s, for anything that isn't a plain inversion: `panelScrim`). Never a bare `Color.white.opacity(…)` in a view: it disappears in Light.
 - **No grays, no opaque fills on the surface.** Reach for `Theme.Colors.*` instead of `.gray`, `NSColor.windowBackground`, etc.
 - **Some colors stay fixed in both appearances, on purpose.** The `EdgeDissolve`/`OverflowFade` gradients are **mask luminance, not color**; inverting them breaks the dissolve everywhere. `IconTile` and the extension `SymbolTile` keep white ink on a saturated ground, which carries its own contrast; only the system icon style (see "Icon pack") changes how a tile paints. The selected compact shortcut glyph also stays white over its contrasting fill. And `IconCache` cannot use a dynamic `NSColor` at all: it rasterizes off-main, so the surface is carried explicitly and is part of the cache key.
 - **An icon is drawn for a surface _and_ a system icon style, and both move under you.** macOS restyles the icons `NSWorkspace` hands out when System Settings → Appearance → **Icon & widget style** changes, so `IconStyleMonitor` and Tinycast's own appearance both call `IconCache.invalidateStyled()`. **The monitor may not invalidate on the notification itself.** AppKit posts `NSWorkspaceIconAppearanceConfigurationDidChange` before IconServices has swapped what `NSWorkspace` vends (measured at 25–120ms behind, jittering run to run), and the images it hands back are live objects macOS restyles in place, so flattening one on the signal freezes the _outgoing_ style into a bitmap nothing ever invalidates again. `IconStyleMonitor` therefore polls `IconCache.styleFingerprint()` until the pixels actually move, and only then invalidates. Waiting also sidesteps the cost: re-flattening every icon the instant a restyle begins forces a cold IconServices regeneration, measured at 160× the settled draw cost. That drops the cached bitmaps, bumps every cache key so an in-flight decode cannot repopulate a stale one, moves `IconCache.style.generation`, and re-reads the style `IconTile` paints in, so a tile changes on the same frame as the app icons beside it. **Any view that draws an icon must key its fetch on that generation**: wrap the view's own key in `IconRequest`, or call `IconCache.observeStyle()` where the icon is resolved synchronously in a `body`. It is reached through `IconCache` rather than injected precisely because icons are drawn in menus, popovers and every list, where a missed injection would be a silent staleness bug.
@@ -61,7 +61,7 @@ These are the things that quietly break the look if changed. Preserve them unles
   Native launcher forms save with **⌘↵**; a textarea keeps Return for line breaks.
 - **In the palette, a hover label is Tinycast's `tooltip`, never `.help()`**: an AppKit tooltip never appears while the app sits inactive behind the non-activating panel. A Settings window activates the app, so `.help()` shows there and stays the label to use. The tooltip hangs above its control by default; a control in the palette header passes `edge: .bottom`, since above it is off the window, and a label may run to several lines: the chat's attachment pill lists every staged name.
   Native form controls opt into `dismissOnPress` to hide the label until the next hover.
-- **A transient readout is a HUD, not a dialog.** `VolumeHUDController`'s box is volume and mute only, since that one needs an actual level and number; the room just entered is `RoomHUDController`'s pill, which names its subject; every other success or info confirmation goes through `MessageHUDController`'s pill, whose leading glyph _is_ its `DialogTone`. The message pill has no subject to name, so the icon rule above does not apply to it, and that mapping stays file-scoped so nothing can reach for it when building a `DialogRequest`. A new HUD means a new controller, not a second shape bolted onto an existing one.
+- **A transient readout is a HUD, not a dialog.** `VolumeHUDController`'s box is volume and mute only, since that one needs an actual level and number; every other success or info confirmation goes through `MessageHUDController`'s pill, whose leading glyph _is_ its `DialogTone`. The message pill has no subject to name, so the icon rule above does not apply to it, and that mapping stays file-scoped so nothing can reach for it when building a `DialogRequest`. A new HUD means a new controller, not a second shape bolted onto an existing one.
 - **Glass is for floating controls, with dialogs as the deliberate modal exception.** The action capsule, menu circle and `PopoverMenu` use it inside the palette; dialogs apply one system `.glassEffect(.regular)` to their root surface. Dialog buttons stay matte so their roles remain legible. Every HUD keeps the lighter `panelScrim` → `GlassEffectView()` → `clipShape` recipe.
 
 ---
@@ -365,15 +365,15 @@ the way System Settings draws its sidebar. The Settings sidebar uses the same ti
   `CommandID.sfSymbol` and `.tint`, `SystemActionCatalog.symbol(for:)` and `tint(for:)`. The
   switches are exhaustive, so a new case fails the build until it has both.
 - **User-made entries** keep the symbol the user picked and take their feature tab's tint:
-  `SettingsTab.commands.tint` for a custom command, `.windowManagement` for window commands, layouts and
-  rooms, `.extensions` for an extension's icon override. There is no colour to choose. Each feature's
-  own list (Custom Commands, Snippets, Rooms, Calculator History, chat history) draws the
+  `SettingsTab.commands.tint` for a custom command, `.extensions` for an extension's icon override.
+  There is no colour to choose. Each feature's
+  own list (Custom Commands, Snippets, Calculator History, chat history) draws the
   same tile. `AppEntry.iconSource` turns either kind into `EntryIcon.tile`.
 - **Not in the pack.** Clipboard rows keep the plain tile, since their glyph names the content's type.
   Menus, icon pickers, dialogs, HUDs, the compact bar and menu-bar items draw the symbol with no tile.
 - **Settings list rows** draw a tile through `SettingsSymbolTile`: `.row` at an app icon's body size
   so it matches the app icons in other lists, `.feature` at a feature switch's size for a row with a
-  subtitle. A Settings list of user-made items, window commands or quick actions draws the same
+  subtitle. A Settings list of user-made items or quick actions draws the same
   symbol and tint as the launcher row; a custom command row has no subtitle. The
   Permissions pane's rows are `.feature`: Accessibility takes the Permissions tab's tint, Full Disk
   Access gray, and Microphone the Dictation tab's tint.
@@ -569,10 +569,6 @@ alike.
   dwell, so it is shown with `dwells: false` and stays up until something replaces it or
   `HUDPresenter.dismiss()` runs; the caller owns that, and `QuickActionCoordinator.produce` pairs the
   two with a `defer` so a throw or a cancellation cannot strand it.
-- **`RoomHUDController`'s pill** shows through the message pill's presenter, so it takes the same
-  capsule, anchor and dwell, and either pill replaces the other. It leads with the room's door glyph
-  in `Color.primary`, then its name and up to six app icons at `menuIcon` size. It names a subject
-  rather than a tone, so it has no glow or rim. It lives in `Features/WindowManagement/UI/`; see [window-rooms.md](features/window-rooms.md#the-current-room).
 - **`HUDPresenter`** is what keeps those controllers from duplicating each other: one panel at a
   time, replace rather than stack, fade in, sit out its dwell, fade away, centred horizontally on
   a screen. The HUDs differ only in their content, their anchor (`edgeInset(hudEdgeOffset 48)` for
@@ -605,23 +601,6 @@ second later, which read as a thick bar flashing at the right edge of each pane.
 per-scroll-view shim: chasing that flip after the fact is what caused the flash.
 
 ---
-
-## The room preview
-
-The one full-screen surface besides the drop guides, and like them a readout: one click-through,
-never-key panel per display at `.paletteDropGuide`, under the palette. It is the exception to "glass
-only on floating controls" in the other direction: the whole desk is `NSVisualEffectView`
-`.fullScreenUI` blurred behind the window and dimmed by `roomPreviewDim`, so only the cards read.
-
-A card is a solid window-to-be, not a row: `Theme.Radius.roomCard` (16), `roomCardFill` in both
-appearances so the desk never shows through it, a `roomCardStroke` accent border, and one shadow.
-Its title bar carries three quiet dots, the app name (`.headline`) and the window title. The icon
-grows to `roomCardIconLarge` on a card larger than 320 pt both ways, hides on one shorter than 160,
-and moves out from under the palette.
-
-Motion is `Theme.RoomMotion.glide` for a card that changes place, a fade for one that arrives or
-leaves, and `fadeIn`/`fadeOut` for the panels; Reduce Motion, or **Show animations** off, removes all of it. See
-[features/window-rooms.md](features/window-rooms.md#the-preview).
 
 ## Dialog accessories
 
@@ -805,38 +784,6 @@ system-drawn and a pane reads exactly as macOS System Settings does.
   `SettingsListMetrics` keeps row icons at one size, and `SettingsScopeRow` renders folder and
   application scope icons consistently across pages.
   A long list whose rows hold no AppKit control can stay a `LazyVStack`.
-
-### The window-layout editor
-
-`Theme.Size.layoutEditorSheet` is **900 × 660, both stated**. The width less
-`layoutInspectorColumn` (300) leaves the preview two thirds of the panel, and the canvas is greedy
-inside it; a fixed preview box would spend that third on margin. **The height is stated because the
-inspector grows**: picking an app reveals Argument, Size, Offset and Position, and an intrinsic
-panel would jump out from under the pointer mid-click. The inspector scrolls if it ever overflows.
-
-Every inspector control (text field, dropdown, add button) is one `layoutFieldChrome`: a
-`Radius.barControl` rounded rect at `layoutControlHeight`, `cardFill` on `cardStroke`, accent-stroked
-while focused. A numeric field fills its half of the row rather than sizing to a stated width, so a
-value can never be cropped, and `layoutFieldUnit` keeps "%" and "pt" on one x.
-
-**The entry dropdown is a button and a popover, not a `Menu`**: a menu label stretches an `NSImage`
-out of aspect, which is what made the app icon smear. The rest of the app already picks apps this
-way (`AppPickerPopover`).
-
-In the position grid the **glyph floats in a wider cell** carrying the `contentShape`, so a click
-anywhere in the cell lands; a bare stroke is hittable only on the line itself. Each anchor's block
-takes half a pinned axis and all of a spanned one, which is what makes nine cells nine silhouettes
-rather than nine identical rectangles.
-
-`layoutPreviewGround` is **`adaptive`, never `ramp`**: a drawn display is dark in both appearances,
-and a ramp would invert it in Light. `layoutPreviewWindow` is white in both for the same reason: it
-sits on that always-dark plate. `Radius.glyph` (2) exists because `thumbnail` rounds a 10 pt square
-into a circle.
-
-The Save button draws a `⌘ ↵` cap, which the no-caps-on-buttons rule above otherwise forbids. That
-rule guards against a printed cap drifting from what `DialogPanel.sendEvent` handles separately; here
-the cap and the behaviour come from one `.keyboardShortcut`, so the drift is structurally impossible.
-See [features/window-layouts.md](features/window-layouts.md#the-editor).
 
 ### The shortcut recorder callout
 

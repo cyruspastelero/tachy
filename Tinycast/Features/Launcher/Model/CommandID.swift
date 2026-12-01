@@ -16,12 +16,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case runShellCommand = "command:run-shell-command"
     case createCustomCommand = "command:create-custom-command"
     case searchCustomCommands = "command:search-custom-commands"
-    case createWindowLayout = "command:create-window-layout"
-    case captureWindowLayout = "command:capture-window-layout"
-    case switchRoom = "command:switch-room"
-    case createRoom = "command:create-room"
-    case switchToPreviousRoom = "command:switch-to-previous-room"
-    case tidyCurrentRoom = "command:tidy-current-room"
     case searchSnippets = "command:search-snippets"
     case createSnippet = "command:create-snippet"
     case settings = "command:settings"
@@ -70,12 +64,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .runShellCommand: return "Run Shell Command"
         case .createCustomCommand: return "Create Custom Command"
         case .searchCustomCommands: return "Search Custom Commands"
-        case .createWindowLayout: return "Create Window Layout"
-        case .captureWindowLayout: return "Create Layout from Current Windows"
-        case .switchRoom: return "Switch Room"
-        case .createRoom: return "Create Room"
-        case .switchToPreviousRoom: return "Switch to Previous Room"
-        case .tidyCurrentRoom: return "Tidy Current Room"
         case .searchSnippets: return "Search Snippets"
         case .createSnippet: return "Create Snippet"
         case .settings: return "Tinycast Settings"
@@ -98,12 +86,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .searchFiles: return "doc.text.magnifyingglass"
         case .openInBrowser: return "globe"
         case .runShellCommand, .createCustomCommand, .searchCustomCommands: return "terminal.fill"
-        case .createWindowLayout: return "plus.rectangle.on.rectangle.fill"
-        case .captureWindowLayout: return "macwindow.badge.plus"
-        case .switchRoom: return "door.left.hand.open"
-        case .createRoom: return "rectangle.stack.fill.badge.plus"
-        case .switchToPreviousRoom: return "arrowshape.turn.up.backward.fill"
-        case .tidyCurrentRoom: return "rectangle.grid.2x2.fill"
         case .searchSnippets: return "curlybraces"
         case .createSnippet: return "plus.rectangle.on.rectangle.fill"
         case .settings: return "gearshape.fill"
@@ -126,9 +108,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .settings, .about: return .gray
         case .searchSnippets, .createSnippet: return .brown
         case .quit: return .red
-        case .createWindowLayout, .captureWindowLayout, .switchRoom, .createRoom,
-            .switchToPreviousRoom, .tidyCurrentRoom:
-            return .mint
         }
     }
 

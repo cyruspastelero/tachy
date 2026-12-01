@@ -9,13 +9,6 @@ final class AppCore {
     let launcherRanking: LauncherRankingStore
     let appIndex: AppIndex
     let customCommands = CustomCommandStore()
-    let windowLayouts = WindowLayoutStore()
-    let customWindowSizes = CustomWindowSizeStore()
-    let rooms = RoomStore()
-    let roomMinimums = RoomMinimumSizeStore()
-    let roomParking = RoomParkingLedger(
-        fileURL: AppPaths.applicationSupport().appendingPathComponent("room-parking.json"))
-    let roomSession = RoomSession()
     let clipboardStore = ClipboardStore(opensDatabase: ProcessRole.current == .main)
     @ObservationIgnored private var clipboardTextIndexer: ClipboardTextIndexer?
     let clipboardManager: ClipboardManager
@@ -29,8 +22,6 @@ final class AppCore {
         DictationModelStore(idleRelease: settings.dictationIdleRelease)
     @ObservationIgnored private(set) lazy var hyperKey = HyperKeyManager(
         settings: settings, hotKeys: hotKeys)
-    let windowMover = WindowMover()
-    let spaceSwitcher = SpaceSwitcher()
     let inputSourceSwitcher = InputSourceSwitcher()
     let settings: AppSettings
     /// Mirrors settings into settings.json; nil while the General pane's switch is off.
@@ -73,9 +64,6 @@ final class AppCore {
     /// Settings' own process only: its line to the main app, which panes read and ask through.
     @ObservationIgnored private(set) var mainApp: MainAppLink?
 
-    /// Set when a layout editor should open with Settings; the pane consumes it.
-    var pendingWindowLayoutEdit: WindowLayoutEditRequest?
-
     @ObservationIgnored private(set) lazy var snippetCoordinator = SnippetCoordinator(
         store: snippetsStore, listener: snippetListener, injector: textInjector,
         clipboardStore: clipboardStore, appIndex: appIndex, settings: settings,
@@ -111,27 +99,6 @@ final class AppCore {
     @ObservationIgnored private(set) lazy var extensionCoordinator = ExtensionCoordinator(
         extensions: extensions, palette: palette, paletteCoordinator: paletteCoordinator,
         settingsCoordinator: settingsCoordinator, settings: settings, core: self)
-    @ObservationIgnored private(set) lazy var windowCommandCoordinator = WindowCommandCoordinator(
-        settings: settings, paletteCoordinator: paletteCoordinator, windowMover: windowMover,
-        spaceSwitcher: spaceSwitcher, customSizes: customWindowSizes)
-    @ObservationIgnored private(set) lazy var customWindowSizeCoordinator =
-        CustomWindowSizeCoordinator(
-            store: customWindowSizes, settings: settings, appIndex: appIndex, hotKeys: hotKeys,
-            favorites: favorites, visibility: visibility, ranking: launcherRanking,
-            aliases: aliases, core: self)
-    @ObservationIgnored private(set) lazy var windowShortcutPresetCoordinator =
-        WindowShortcutPresetCoordinator(hotKeys: hotKeys, core: self)
-    @ObservationIgnored private(set) lazy var windowLayoutCoordinator = WindowLayoutCoordinator(
-        store: windowLayouts, settings: settings, appIndex: appIndex, hotKeys: hotKeys,
-        favorites: favorites, visibility: visibility, ranking: launcherRanking, aliases: aliases,
-        paletteCoordinator: paletteCoordinator, settingsCoordinator: settingsCoordinator,
-        core: self)
-    @ObservationIgnored private(set) lazy var roomCoordinator = RoomCoordinator(
-        store: rooms, minimums: roomMinimums, ledger: roomParking, session: roomSession,
-        settings: settings, appIndex: appIndex, hotKeys: hotKeys, favorites: favorites,
-        visibility: visibility, ranking: launcherRanking, aliases: aliases, palette: palette,
-        paletteCoordinator: paletteCoordinator,
-        hud: RoomHUDController(settings: settings, presenter: pillPresenter), core: self)
     @ObservationIgnored private(set) lazy var customCommandCoordinator = CustomCommandCoordinator(
         store: customCommands, settings: settings, appIndex: appIndex,
         paletteCoordinator: paletteCoordinator, settingsCoordinator: settingsCoordinator,
@@ -143,8 +110,6 @@ final class AppCore {
         settingsCoordinator: settingsCoordinator,
         customCommandCoordinator: customCommandCoordinator,
         systemActionCoordinator: systemActionCoordinator,
-        windowCommandCoordinator: windowCommandCoordinator,
-        windowLayoutCoordinator: windowLayoutCoordinator,
         snippetCoordinator: snippetCoordinator, fileSearchCoordinator: fileSearchCoordinator,
         extensionCoordinator: extensionCoordinator,
         core: self)
@@ -238,25 +203,6 @@ final class AppCore {
                 self?.customCommandCoordinator.applyCustomCommandsPresence()
             }
             customCommandCoordinator.applyCustomCommandsPresence()
-            applyWindowCommandsPresence()
-            customWindowSizes.onChange = { [weak self] _ in
-                self?.customWindowSizeCoordinator.applyCustomWindowSizesPresence()
-            }
-            customWindowSizeCoordinator.applyCustomWindowSizesPresence()
-            windowLayouts.onChange = { [weak self] _ in
-                self?.windowLayoutCoordinator.applyWindowLayoutsPresence()
-            }
-            windowLayoutCoordinator.applyWindowLayoutsPresence()
-            rooms.onChange = { [weak self] _ in self?.roomCoordinator.applyRoomsPresence() }
-            roomCoordinator.applyRoomsPresence()
-            // A crash can leave windows parked off-screen; they come home before anything else.
-            roomCoordinator.recoverParkedWindows()
-            paletteCoordinator.onScreenOpening = { [weak self] mode in
-                switch mode {
-                case .rooms, .roomWindows: self?.roomCoordinator.load()
-                default: break
-                }
-            }
             currencyRates.start()
 
             hyperKey.healthTicker = healthTicker
@@ -273,16 +219,6 @@ final class AppCore {
             }
             hotKeys.onRunSystemAction = { [weak self] id in
                 self?.systemActionCoordinator.runSystemAction(id: id)
-            }
-            hotKeys.onRunWindowCommand = { [weak self] id in
-                self?.windowCommandCoordinator.runWindowCommand(id: id)
-            }
-            hotKeys.onRunWindowLayout = { [weak self] id in
-                self?.windowLayoutCoordinator.runWindowLayout(id: id)
-            }
-            hotKeys.onEnterRoom = { [weak self] id in self?.roomCoordinator.enterRoom(id: id) }
-            hotKeys.onRunCustomWindowSize = { [weak self] id in
-                self?.windowCommandCoordinator.runCustomWindowSize(id: id)
             }
             hotKeys.onRunQuickAction = { [weak self] id in
                 self?.quickActionCoordinator.run(id: id)
@@ -389,9 +325,6 @@ final class AppCore {
     private func loadHotKeys() {
         hotKeys.load(
             customCommandIDs: Set(customCommands.commands.map(\.id)),
-            windowLayoutIDs: Set(windowLayouts.layouts.map(\.id)),
-            windowRoomIDs: Set(rooms.rooms.map(\.id)),
-            customWindowSizeIDs: Set(customWindowSizes.sizes.map(\.id)),
             quickActionIDs: Set(customQuickActions.actions.map(\.id)))
     }
 
@@ -409,8 +342,6 @@ final class AppCore {
         switch action {
         case .dictation: return settings.dictationEnabled
         case .command(let id): return appIndex.isCommandEnabled(id)
-        case .windowCommand, .customWindowSize, .windowLayout, .windowRoom:
-            return settings.windowManagementEnabled
         case .customCommand(let id):
             return settings.customCommandsEnabled && customCommands.command(id: id)?.isEnabled == true
         // Snippets load after `start()`; observing `snippets` re-registers them once they arrive.
@@ -434,17 +365,11 @@ final class AppCore {
             return customCommands.command(id: id)?.name
         case .quickAction(let id):
             return customQuickActions.action(id: id)?.name
-        case .windowLayout(let id):
-            return windowLayouts.layout(id: id)?.name
-        case .windowRoom(let id):
-            return rooms.room(id: id)?.name
-        case .customWindowSize(let id):
-            return customWindowSizes.size(id: id)?.name
         case .snippet(let id):
             return snippetsStore.record(id: id)?.snippet.name
         case .extensionCommand(let entryID):
             return appIndex.apps.first { $0.kind == .extensionCommand && $0.id == entryID }?.name
-        case .togglePalette, .dictation, .command, .systemAction, .windowCommand:
+        case .togglePalette, .dictation, .command, .systemAction:
             return nil
         }
     }
@@ -503,8 +428,6 @@ final class AppCore {
         clipboardTextIndexer?.stop()
         // Caps Lock first: its remap is the one teardown that outlives the process.
         hyperKey.prepareForTermination()
-        windowLayoutCoordinator.prepareForTermination()
-        roomCoordinator.prepareForTermination()
         inputSourceSwitcher.endSession()
         textInjector.prepareForTermination()
         snippetListener.stop()
@@ -588,25 +511,6 @@ final class AppCore {
     }
 
     private func observeFeatureSwitches() {
-        track(
-            {
-                _ = $0.windowManagementEnabled
-                _ = $0.windowManagementShowInLauncher
-            },
-            reproject: {
-                $0.applyWindowCommandsPresence()
-                $0.customWindowSizeCoordinator.applyCustomWindowSizesPresence()
-            })
-        track(
-            {
-                _ = $0.windowManagementEnabled
-                _ = $0.windowLayoutsShowInLauncher
-            }, reproject: { $0.windowLayoutCoordinator.applyWindowLayoutsPresence() })
-        track(
-            {
-                _ = $0.windowManagementEnabled
-                _ = $0.windowRoomsShowInLauncher
-            }, reproject: { $0.roomCoordinator.applyEnabled() })
         track(
             {
                 _ = $0.customCommandsEnabled
@@ -788,11 +692,6 @@ final class AppCore {
             snippetsDirectory: AppPaths.contentFolder(settings.snippetsFolder, named: "Snippets"))
     }
 
-    private func applyWindowCommandsPresence() {
-        let visible = settings.windowManagementEnabled && settings.windowManagementShowInLauncher
-        appIndex.setWindowCommandsVisible(visible)
-    }
-
     // MARK: - Settings file
 
     /// Mirrors settings into settings.json from now on; `importing` applies the file's own first.
@@ -820,10 +719,7 @@ final class AppCore {
             appIndex: appIndex, aliases: aliases, visibility: visibility, shortcuts: shortcuts)
         let bindings = SettingsFileSchema.bindings(
             settings: settings, ai: aiSettings, quickActions: quickActionSettings,
-            shortcuts: shortcuts, launcher: launcher,
-            windowManagement: WindowManagementSettingsFile(
-                sizes: customWindowSizes, layouts: windowLayouts, rooms: rooms, aliases: aliases,
-                shortcuts: shortcuts))
+            shortcuts: shortcuts, launcher: launcher)
         return SettingsBindingSet(bindings: bindings, commit: shortcuts.commit, launcher: launcher)
     }
 

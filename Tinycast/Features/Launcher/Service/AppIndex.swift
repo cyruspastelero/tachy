@@ -9,9 +9,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
         case customCommand
         case snippet
         case systemAction
-        case windowCommand
-        case windowLayout
-        case windowRoom
         case extensionCommand
 
         var descriptor: KindDescriptor {
@@ -51,21 +48,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
                     label: "System Action", sectionTitle: "System Actions",
                     openVerb: "Run System Action", canHideFromSearch: true,
                     canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 3)
-            case .windowCommand:
-                return KindDescriptor(
-                    label: "Window Command", sectionTitle: "Window Management",
-                    openVerb: "Move Window", canHideFromSearch: true,
-                    canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 3)
-            case .windowLayout:
-                return KindDescriptor(
-                    label: "Window Layout", sectionTitle: "Window Layouts",
-                    openVerb: "Arrange Windows", canHideFromSearch: true,
-                    canRevealInFinder: false, canDragOut: false, isSymbolIcon: true, rankPriority: 3)
-            case .windowRoom:
-                return KindDescriptor(
-                    label: "Room", sectionTitle: "Rooms", openVerb: "Enter Room",
-                    canHideFromSearch: true, canRevealInFinder: false, canDragOut: false,
-                    isSymbolIcon: true, rankPriority: 3)
             case .extensionCommand:
                 // The label is per-entry, the owning extension's title; this is the fallback.
                 return KindDescriptor(
@@ -154,8 +136,7 @@ struct AppEntry: Identifiable, Hashable, Sendable {
             return bundleID.map { .app(bundleID: $0) }
         case .systemSettings:
             return bundleID.map { .settingsPane(bundleID: $0) }
-        case .command, .quickAction, .customCommand, .systemAction, .windowCommand, .windowLayout,
-            .windowRoom, .snippet:
+        case .command, .quickAction, .customCommand, .systemAction, .snippet:
             return HotKeyAction(entryID: id)
         case .extensionCommand:
             return nil
@@ -189,14 +170,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
                 return .symbol("questionmark")
             }
             return .tile(symbol: action.sfSymbol, tint: action.tint)
-        case .windowCommand:
-            let symbol =
-                WindowCommandCatalog.command(forEntryID: id)?.sfSymbol ?? CustomWindowSize.sfSymbol
-            return .tile(symbol: symbol, tint: SettingsTab.windowManagement.tint)
-        case .windowLayout:
-            return .tile(
-                symbol: symbolName ?? WindowLayout.sfSymbol, tint: SettingsTab.windowManagement.tint)
-        case .windowRoom: return .tile(symbol: Room.sfSymbol, tint: SettingsTab.windowManagement.tint)
         case .snippet: return .tile(symbol: "text.quote", tint: SettingsTab.snippets.tint)
         case .customCommand:
             return .tile(symbol: symbolName ?? CustomCommand.sfSymbol, tint: SettingsTab.commands.tint)
@@ -216,35 +189,6 @@ struct AppEntry: Identifiable, Hashable, Sendable {
 }
 
 extension AppEntry {
-    init(_ layout: WindowLayout) {
-        self.init(
-            id: layout.entryID, name: layout.name,
-            url: URL(string: "tinycast://window-layout/" + layout.id.uuidString)!,
-            bundleID: nil, kind: .windowLayout, symbolName: layout.iconSymbol)
-    }
-
-    init(_ room: Room) {
-        self.init(
-            id: room.entryID, name: room.name,
-            url: URL(string: "tinycast://window-room/" + room.id.uuidString)!,
-            bundleID: nil, kind: .windowRoom)
-    }
-
-    init(_ command: WindowCommand) {
-        self.init(
-            id: command.entryID, name: command.name,
-            url: URL(string: "tinycast://window-command/" + command.id.rawValue)!,
-            bundleID: nil, kind: .windowCommand, alternateTitles: [command.englishName])
-    }
-
-    /// A custom size shares the window commands' kind and section, as custom Quick Actions do.
-    init(_ size: CustomWindowSize) {
-        self.init(
-            id: size.entryID, name: size.name,
-            url: URL(string: "tinycast://window-size/" + size.id.uuidString)!,
-            bundleID: nil, kind: .windowCommand)
-    }
-
     init(_ action: CustomQuickAction) {
         self.init(
             id: action.entryID, name: action.name,
@@ -345,16 +289,8 @@ final class AppIndex {
         }
         .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
 
-    private static let allWindowCommandEntries: [AppEntry] = WindowCommandCatalog.all
-        .map(AppEntry.init)
-        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-
     private var discoveredEntries: [AppEntry] = []
     private var customCommandEntries: [AppEntry] = []
-    private var windowCommandEntries: [AppEntry] = []
-    private var customWindowSizeEntries: [AppEntry] = []
-    private var windowLayoutEntries: [AppEntry] = []
-    private var windowRoomEntries: [AppEntry] = []
     private var customQuickActionEntries: [AppEntry] = []
     private var extensionEntries: [AppEntry] = []
     /// The catalog's commands a disabled feature hides; the Commands slice is recomputed from it.
@@ -439,37 +375,6 @@ final class AppIndex {
     func setExtensionCommands(_ entries: [AppEntry]) {
         guard entries != extensionEntries else { return }
         extensionEntries = entries
-        publishEntries()
-    }
-
-    func setWindowCommandsVisible(_ visible: Bool) {
-        let entries = visible ? Self.allWindowCommandEntries : []
-        guard entries != windowCommandEntries else { return }
-        windowCommandEntries = entries
-        publishEntries()
-    }
-
-    /// Replaces the custom-size slice, which shares its section with the window commands.
-    func setCustomWindowSizes(_ sizes: [CustomWindowSize]) {
-        let entries = sizes.sorted(by: CustomWindowSize.precedes).map(AppEntry.init)
-        guard entries != customWindowSizeEntries else { return }
-        customWindowSizeEntries = entries
-        publishEntries()
-    }
-
-    /// Replaces the layout slice; a toggle can't split its entries from their section.
-    func setWindowLayouts(_ layouts: [WindowLayout]) {
-        let entries = layouts.sorted(by: WindowLayout.precedes).map(AppEntry.init)
-        guard entries != windowLayoutEntries else { return }
-        windowLayoutEntries = entries
-        publishEntries()
-    }
-
-    /// Replaces the room slice, which publishes between the layouts and the window commands.
-    func setWindowRooms(_ rooms: [Room]) {
-        let entries = rooms.sorted(by: Room.precedes).map(AppEntry.init)
-        guard entries != windowRoomEntries else { return }
-        windowRoomEntries = entries
         publishEntries()
     }
 
@@ -629,9 +534,7 @@ final class AppIndex {
             discoveredEntries
             + Self.named(
                 extensionEntries + snippetEntries
-                    + Self.systemActionEntries + windowLayoutEntries + windowRoomEntries
-                    + windowCommandEntries
-                    + customWindowSizeEntries + customCommandEntries + quickActionEntries
+                    + Self.systemActionEntries + customCommandEntries + quickActionEntries
                     + commandEntries)
         guard updated != searchEntries else { return }
         searchEntries = updated

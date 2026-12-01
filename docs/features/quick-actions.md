@@ -122,7 +122,7 @@ install; one that exists but will not decode sets `isAvailable` false and makes 
 Authored data is reported on, never written over.
 
 **Deleting unwinds only once the record is gone.** Confirm, remove, _then_ drop the binding, the
-route override, the favorite, the alias, the visibility key and the ranking. `WindowLayoutCoordinator`'s order: a failed
+route override, the favorite, the alias, the visibility key and the ranking: a failed
 delete must never leave a kept record stripped of its shortcut.
 
 Only Fix Grammar applies unseen: it changes what was wrong, where a rewrite changes the voice.

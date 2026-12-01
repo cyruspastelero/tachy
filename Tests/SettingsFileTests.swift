@@ -47,7 +47,7 @@ struct SettingsFileTests {
                 "general", "appearance", "hyperKey", "calculator", "search", "applications",
                 "systemSettings", "systemActions", "commands", "ai",
                 "quickActions", "dictation", "fileSearch", "snippets",
-                "windowManagement", "clipboard", "extensions"
+                "clipboard", "extensions"
             ])
 
         // A file that could switch one of these on would grant what only the app may ask for.
@@ -109,14 +109,14 @@ struct SettingsFileTests {
 
     private static func testFormat() {
         let values: [SettingsFileKey: SettingsFileJSON] = [
-            .windowShortcuts: .object([]),
+            .clipboardDisabledApps: .object([]),
             .autoSwitchInputSource: .null,
             .searchScopes: .array(["/Applications", "~/Applications"]),
             .showInMenuBar: true,
             .escapeKeyBehavior: "say \"hi\"\\ / é\n\t\u{01}",
             .fileSearchIgnorePatterns: .array([]),
             .popToRootTimeout: 5,
-            .windowGap: .number(-1.5)
+            .clipboardRetention: .number(-1.5)
         ]
         let golden = """
             {
@@ -135,9 +135,9 @@ struct SettingsFileTests {
               "fileSearch": {
                 "ignorePatterns": []
               },
-              "windowManagement": {
-                "gap": -1.5,
-                "shortcuts": {}
+              "clipboard": {
+                "retentionDays": -1.5,
+                "disabledApps": {}
               }
             }
 

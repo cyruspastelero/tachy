@@ -80,9 +80,8 @@ Shortcuts are also spelled as typeable chords (`ctrl+option+left`) in the opt-in
 `HotKeySpelling` is that grammar; `HotKeySettingsFile` applies through `setBinding`, so `UserDefaults`
 stays the one store either way.
 
-System Settings panes use `boundPaneBundleIDs`; custom commands, window layouts, rooms
-and custom window sizes use their stable UUIDs in `boundCustomCommandIDs`,
-`boundWindowLayoutIDs`, `boundWindowRoomIDs` and `boundCustomWindowSizeIDs`. Those four are the per-item case (unlike a fixed catalog, there is no `allCases` to walk), so each needs an index for `start()`
+System Settings panes use `boundPaneBundleIDs`; custom commands use their stable UUIDs in
+`boundCustomCommandIDs`. That is the per-item case (unlike a fixed catalog, there is no `allCases` to walk), so it needs an index for `start()`
 to re-register from
 and to prune bindings whose record was deleted while Tinycast wasn't running.
 
@@ -115,12 +114,9 @@ unregisters from Carbon, so the key reaches other apps rather than being swallow
 Disabling one snippet or custom command does the same for its own shortcut. Snippets load
 after `start()`, so their shortcuts register once the store's `snippets` arrive.
 
-System actions and window commands are the fixed-catalog case: they persist under
-`hotkey.systemAction.<raw-id>` and `hotkey.windowCommand.<raw-id>`
+System actions are the fixed-catalog case: they persist under `hotkey.systemAction.<raw-id>`
 and need **no** bound-ID index, because `start()` and `conflictOwner` can just iterate `allCases` and
-`register` no-ops on an unbound item. While Window Management is off a window-command shortcut is
-unregistered, and `WindowCommandCoordinator.runWindowCommand` re-checks the switch for every other route
-(see [window-management.md](window-management.md)); a system-action shortcut likewise goes through
+`register` no-ops on an unbound item. A system-action shortcut goes through
 `SystemActionCoordinator.runSystemAction(id:)`, so the confirmation gate holds for a hotkey exactly as it does for the
 palette.
 

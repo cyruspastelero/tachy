@@ -8,13 +8,6 @@ enum SettingsAction: Codable, Sendable {
     case editCustomCommand(UUID?)
     case deleteCustomCommand(UUID)
     case editSnippet(StoredSnippet.ID?)
-    case createRoom
-    case editRoomWindows(UUID)
-    case deleteRoom(UUID)
-    case enterRoom(UUID)
-    case runWindowLayout(UUID)
-    case deleteWindowLayout(UUID)
-    case deleteCustomWindowSize(UUID)
     case deleteCustomQuickAction(UUID)
     case setShortcut(HotKeyAction, HotKeyBinding?)
     case clearClipboardHistory

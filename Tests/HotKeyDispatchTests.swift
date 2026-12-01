@@ -166,8 +166,7 @@ struct HotKeyDispatchTests {
         manager.allowsAction = { !refused.contains($0) }
         manager.activate()
         let actions: [HotKeyAction] = [
-            .command(.sample), .customCommand(id: UUID()), .windowCommand(id: .sample),
-            .windowLayout(id: UUID()), .windowRoom(id: UUID()), .customWindowSize(id: UUID()),
+            .command(.sample), .customCommand(id: UUID()), .systemAction(id: .sample),
             .quickAction(id: UUID()),
             .snippet(id: "sample"), .extensionCommand(entryID: "sample"), .dictation
         ]
@@ -191,10 +190,10 @@ struct HotKeyDispatchTests {
         let chord = KeyShortcut.hyperChord(includesShift: false)
         let hyper = KeyShortcut(
             carbonKeyCode: kVK_ANSI_H, carbonModifiers: KeyShortcut.carbonModifiers(from: chord))
-        let windowCommand = HotKeyAction.windowCommand(id: .sample)
-        let equivalentID = "secureInputEquivalent." + windowCommand.defaultsKey
-        manager.setBinding(.combo(hyper), for: windowCommand)
-        refused = [windowCommand]
+        let systemAction = HotKeyAction.systemAction(id: .sample)
+        let equivalentID = "secureInputEquivalent." + systemAction.defaultsKey
+        manager.setBinding(.combo(hyper), for: systemAction)
+        refused = [systemAction]
         manager.applyAllowance()
         manager.setSecureInputEquivalents(includesShift: false)
         check("refused action gets no Secure Input equivalent", center.entries[equivalentID] == nil)
@@ -207,9 +206,7 @@ struct HotKeyDispatchTests {
         let relaunchedCenter = HotKeyCenter.current!
         var snippetsLoaded = false
         relaunched.allowsAction = { $0 != snippet || snippetsLoaded }
-        relaunched.load(
-            customCommandIDs: [], windowLayoutIDs: [], windowRoomIDs: [],
-            customWindowSizeIDs: [], quickActionIDs: [])
+        relaunched.load(customCommandIDs: [], quickActionIDs: [])
         check("a loaded manager registers nothing", relaunchedCenter.entries.isEmpty)
         relaunched.activate()
         check("snippet waits at launch", relaunchedCenter.entries[snippet.defaultsKey] == nil)

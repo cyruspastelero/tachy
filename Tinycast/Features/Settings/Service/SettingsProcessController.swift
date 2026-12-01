@@ -150,21 +150,6 @@ final class SettingsProcessController {
             core.customCommandCoordinator.removeCustomCommand(id: id)
         case .editSnippet(let id):
             core.snippetCoordinator.editSnippet(id.flatMap(core.snippetsStore.record(id:)))
-        case .createRoom:
-            core.roomCoordinator.createRoom()
-        case .editRoomWindows(let id):
-            guard let room = core.rooms.room(id: id) else { return }
-            core.roomCoordinator.editWindows(of: room)
-        case .deleteRoom(let id):
-            core.roomCoordinator.removeRoom(id: id)
-        case .enterRoom(let id):
-            core.roomCoordinator.enterRoom(id: id)
-        case .runWindowLayout(let id):
-            core.windowLayoutCoordinator.runWindowLayout(id: id)
-        case .deleteWindowLayout(let id):
-            core.windowLayoutCoordinator.deleteWindowLayout(id: id)
-        case .deleteCustomWindowSize(let id):
-            core.customWindowSizeCoordinator.removeCustomWindowSize(id: id)
         case .deleteCustomQuickAction(let id):
             core.quickActionCoordinator.removeCustomQuickAction(id: id)
         case .setShortcut(let action, let binding):

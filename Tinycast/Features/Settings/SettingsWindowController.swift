@@ -20,10 +20,6 @@ final class SettingsWindowController {
 
     /// A fresh window mounts on the request's tab; an open one navigates to it, recording history.
     func show(_ request: SettingsRequest) {
-        switch request.handoff {
-        case .editWindowLayout(let edit): core.pendingWindowLayoutEdit = edit
-        case nil: break
-        }
         if window.focus() {
             if let tab = request.tab { navigation?.select(tab, revealing: request.target) }
             return

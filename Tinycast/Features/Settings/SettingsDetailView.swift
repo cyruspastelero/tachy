@@ -18,7 +18,6 @@ struct SettingsDetailView: View {
             case .dictation: DictationSettingsView()
             case .fileSearch: FileSearchSettingsView()
             case .snippets: SnippetsSettingsView()
-            case .windowManagement: WindowManagementSettingsView()
             case .clipboard: ClipboardSettingsView()
             case .extensions: ExtensionsSettingsView()
             case .permissions: PermissionsSettingsView()

@@ -19,29 +19,24 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ FileSearch{Query,Result,Scope} ·                                           │
 │ Calculator/* · SystemAction ·                                              │
 │ VolumeLevel ·                                                              │
-│ WindowCommand · WindowPlacementEngine · WindowActionMemory · WindowLayout/* ·      │
-│ CustomWindowSize{,Store} · Room/* ·                                        │
 │ PaletteRowIndex ·                                                          │
 │ LinkDestination ·                                                          │
 │ Snippets/Model/* ·                                                         │
 │ ShellCommandRunner · DoubleTap{Modifier,Detector} · ClipboardStore ·       │
 │ AppSettingsKey ·                                                           │
 │ SettingsFile{JSON,Key,Value,Format,Binding,Issue,Identity} ·               │
-│ HotKeySpelling · WindowManagementFileFormat                                │
+│ HotKeySpelling                                                             │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ consumed by
 ┌─ EFFECT ─────────────────────────▼─────────────────────────────────────────┐
 │ All platform I/O, one folder per feature.                                  │
 │ AppIndex · FileIndexer · SettingsPaneScanner ·                             │
-│ AXWindowAccess · AXScreens · WindowInventory · WindowLayoutRunner ·        │
-│ RoomWindowSweep · RoomRunner ·                                             │
-│ IconCache · WindowMover ·                                                  │
-│ SystemActionRunner · LinkLauncher · TextInjector ·                         │
+│ IconCache ·                                                                │
+│ SystemActionRunner · TextInjector ·                                        │
 │ SnippetKeywordListener · CurrencyRateStore · Paster ·                      │
 │ HotKeyCenter · HyperKeyTap · KeyboardRemapper · ModifierTapMonitor ·       │
 │ SecureInputMonitor · RunningAppsMonitor ·                                  │
-│ SettingsFileRepository · SettingsFileMonitor ·                             │
-│ WindowManagementSettingsFile                                               │
+│ SettingsFileRepository · SettingsFileMonitor                               │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ published through
 ┌─ OBSERVABLE STATE ───────────────▼─────────────────────────────────────────┐
@@ -246,8 +241,7 @@ and nothing is copied.
   Every `reload()` assigns only what differs, so side effects still run from the main app's `track` sinks,
   and `AppSettings.reload()` switches over every `AppSettingsKey`, so a new key fails to build until it
   is adopted.
-- **Work only the main app can do** goes as a `SettingsAction`: the palette editors, rooms, running a
-  layout, the file index, dictation models, the settings file and Support. MCP
+- **Work only the main app can do** goes as a `SettingsAction`: the palette editors, the file index, dictation models, the settings file and Support. MCP
   edits, authentication and extension changes use the same request and reply
   lifecycle. Losing the connection finishes all pending requests. What only the main app
   knows comes back as `MainAppStatus`, rebuilt under observation and sent when it changes. Panes reach
@@ -322,7 +316,7 @@ Tinycast/
     PaletteRowIndex.swift   the flat selection index, palette-owned, so it sits at the top
     Launcher/ Clipboard/ Calculator/ FileSearch/
     Snippets/ SystemActions/ CustomCommands/ HotKeys/
-    WindowManagement/ Onboarding/ AI/ Settings/
+    Onboarding/ AI/ Settings/
     Extensions/
         Model/      pure: the harness inputs
         Service/    effects: stores, monitors, runners, AppKit glue

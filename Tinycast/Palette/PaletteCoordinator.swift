@@ -8,8 +8,6 @@ final class PaletteCoordinator {
     private let appIndex: AppIndex
     private let fileSearch: FileSearchSession
     private let windowController: PaletteWindowController
-    /// Screens that snapshot other apps re-read them on every open, a restored one included.
-    var onScreenOpening: ((PaletteMode) -> Void)?
 
     init(
         palette: PaletteState,
@@ -28,8 +26,6 @@ final class PaletteCoordinator {
     // MARK: - Palette control
 
     var isVisible: Bool { windowController.isVisible }
-
-    var panelFrame: CGRect? { windowController.visibleFrame }
 
     /// The palette's own view, for AppKit UI anchored to it — a sharing picker, say.
     var anchorView: NSView? { windowController.anchorView }
@@ -87,8 +83,6 @@ final class PaletteCoordinator {
         if let query { palette.query = query }
         // A restored empty field has nothing to keep open, so compact mode summons the bar again.
         if !windowController.isVisible, queryIsBlank { palette.forceExpanded = false }
-        // Before the show: `targetApp` must still name the app in front, and no row may pop in.
-        onScreenOpening?(palette.mode)
         windowController.show()
         if palette.mode == .fileSearch { fileSearch.search(palette.query) }
         // Re-scan on open so an app uninstalled since the last scan drops out of the launcher.

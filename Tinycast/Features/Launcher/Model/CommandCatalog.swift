@@ -56,11 +56,6 @@ extension SettingsTab {
         case .quickActions: [.fixGrammar, .rewrite, .translate, .summarize]
         case .fileSearch: [.searchFiles]
         case .snippets: [.searchSnippets, .createSnippet]
-        case .windowManagement:
-            [
-                .createWindowLayout, .captureWindowLayout, .switchRoom, .createRoom,
-                .switchToPreviousRoom, .tidyCurrentRoom
-            ]
         case .clipboard: [.clipboardHistory, .pasteSequentially]
         default: []
         }
