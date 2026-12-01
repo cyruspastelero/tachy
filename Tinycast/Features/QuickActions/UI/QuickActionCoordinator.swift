@@ -4,16 +4,8 @@ import Observation
 @MainActor
 @Observable
 final class QuickActionCoordinator {
-    private struct NoteSelection {
-        let editor: NoteTextView
-        let document: NoteEditorInput
-        let range: NSRange
-        let text: String
-    }
-
     private enum Target {
         case external(NSRunningApplication?)
-        case note(NoteSelection)
     }
 
     private let settings: AppSettings
@@ -183,22 +175,9 @@ final class QuickActionCoordinator {
 
     func run(_ action: QuickAction) {
         guard settings.quickActionsEnabled, running == nil else { return }
-        let source =
-            paletteCoordinator.isVisible
-            ? InjectionTarget.behindPalette(
-                ownWindow: paletteCoordinator.previousOwnWindow, app: paletteCoordinator.targetApp)
-            : InjectionTarget.current()
-        let target: Target
-        if let editor = source?.ownEditor as? NoteTextView {
-            target = .note(
-                NoteSelection(
-                    editor: editor, document: core.notesCoordinator.editorInput,
-                    range: editor.selectedRange(), text: editor.injectableSelection))
-        } else {
-            target = .external(paletteCoordinator.targetApp)
-        }
+        let target = Target.external(paletteCoordinator.targetApp)
         if paletteCoordinator.isVisible {
-            paletteCoordinator.hidePalette(restoreFocus: source?.ownEditor is NoteTextView)
+            paletteCoordinator.hidePalette(restoreFocus: false)
         }
         start { [weak self] in await self?.begin(action, target: target) }
     }
@@ -229,8 +208,6 @@ final class QuickActionCoordinator {
             switch target {
             case .external(let app):
                 selection = try await QuickActionRunner.selection(in: app, using: injector)
-            case .note(let note):
-                selection = try QuickActionRunner.accepted(note.text)
             }
         } catch let failure as QuickActionFailure {
             reportRefusal(failure)
@@ -338,13 +315,6 @@ final class QuickActionCoordinator {
         case .external(let app):
             injector.replaceSelection(
                 with: text, in: app, onDelivered: onDelivered, onFailed: onFailed)
-        case .note(let note):
-            guard core.notesCoordinator.editorInput == note.document,
-                note.editor.window?.isVisible == true,
-                note.editor.replaceUnchangedSelection(
-                    with: text, source: note.document.source, range: note.range)
-            else { onFailed(); return }
-            onDelivered()
         }
     }
 

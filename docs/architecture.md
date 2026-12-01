@@ -23,7 +23,7 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ CustomWindowSize{,Store} · Room/* ·                                        │
 │ PaletteRowIndex ·                                                          │
 │ Uninstall{Target,SearchRoot,Rules,Protection,Plan} ·                       │
-│ Quicklink{,Destination,Store,Archive} · AppleShortcut · Notes/Model/* ·    │
+│ Quicklink{,Destination,Store,Archive} · AppleShortcut ·                    │
 │ Snippets/Model/* ·                                                         │
 │ ShellCommandRunner · DoubleTap{Modifier,Detector} · ClipboardStore ·       │
 │ AppSettingsKey ·                                                           │
@@ -134,8 +134,8 @@ store starts the helper on demand and reaps it after the selected idle delay or 
 
 `TinycastLaunch` (`@main`) pins the interface language, then runs `TinycastApp`, which declares
 one `MenuBarExtra` scene, Tinycast's own item; everything else visible is
-driven imperatively from AppKit. Notes' item and the AI usage gauge are `NSStatusItem`s their
-coordinators add and remove (`NotesCoordinator`, `PlanUsageCoordinator`), since a gauge drawn per
+driven imperatively from AppKit. The AI usage gauge is an `NSStatusItem` its
+coordinator adds and removes (`PlanUsageCoordinator`), since a gauge drawn per
 read and a menu of hosted rows are AppKit's to own. Extension menu extras are dynamic
 `NSStatusItem`s owned entirely by `Features/Extensions/`, through `ExtensionManager`, with no scene
 or lifecycle wiring in the core.
@@ -157,11 +157,6 @@ or lifecycle wiring in the core.
   activation-policy change stealing focus. Closing is Skip: Get Started and the close button both
   land in the launcher and mark onboarding done, so a quit partway shows it again from the start.
   Settings › General › Welcome guide replays it.
-- **Notes**: a persistent, titled, non-activating `NotesPanel` managed by `NotesWindowController`.
-  Its height fits the note up to 860pt and AppKit autosaves the frame; its TextKit 2 editor renders
-  Markdown over the literal source, switches among local Markdown files and stays visible on focus
-  loss. The displayed string is the canonical file source; there is no source/display mapping.
-  See [features/notes.md](features/notes.md).
 - **AI Chat**: a titled `AppWindowController` window owned by `AIChatCoordinator`: an
   `NSSplitViewController` with a collapsible sidebar of saved chats beside the open conversation, as
   Settings is built. The conversation lives on `AppCore.aiChats`, not the window, so closing it cancels
@@ -330,7 +325,7 @@ Tinycast/
   Migrations/       one-shot repairs, each deleted after one stable release (migrations.md)
   Features/
     PaletteRowIndex.swift   the flat selection index, palette-owned, so it sits at the top
-    Launcher/ Clipboard/ Calculator/ FileSearch/ MenuSearch/ Notes/
+    Launcher/ Clipboard/ Calculator/ FileSearch/ MenuSearch/
     Quicklinks/ Snippets/ Uninstall/ SystemActions/ CustomCommands/ HotKeys/
     WindowManagement/ Onboarding/ Updates/ AI/ Settings/
     Extensions/

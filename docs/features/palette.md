@@ -245,7 +245,7 @@ button per configured `AppSettings.compactBarCommands` entry whose feature
 `AppIndex.isCommandEnabled` reports on. General settings shows **Compact Shortcuts** only
 when Compact is selected: an ordered list of zero to four unique commands, with add, replace,
 remove and move controls. The default is Clipboard History, on for a new
-install, then Search Files and Search Quicklinks; Search Snippets, Show Notes and Quick
+install, then Search Files and Search Quicklinks; Search Snippets and Quick
 AI are also available. Disabled features retain their configured positions but disappear from the
 bar until re-enabled; Settings still offers them, under **Off** in both menus and marked Off in the
 list, so a slot can be ready before its feature is.
@@ -266,8 +266,7 @@ over it. The glyph stays above `GlassEffectContainer` so a morph cannot smear it
 
 Mouse and keyboard activation synchronously call `LauncherCoordinator.runCommand` in a transaction
 with animations disabled. No merge animation or delayed activation survives beneath the destination
-screen. Palette screens push over root search as before; Show Notes closes the palette and opens
-its existing window. The summon reveal still animates independently.
+screen. Palette screens push over root search as before. The summon reveal still animates independently.
 The compact bar lays `panelScrim` over its capsule and buttons through a mask that follows the
 reveal, as the expanded panel lays it over its glass; the selected button stays out of the mask so
 its tint reads undimmed.
@@ -472,7 +471,7 @@ Both clip to their own bounds so AppKit's visible-rect tracking area stays insid
 Without this, the unclipped form scroll view makes each text view track the entire window, and their
 cursor claims overlap even in the gaps between fields. The page itself keeps its edge dissolve.
 Each editor session mounts fresh controls; textarea undo stays local and includes placeholder inserts.
-The textarea routes undo/redo to its own manager, as the Notes editor does in a non-activating panel.
+The textarea routes undo/redo to its own manager.
 
 ## One menu at a time
 
@@ -685,13 +684,7 @@ app:
 
 Both require the Accessibility permission (`Permissions.ensureAccessibility()`).
 
-Ordering the palette out makes AppKit pass key to the next of our panels that accepts it, and a
-non-activating panel holds the keyboard even while another app is active. So `hide` sets
-`NotesPanel.refusesInheritedKey` around the order-out unless `previousOwnWindow` is still visible:
-over another app the keyboard returns to that app, and a paste or the next keystroke cannot land in an
-open note. Summoned from a note, the note takes key back, so a paste lands there.
-
 The same show also mirrors that app into `PaletteState.pasteTarget` (a `PasteTarget`: localized
-name + bundle path), so Clipboard can name it: the footer pill reads "Paste to Notes" and
+name + bundle path), so Clipboard can name it: the footer pill reads "Paste to Mail" and
 the ⌘K paste rows carry the app's icon. Resolved once per summon, never per render, and deliberately
 not cleared by `prepare` (pop-to-root resets the screen, not the target).

@@ -19,9 +19,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
     case runShellCommand = "command:run-shell-command"
     case createCustomCommand = "command:create-custom-command"
     case searchCustomCommands = "command:search-custom-commands"
-    case showNotes = "command:show-notes"
-    case createNote = "command:create-note"
-    case searchNotes = "command:search-notes"
     case createWindowLayout = "command:create-window-layout"
     case captureWindowLayout = "command:capture-window-layout"
     case switchRoom = "command:switch-room"
@@ -45,7 +42,7 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
 
     static let compactBarOptions: [CommandID] =
         defaultCompactBarCommands + [
-            .searchSnippets, .showNotes, .quickAI
+            .searchSnippets, .quickAI
         ]
 
     static let compactBarLimit = 4
@@ -84,9 +81,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .runShellCommand: return "Run Shell Command"
         case .createCustomCommand: return "Create Custom Command"
         case .searchCustomCommands: return "Search Custom Commands"
-        case .showNotes: return "Show Notes"
-        case .createNote: return "Create Note"
-        case .searchNotes: return "Search Notes"
         case .createWindowLayout: return "Create Window Layout"
         case .captureWindowLayout: return "Create Layout from Current Windows"
         case .switchRoom: return "Switch Room"
@@ -122,9 +116,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .switchWindows, .switchWindowsBackwards: return "macwindow.on.rectangle"
         case .openInBrowser: return "globe"
         case .runShellCommand, .createCustomCommand, .searchCustomCommands: return "terminal.fill"
-        case .showNotes: return "text.page.fill"
-        case .createNote: return "note.text.badge.plus"
-        case .searchNotes: return "text.magnifyingglass"
         case .createWindowLayout: return "plus.rectangle.on.rectangle.fill"
         case .captureWindowLayout: return "macwindow.badge.plus"
         case .switchRoom: return "door.left.hand.open"
@@ -159,7 +150,6 @@ enum CommandID: String, CaseIterable, Codable, Sendable {
         case .settings, .about: return .gray
         case .searchSnippets, .createSnippet: return .brown
         case .quit: return .red
-        case .showNotes, .createNote, .searchNotes: return .yellow
         case .createWindowLayout, .captureWindowLayout, .switchRoom, .createRoom,
             .switchToPreviousRoom, .tidyCurrentRoom:
             return .mint

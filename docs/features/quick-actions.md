@@ -18,22 +18,19 @@ selectable Markdown renderer with AI Chat.
   is the flag and `QuickActionCoordinator` refuses every run while it is off: no selection is read,
   no provider is built, no panel opens. The four commands leave the launcher's Quick Actions slice
   through `AppIndex.setCommandsVisible`, and the custom ones leave it through
-  `AppIndex.setCustomQuickActions`, the way Notes and AI Chat drop theirs.
+  `AppIndex.setCustomQuickActions`, the way AI Chat drops its own.
   `AppCore.allowsHotKeyAction` also reads the flag, so their shortcuts leave Carbon while it is off
   and return when it is on.
 - **One funnel, whichever way an action started.** A shortcut and a launcher row both land on
-  `QuickActionCoordinator.run(_:)`, which captures the target **before** hiding the palette. An
-  external app remains the usual target; a selected passage in the Notes editor is captured directly
-  from its text view. Hiding there rather than at each caller keeps the two paths identical.
+  `QuickActionCoordinator.run(_:)`, which captures the target **before** hiding the palette. The
+  target is always an external app. Hiding there rather than at each caller keeps the two paths identical.
 - **Enabling is consent, and it is the only place Accessibility is requested.** The toggle confirms
   through `DialogController` first and then calls `Permissions.ensureAccessibility()`, the pattern
   `SnippetCoordinator.setSnippetsEnabled` established. Everything else (a shortcut press, a
   delivery) uses `isAccessibilityTrusted()` and degrades to a HUD.
 - **Tinycast is never an event target.** `QuickActionRunner.selection(in:using:)` refuses our own
   bundle identifier, and `TextInjector.targetAcceptsInjection` refuses it again before every event post,
-  along with anything raised while Secure Event Input is up. Notes is the narrow in-process exception:
-  its own editor supplies and replaces a selected passage without Accessibility, clipboard or events.
-  A shortcut pressed with Settings frontmost, or in a password field, does nothing and says so.
+  along with anything raised while Secure Event Input is up. A shortcut pressed with Settings frontmost, or in a password field, does nothing and says so.
 - **One run at a time.** Two overlapping runs would race for one selection, and the second would
   replace text the first had already changed. `QuickActionCoordinator` holds a single task and
   refuses a second while it lives; a generation token stops a task that finishes after being
@@ -180,7 +177,7 @@ the panel. System Settings has no anchor for the sheet itself, so the last click
 
 ## The panel
 
-`QuickActionPanel` is Tinycast's **fourth borderless surface**, beside the dialog, the notes panel
+`QuickActionPanel` is Tinycast's **fourth borderless surface**, beside the dialog, the palette
 and the join preview. It takes the same recipe (`panelScrim`, then `GlassEffectView`, then the
 clip) and sits at `.floating` like the join preview, so a failure report still lands on top of it.
 Its footer speaks the same button language as a dialog's (`ModalActionButtonStyle`, with Replace
@@ -224,9 +221,6 @@ re-checked during traceback), so the cap costs about 2 MB where a full score mat
 
 ## Reading the selection
 
-When the target is the Notes editor, the coordinator captures its selected source text before any
-window changes focus. Empty and oversized selections use the same limits as external text.
-
 Two tiers, in order. `AccessibilityText.read` asks for `kAXSelectedTextAttribute`, then the
 text-marker range browsers use instead. `AXManualAccessibility` is set on the application element
 first, because Chromium builds its accessibility tree only once something asks and Chrome, Electron
@@ -255,11 +249,7 @@ never sends one, since a typed keyword leaves nothing selected.
 
 ## Delivery
 
-Notes replaces the captured range through its own TextKit edit path, with undo and autosave. If the
-note, source or selection changed while the result was generated, delivery declines and copies the
-result instead of replacing another passage.
-
-For external apps, `TextInjector` (shared with Snippets and Quicklinks, and owned by `AppCore`) does
+`TextInjector` (shared with Snippets and Quicklinks, and owned by `AppCore`) does
 the replacement.
 `replaceSelection(with:in:)` takes the interactive path: no keyword to match, no generation to
 cancel, because a shortcut is an explicit gesture rather than an expansion the app decided to
@@ -281,8 +271,6 @@ failure handler, so automatic expansion stays silent as before.
 
 - Select text in Safari, Chrome, Brave, Slack, Mail, Notes, VS Code and Terminal, press Fix Grammar,
   and confirm the selection is **replaced** rather than appended to.
-- Select text in a Tinycast floating note and run Fix Grammar by shortcut and launcher row. Confirm
-  replacement, Undo, and that changing the note before pressing Replace copies instead.
 - In a Chromium target, run one on a **short** selection whose result stays under 100 characters on
   one line: the whole result lands, not its first four characters.
 - Replace mode, with a slow route selected: the message pill says `Fixing Grammar…` with a blue

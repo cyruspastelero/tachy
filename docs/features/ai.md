@@ -624,8 +624,8 @@ and the Actions menu's own chords, and dies with the window.
   `DictationCoordinator.toggle(into:)` for this field whatever the shortcut's hold-or-toggle mode or
   the window's focus; a second click or Return finishes, Escape cancels, and the transcript goes in
   at the caret, never to the clipboard. With no model installed the click opens Settings → Dictation.
-  The field is a `ComposerTextView`, an `InjectableTextView`, so the Dictation shortcut, snippets and
-  Quick Actions write into it in process, as they do into a note.
+  The field is a `ComposerTextView`, an `InjectableTextView`, so the Dictation shortcut and snippets
+  write into it in process.
   Switching chats or closing the window cancels dictation targeting its composer before the editor
   is rebound or torn down; a queued transcript cannot land in another chat or a closed editor.
 

@@ -113,9 +113,8 @@ own pane when `SettingsTab.ownedCommands` names it. `hotkey.togglePalette` is th
 no command row. `HotKeyManager` names them all through `CommandID`, so a conflict callout spells an
 action exactly as its command row does.
 
-The chord registers regardless of the launcher row. Search Files and Notes both
-re-check their feature switches before opening; see [file-search.md](file-search.md#invocation) and
-[notes.md](notes.md#ownership-and-enablement). A hidden launcher row does not disable its shortcut, but
+The chord registers regardless of the launcher row. Search Files
+re-checks its feature switch before opening; see [file-search.md](file-search.md#invocation). A hidden launcher row does not disable its shortcut, but
 disabling the feature does: whatever `AppCore.allowsHotKeyAction` refuses, `HotKeyManager.applyAllowance`
 unregisters from Carbon, so the key reaches other apps rather than being swallowed and ignored.
 Disabling one snippet, quicklink or custom command does the same for its own shortcut. Snippets load

@@ -40,8 +40,7 @@ uninstall` and `brew list` keep working unchanged.
   waits, so the swap re-runs the trust check and requires the code-directory hash recorded at
   verification. It also skips the swap when the installed app is no longer the version running, so
   a `brew upgrade` made meanwhile is never rolled back.
-- **Relaunching goes through `NSApp.terminate`, never `exit`.** That is what flushes a pending note
-  draft and hands back the Hyper Key's HID-level caps remap, which outlives the process.
+- **Relaunching goes through `NSApp.terminate`, never `exit`.** That is what hands back the Hyper Key's HID-level caps remap, which outlives the process.
   Relaunch schedules termination through the main run loop, outside any Swift task or dispatch
   callback, so AppKit's nested termination loop can run the main-actor cleanup. The delegate returns
   `terminateLater` and replies when cleanup finishes, preserving system logout and shutdown requests.
@@ -155,7 +154,7 @@ since the swap at quit has no window to report in. A newer version only clears i
 install never reports.
 
 Nothing here touches `~/Library/Preferences`, `~/Library/Caches` or `Application Support`, so no
-setting, clipboard entry, note or snippet is affected by an update, by `brew upgrade`, or by both.
+setting, clipboard entry or snippet is affected by an update, by `brew upgrade`, or by both.
 
 ## Releasing into it
 
