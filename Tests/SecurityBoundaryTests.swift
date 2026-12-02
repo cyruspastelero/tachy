@@ -1,4 +1,4 @@
-// Fails when a process, AppleScript or network API appears in Tinycast/ outside its allow-list.
+// Fails when a process, AppleScript or network API appears in Tachy/ outside its allow-list.
 // Each entry names why that file needs the API; adding one is a security review, not a formality.
 import Foundation
 
@@ -10,7 +10,7 @@ struct SecurityBoundaryTests {
     struct Boundary {
         let api: String
         let pattern: String
-        /// Path prefixes under `Tinycast/`, each with the reason it may use the API.
+        /// Path prefixes under `Tachy/`, each with the reason it may use the API.
         let allowed: [String: String]
     }
 
@@ -46,7 +46,7 @@ struct SecurityBoundaryTests {
 
     static func main() throws {
         let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-            .appending(path: "Tinycast", directoryHint: .isDirectory)
+            .appending(path: "Tachy", directoryHint: .isDirectory)
         let sources = try swiftSources(under: root)
         expect(sources.count > 100, "the scan found the app's sources (\(sources.count) files)")
         for boundary in boundaries {

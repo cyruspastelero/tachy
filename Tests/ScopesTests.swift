@@ -5,7 +5,7 @@ struct ScopesTests {
     static func main() {
         let fm = FileManager.default
         let root = fm.temporaryDirectory
-            .appendingPathComponent("tinycast-scopes-\(UUID().uuidString)")
+            .appendingPathComponent("tachy-scopes-\(UUID().uuidString)")
 
         var failures = 0
 

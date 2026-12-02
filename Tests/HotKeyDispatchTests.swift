@@ -22,7 +22,7 @@ struct HotKeyDispatchTests {
     }
 
     static func externalConflicts() {
-        let domain = "tinycast.hotkey-dispatch-test.\(UUID())"
+        let domain = "tachy.hotkey-dispatch-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let manager = HotKeyManager(defaults: defaults)
@@ -38,7 +38,7 @@ struct HotKeyDispatchTests {
             manager.conflictOwner(of: binding, excluding: .togglePalette) == nil)
         manager.setBinding(binding, for: .command(.sample))
         check(
-            "a known Tinycast owner takes precedence",
+            "a known Tachy owner takes precedence",
             manager.conflictOwner(of: binding, excluding: .togglePalette, includingExternal: true)
                 == manager.displayName(of: .command(.sample)))
         manager.setBinding(nil, for: .command(.sample))
@@ -53,7 +53,7 @@ struct HotKeyDispatchTests {
     }
 
     static func dispatch(includesShift: Bool) {
-        let domain = "tinycast.hotkey-dispatch-test.\(UUID())"
+        let domain = "tachy.hotkey-dispatch-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let manager = HotKeyManager(defaults: defaults)
@@ -95,7 +95,7 @@ struct HotKeyDispatchTests {
         let shared = center.entries[id]!
         shared.onKeyDown(CGEventFlags.maskControl.rawValue | 1)
         shared.onKeyUp?()
-        check("Left Control retains its ordinary Tinycast binding", palette == 1 && presses == 3)
+        check("Left Control retains its ordinary Tachy binding", palette == 1 && presses == 3)
         shared.onKeyDown(CGEventFlags.maskControl.rawValue | 0x2000)
         shared.onKeyUp?()
         check("Right Control selects Hyper rather than ordinary binding", palette == 1 && presses == 4)
@@ -144,7 +144,7 @@ struct HotKeyDispatchTests {
     }
 
     static func allowance() {
-        let domain = "tinycast.hotkey-allowance-test.\(UUID())"
+        let domain = "tachy.hotkey-allowance-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let manager = HotKeyManager(defaults: defaults)
@@ -202,7 +202,7 @@ struct HotKeyDispatchTests {
     }
     /// Settings edits bindings in another process; the main app adopts them and pauses for it.
     static func crossProcess() {
-        let domain = "tinycast.hotkey-cross-process-test.\(UUID())"
+        let domain = "tachy.hotkey-cross-process-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let editor = HotKeyManager(defaults: defaults)

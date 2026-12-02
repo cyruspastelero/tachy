@@ -1,6 +1,6 @@
 # Testing and verification
 
-How to check that a change holds up. Tinycast has no XCTest target and no UI tests: the automated half
+How to check that a change holds up. Tachy has no XCTest target and no UI tests: the automated half
 is a set of standalone harnesses, and the manual half is the sweep at the bottom of this file.
 
 ## Definition of done
@@ -11,7 +11,7 @@ The mechanical bar, in one place so it cannot drift. All five pass before a chan
 | -------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | The harnesses                                      | `./Scripts/run-tests.sh`                                                             |
 | Lint, settings search, translations and migrations | `./Scripts/lint.sh`                                                                  |
-| Pure-layer purity                                  | `grep -rln 'import AppKit\|import SwiftUI\|import Cocoa' Tinycast/Features/*/Model/` |
+| Pure-layer purity                                  | `grep -rln 'import AppKit\|import SwiftUI\|import Cocoa' Tachy/Features/*/Model/` |
 | A clean build                                      | `xcodebuild … -configuration Debug CODE_SIGNING_ALLOWED=NO`, zero **new** warnings   |
 | Docs still true                                    | any doc your change made wrong, fixed in the same commit                             |
 
@@ -28,15 +28,15 @@ end of this file is the sixth, judged by what you touched.
 `AppleIntelligenceTests` runs deterministic checks by default. Its real model generation is opt-in:
 
 ```sh
-TINYCAST_TEST_APPLE_INTELLIGENCE=1 ./Scripts/run-tests.sh AppleIntelligenceTests
+TACHY_TEST_APPLE_INTELLIGENCE=1 ./Scripts/run-tests.sh AppleIntelligenceTests
 ```
 
 The opt-in check still skips with a reason if the Mac cannot run the on-device model.
 
-The suite runs four harnesses at a time by default to reduce CPU usage. `TINYCAST_TEST_JOBS` overrides
-that limit; `TINYCAST_TEST_JOBS=1` runs one at a time. Each result is numbered
+The suite runs four harnesses at a time by default to reduce CPU usage. `TACHY_TEST_JOBS` overrides
+that limit; `TACHY_TEST_JOBS=1` runs one at a time. Each result is numbered
 against the total and shows its run and compile time, a quiet stretch names the harnesses still running, and a harness that runs longer
-than `TINYCAST_TEST_TIMEOUT` seconds (default 300) is killed and reported as timed out. Parallelism is safe
+than `TACHY_TEST_TIMEOUT` seconds (default 300) is killed and reported as timed out. Parallelism is safe
 because each harness already roots its scratch state somewhere of its own (a UUID-suffixed
 `temporaryDirectory`, a `UserDefaults(suiteName:)`, or `NSPasteboard.withUniqueName()`), and a new
 harness must keep doing that rather than reach for a fixed path. The runner's own queue, logs and
@@ -67,7 +67,7 @@ assertion, and it is the more important one.
 
 A harness also runs in your own login session against the real system, with no sandbox and no fixture
 world, so it must never mutate state the machine shares with the apps you use. `NSPasteboard.general`
-is the trap: a running Tinycast records every write to it as a genuine copy, so a fixture left there
+is the trap: a running Tachy records every write to it as a genuine copy, so a fixture left there
 lands in clipboard history looking like something the user copied. `PasteboardTests` is the
 case in point, and it is why `ClipboardManager.fileURLs(on:volatileRoots:)` and `Paster.write(_:store:to:)`
 each take the thing they act on as a parameter: a seam that exists so the harness never has to reach
@@ -147,7 +147,7 @@ same commit with the reason in the message.
 The layering rule reduces to one grep, and it must return nothing:
 
 ```sh
-grep -rln 'import AppKit\|import SwiftUI\|import Cocoa' Tinycast/Features/*/Model/
+grep -rln 'import AppKit\|import SwiftUI\|import Cocoa' Tachy/Features/*/Model/
 ```
 
 Beyond the imports, the injected-environment half is not mechanically checkable, so it is worth an eye
@@ -163,11 +163,11 @@ A clean build is part of the bar; nothing builds the app for you, so this is on 
 
 ```sh
 xcodegen generate                 # only after editing project.yml
-xcodebuild build -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug \
+xcodebuild build -project Tachy.xcodeproj -scheme Tachy -configuration Debug \
   CODE_SIGNING_ALLOWED=NO
-xcodebuild build -project Tinycast.xcodeproj -scheme Tinycast -configuration Release \
+xcodebuild build -project Tachy.xcodeproj -scheme Tachy -configuration Release \
   CODE_SIGNING_ALLOWED=NO
-find ~/Library/Developer/Xcode/DerivedData -name "Tinycast*.app" -maxdepth 6 -print -quit
+find ~/Library/Developer/Xcode/DerivedData -name "Tachy*.app" -maxdepth 6 -print -quit
 ```
 
 - Zero **new** warnings. Pre-existing ones are not your problem; new ones are.
@@ -197,7 +197,7 @@ cue to delete it. See [migrations.md](migrations.md).
 
 ## Performance measurement
 
-`Platform/Signposts.swift` emits four intervals on the `com.tinycast.perf` subsystem: `AppCore.start`,
+`Platform/Signposts.swift` emits four intervals on the `com.tachy.perf` subsystem: `AppCore.start`,
 `AppIndex.scan`, `AppIndex.rank` and `PaletteWindowController.show`. Open the Time Profiler or
 `os_signpost` instrument in Instruments and filter to that subsystem; nothing needs recompiling.
 
@@ -209,7 +209,7 @@ The calculator benchmark is deterministic (an injected clock, calendar and rate 
 timing harness rather than an assertion one, and stays out of `run-tests.sh` for that reason:
 
 ```sh
-swiftc -O -swift-version 6 Tinycast/Features/Calculator/Model/*.swift \
+swiftc -O -swift-version 6 Tachy/Features/Calculator/Model/*.swift \
     Tests/CalcPerformanceTests.swift -o /tmp/CalcPerformanceTests
 /tmp/CalcPerformanceTests          # µs per query, by grammar
 /tmp/CalcPerformanceTests --probe  # every answer as JSON, to diff two builds
@@ -227,9 +227,9 @@ bounded reader it now delegates to. Compare three fresh processes
 per build with identical `-O` settings:
 
 ```sh
-swiftc -O -swift-version 6 Tinycast/Platform/PasteboardFiles.swift \
-    Tinycast/Features/Clipboard/Model/{ClipboardStore,ClipboardFilter,ClipboardFileKind,ColorValue,ColorFormat,ColorSpaces}.swift \
-    Tinycast/Features/Clipboard/Service/ClipboardManager.swift \
+swiftc -O -swift-version 6 Tachy/Platform/PasteboardFiles.swift \
+    Tachy/Features/Clipboard/Model/{ClipboardStore,ClipboardFilter,ClipboardFileKind,ColorValue,ColorFormat,ColorSpaces}.swift \
+    Tachy/Features/Clipboard/Service/ClipboardManager.swift \
     Tests/ClipboardFilePerformanceTests.swift -o /tmp/ClipboardFilePerformanceTests
 /tmp/ClipboardFilePerformanceTests
 ```
@@ -244,10 +244,10 @@ helper must sit at `Contents/Helpers` beside the benchmark:
 ```sh
 D=/tmp/ClipboardThumbnailPerformanceTests; mkdir -p $D/Contents/Helpers
 swiftc -O -swift-version 6 -parse-as-library \
-    Tinycast/Features/Clipboard/Service/{ClipboardTextExtractor,ClipboardTextHelper}.swift \
+    Tachy/Features/Clipboard/Service/{ClipboardTextExtractor,ClipboardTextHelper}.swift \
     -o $D/Contents/Helpers/ClipboardTextHelper
-swiftc -O -swift-version 6 Tinycast/Platform/ProcessExit.swift \
-    Tinycast/Platform/Images/{ImageThumbnail,ImageDerivative,ThumbnailCache}.swift \
+swiftc -O -swift-version 6 Tachy/Platform/ProcessExit.swift \
+    Tachy/Platform/Images/{ImageThumbnail,ImageDerivative,ThumbnailCache}.swift \
     Tests/ClipboardThumbnailPerformanceTests.swift -o $D/ClipboardThumbnailPerformanceTests
 $D/ClipboardThumbnailPerformanceTests /tmp/ctp --fixtures
 $D/ClipboardThumbnailPerformanceTests /tmp/ctp --original
@@ -287,7 +287,7 @@ There is no UI test suite, so this is it. Run the core sweep for any change that
 run the scoped section for whatever feature you touched. Budget about five minutes plus three per
 section.
 
-Run against the **Debug channel** (`Tinycast Dev.app`, `com.abueammar.tinycast.dev`). It has its own
+Run against the **Debug channel** (`Tachy Dev.app`, `ph.pastelero.tachy.dev`). It has its own
 prefs, caches, TCC grants and login item, so this cannot disturb an installed copy.
 
 ### Core
@@ -360,7 +360,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Footer menus are about 30pt wider; their row hover keeps the shared 10pt menu-row corner
 - Tab toggles launcher ↔ clipboard; bare Backspace on an empty query backs out of a sub-screen
 - Launching an app focuses it; escaping the palette returns focus to the app you came from
-- Paste from clipboard history lands in that app, not in Tinycast
+- Paste from clipboard history lands in that app, not in Tachy
 - No flash, flicker or reflow on open, and row metrics unchanged
 
 ### Clipboard
@@ -373,7 +373,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - With enough pins to fill the list, opening it (the first show after launch too) highlights the
   newest clip, centred with pins above; clearing a query or the filter lands there again
 - ⌃X deletes the selected entry and ⌃⇧X clears the history, from the list and from an open ⌘K menu
-- ⌃⇧X asks first, through Tinycast's own dialog; Cancel and Esc both leave every entry in place
+- ⌃⇧X asks first, through Tachy's own dialog; Cancel and Esc both leave every entry in place
 - ↵ pastes into the previous app; ⌥↵ pastes without closing the palette
 - ⌃⌘↵ pastes as plain text: a text entry as typed, a file entry as its path rather than the file
 - Default action ▸ Paste as Plain Text: ↵ pastes plain, ⌃⌘↵ pastes, ⌘↵ still copies; an image
@@ -427,7 +427,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   input-source switching on, a short press switches sources only while Caps Lock is off
 - Right Command as Hyper with Left Command held keeps the chord; Left Shift as Hyper with Include
   Shift off sends ⌃⌥⇧⌘K when Right Shift is held with K
-- Run Tinycast Dev next to Tinycast: the second reads Blocked and names the first; quitting the
+- Run Tachy Dev next to Tachy: the second reads Blocked and names the first; quitting the
   first hands the Hyper Key over without a relaunch
 - Revoke Accessibility while Hyper is live: the key goes back to normal. Grant it again: Hyper
   returns within a couple of seconds without a relaunch
@@ -443,9 +443,9 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
   Compatibility: a Hyper shortcut now fires there, and Diagnostics… names the Secure Input holder
 - With Secure Input held, record Hyper+J with and without Secure Input Compatibility: both save ✦J,
   never F18 or ⌃J, and a quick Hyper+J leaves Caps Lock off
-- Quit Tinycast: Caps Lock types capitals again on every keyboard, the built-in one included
+- Quit Tachy: Caps Lock types capitals again on every keyboard, the built-in one included
 - With Karabiner-Elements running and Caps Lock left alone there, Hyper with Caps Lock still works;
-  quit Tinycast and Karabiner's own remaps keep working. Remap Caps Lock in Karabiner instead:
+  quit Tachy and Karabiner's own remaps keep working. Remap Caps Lock in Karabiner instead:
   Diagnostics… reports a Karabiner conflict
 - Every binding survives quit and relaunch
 - `Enable Commands` off leaves every pane-owned command listed, searchable and firing:
@@ -498,7 +498,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 ### Settings
 
 - Every pane renders and the sidebar switches without flicker
-- Activity Monitor shows a Tinycast Dev (Settings) row while Settings is open, and it is gone a moment
+- Activity Monitor shows a Tachy Dev (Settings) row while Settings is open, and it is gone a moment
   after the window closes; the main app's own footprint stays flat after visiting every pane
 - Settings comes to the front from the menu bar, ⌘, in the palette, the launcher's Settings command,
   About, and the Dock icon's reopen
@@ -506,7 +506,7 @@ prefs, caches, TCC grants and login item, so this cannot disturb an installed co
 - Close Settings and immediately open it on another pane. The new process lands on the requested
   pane. Repeat after saving a shortcut and verify the shortcut is still bound.
 - Rebuild the Debug app while it runs, then open Settings: a relaunch dialog appears instead, and
-  Relaunch brings back a Tinycast whose Settings opens
+  Relaunch brings back a Tachy whose Settings opens
 - While a shortcut records in Settings, the main app's shortcuts stay silent (⌃Space opens nothing and
   the recorder reports the conflict); `kill -9` the Settings process mid-recording and they work again
 - A palette editor opened from Settings (snippet) saves, and the
@@ -525,11 +525,11 @@ The realistic storage failure is a store that crashes on an absent file rather t
 Wipe the Dev channel and check that path directly:
 
 ```sh
-rm -rf ~/Library/Caches/com.abueammar.tinycast.dev
-rm -rf "$HOME/Library/Application Support/com.abueammar.tinycast.dev"
-rm -rf ~/.config/tinycast-dev
-defaults delete com.abueammar.tinycast.dev 2>/dev/null || true
-tccutil reset Accessibility com.abueammar.tinycast.dev 2>/dev/null || true
+rm -rf ~/Library/Caches/ph.pastelero.tachy.dev
+rm -rf "$HOME/Library/Application Support/ph.pastelero.tachy.dev"
+rm -rf ~/.config/tachy-dev
+defaults delete ph.pastelero.tachy.dev 2>/dev/null || true
+tccutil reset Accessibility ph.pastelero.tachy.dev 2>/dev/null || true
 ```
 
 - Launches with every store directory absent: no crash, no hang; onboarding runs
@@ -539,19 +539,19 @@ tccutil reset Accessibility com.abueammar.tinycast.dev 2>/dev/null || true
   the logo, at the launcher's default position on that display. The soft circular edge is the only
   part of the window that fades. The logo stays visible throughout. The menu bar and the desktop
   brighten together, and the native shadow becomes visible as the dimming clears. With Reduce
-  Motion or Tinycast animations disabled, the wizard appears directly with its shadow
+  Motion or Tachy animations disabled, the wizard appears directly with its shadow
 - Welcome leads straight to the pasting step. Without Accessibility there is no Skip: Grant Access is
   the only way forward, and Return opens System Settings. Once access is granted, the button becomes
   Next and continues. Each short page is centered between the top of the window and the
   footer. Next and Back slide the pages in opposite directions.
   Escape leaves the wizard open on every step. Closing the wizard opens the launcher, as Get
-  Started does, and onboarding does not return on relaunch. Quit Tinycast partway, during the intro
+  Started does, and onboarding does not return on relaunch. Quit Tachy partway, during the intro
   or on any step: the next launch shows onboarding again from the intro. Settings › General ›
   Welcome guide › Show Again replays it from the intro, in front of the Settings window.
 - On the last step, check Launch at login reflects the current setting, and Keep clipboard history
   is off on a fresh install; turning it on starts recording copies.
   Without clicking anything, hold modifiers: the keys follow them. Type a shortcut: it is saved at
-  once and survives Back and Next. Type one Tinycast already uses: the card names its owner. A lone
+  once and survives Back and Next. Type one Tachy already uses: the card names its owner. A lone
   modifier tap records nothing; a double tap does. Press the saved shortcut and verify the keys
   respond before the palette opens, ready for typing. Onboarding has no Dock entry.
   With no binding, check that ⌘ Space is offered when available. With Spotlight on ⌘ Space, Replace
@@ -566,5 +566,5 @@ tccutil reset Accessibility com.abueammar.tinycast.dev 2>/dev/null || true
 - **Every setting shows its intended default.** Walk the panes: this is what catches a broken
   absence-versus-`false` read
 - Quit and relaunch: everything created above persisted
-- Nothing was written outside `com.abueammar.tinycast.dev/`. Channel isolation is not negotiable: a
+- Nothing was written outside `ph.pastelero.tachy.dev/`. Channel isolation is not negotiable: a
   Dev build writing into the stable app's directory is a defect even though the data is disposable

@@ -14,7 +14,7 @@ verifying a change is [testing.md](testing.md).
 
 ## First-time setup
 
-Create the `Tinycast Self-Signed` code-signing identity once. Builds sign with it, which is what keeps
+Create the `Tachy Self-Signed` code-signing identity once. Builds sign with it, which is what keeps
 macOS from forgetting the Accessibility grant on every rebuild. Follow **[signing.md](signing.md) §1**,
 a few `openssl`/`security` commands.
 
@@ -24,20 +24,20 @@ the section below is a note for anyone who wants it, not a step.
 ## Build & run
 
 ```sh
-open Tinycast.xcodeproj    # then ⌘R
+open Tachy.xcodeproj    # then ⌘R
 ```
 
 Or from the command line:
 
 ```sh
-xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug build
+xcodebuild -project Tachy.xcodeproj -scheme Tachy -configuration Debug build
 ```
 
 `xcodebuild` uses whatever `xcode-select` points at; if that's the Command Line Tools rather than
 Xcode, prefix with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` (the SwiftUI
 `@State`/`@FocusState` macros need Xcode's macOS platform).
 
-`Tinycast.xcodeproj` is committed and generated from `project.yml` via XcodeGen. After changing
+`Tachy.xcodeproj` is committed and generated from `project.yml` via XcodeGen. After changing
 project settings in `project.yml`, run `xcodegen generate` and commit the result. There is no
 `Package.swift`, and `Bundle.module` must never be used.
 
@@ -47,12 +47,12 @@ executable name stays fixed even when release builds override the app's product 
 
 ### The dev channel
 
-Debug builds are a separate channel: **`Tinycast Dev.app`**, bundle id `com.abueammar.tinycast.dev`.
+Debug builds are a separate channel: **`Tachy Dev.app`**, bundle id `ph.pastelero.tachy.dev`.
 Every persisted thing is keyed by bundle id: `~/Library/Preferences/<id>.plist` (settings and hotkey
 bindings), `~/Library/Application Support/<id>/` (the onboarding marker, snippets,
 clipboard history, calculator history and launch ranking; snippets unless
 a folder is chosen), the opt-in
-`~/.config/tinycast-dev/settings.json` (`tinycast` on stable), the `SMAppService`
+`~/.config/tachy-dev/settings.json` (`tachy` on stable), the `SMAppService`
 login item, and the Accessibility / Input Monitoring (TCC) grants, so a local build can neither read
 nor clobber an installed app's state, and both run side by side.
 
@@ -64,7 +64,7 @@ Consequences worth knowing:
 
 - The dev build asks for Accessibility on its own the first time, and starts with **no** hotkeys bound
   and onboarding unseen. Grant and bind once; it persists across rebuilds, because the fixed build path
-  and the `Tinycast Self-Signed` identity keep the TCC grant alive.
+  and the `Tachy Self-Signed` identity keep the TCC grant alive.
 - Don't bind the same global hotkey in both; whichever registered first wins.
 - The Hyper Key's Caps Lock remap lives on the keyboards, which are **shared, not per-bundle**:
   enable Hyper in one build at a time so their keyboard owners do not compete. An identical mapping
@@ -74,7 +74,7 @@ Consequences worth knowing:
 
 Settings runs as a second instance of the app, started with `--role=settings` and linked to the main app
 over its stdin and stdout, so it cannot be launched on its own. Open Settings, then attach Xcode's
-debugger to that process (Debug › Attach to Process, the `Tinycast Dev` entry whose arguments name the
+debugger to that process (Debug › Attach to Process, the `Tachy Dev` entry whose arguments name the
 role). See [architecture.md](architecture.md#the-settings-process).
 
 ## Editor
@@ -88,14 +88,14 @@ and the flag database:
 
 ```sh
 brew install xcode-build-server
-xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug \
-    -derivedDataPath build/DerivedData build 2>&1 | tee /tmp/tinycast-build.log
-./Scripts/sync-lsp.sh /tmp/tinycast-build.log
+xcodebuild -project Tachy.xcodeproj -scheme Tachy -configuration Debug \
+    -derivedDataPath build/DerivedData build 2>&1 | tee /tmp/tachy-build.log
+./Scripts/sync-lsp.sh /tmp/tachy-build.log
 ```
 
 Both files are git-ignored because they embed absolute paths, and `sourcekit-lsp` looks for
 `buildServer.json` at the workspace root by name, so it cannot live in a subfolder. After this the
-**Build Tinycast.app (debug)** task (⌘⇧B) and **F5** re-run the script on every build, so new and
+**Build Tachy.app (debug)** task (⌘⇧B) and **F5** re-run the script on every build, so new and
 renamed files keep resolving.
 
 **Do not run `xcode-build-server config`.** It writes `kind: xcode`, and in that mode the server ignores
@@ -162,7 +162,7 @@ To see a language without changing the setting, launch the Debug build with
 ## Formatting
 
 ```sh
-./Scripts/format.sh            # format Tinycast/ and Tests/ in place
+./Scripts/format.sh            # format Tachy/ and Tests/ in place
 ./Scripts/format.sh --check    # report what would change, write nothing (exit 1 if any)
 ```
 
@@ -198,8 +198,8 @@ Two Swift files are emitted by scripts and must never be hand-edited. Each downl
 run them online, then commit the result:
 
 ```sh
-node Scripts/gen-currencies.js       # -> Tinycast/Features/Calculator/Model/CurrencyData.generated.swift
-node Scripts/gen-countries.js        # -> Tinycast/Features/Calculator/Model/CountryZoneData.generated.swift
+node Scripts/gen-currencies.js       # -> Tachy/Features/Calculator/Model/CurrencyData.generated.swift
+node Scripts/gen-countries.js        # -> Tachy/Features/Calculator/Model/CountryZoneData.generated.swift
 ```
 
 `gen-countries.js` joins IANA's `zone.tab` with CLDR's `en` territory names on the ISO 3166 code. Re-run

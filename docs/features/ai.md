@@ -1,6 +1,6 @@
 # AI providers and chat
 
-Tinycast has one app-wide provider layer for features that need text generation. Chat chooses its
+Tachy has one app-wide provider layer for features that need text generation. Chat chooses its
 model from Quick AI's header or the AI Chat composer, and `AIChatCoordinator.provider(for:)`
 builds that chat's route through `AIProviderFactory` to stream an `AIRequest`.
 Chat is the first consumer and [Quick Actions](quick-actions.md) the second; the provider layer
@@ -23,7 +23,7 @@ picker. ⌘J hands a Quick AI conversation to the window.
   pane or the connection editor, and saving a connection send nothing. A request goes out only when
   a message is sent (and the chat's title is then asked of the same route), a Quick Action runs, or
   **Load Models** is pressed in the connection editor. There is no background catalog refresh.
-- **Every route is either on device or HTTP.** Tinycast launches no AI command-line tool, runs no
+- **Every route is either on device or HTTP.** Tachy launches no AI command-line tool, runs no
   tool server and offers the model no tools to call. A route is Apple Intelligence or one saved API
   connection, and every API connection goes through `HTTPAIProvider`.
 - **A route that is off is off everywhere.** The on-device model and every API connection have the
@@ -36,12 +36,12 @@ picker. ⌘J hands a Quick AI conversation to the window.
   including one the route starts offering later; ticking every box again drops the entry rather than
   storing the full list. The default model is always listed, since a picker must be able to show what
   it holds, and a removed connection takes its entry with it.
-- **Every off-device request carries Tinycast's own preamble, and the user's text goes after it.**
+- **Every off-device request carries Tachy's own preamble, and the user's text goes after it.**
   `AIInstructions.compose` builds `AIRequest.instructions`: a fixed preamble that tells the model
   where it is running and what the app can do, then whatever Settings → AI holds. The preamble
   keeps the model a general-purpose assistant (the app facts are reference for when the user asks,
   never a scope limit) and asks for honest comparisons; it does not instruct the model to favour
-  Tinycast over anything else. It is not shown in the pane, and `AIPreamble.swift` holds the only
+  Tachy over anything else. It is not shown in the pane, and `AIPreamble.swift` holds the only
   copy of it. Edit the prompt there, not here. `compose` returns `nil` when the user has turned
   the system prompt off or the chat is on Apple Intelligence, and every transport drops a nil
   instruction, so a turn then carries none. A preset's text still rides with the switch off, never
@@ -264,7 +264,7 @@ preset keeps itself and loses only that model.
 
 The base URL stays editable for every preset because gateways and organization proxies are legitimate
 destinations. `AIHTTPConfiguration.endpointURL` accepts a complete endpoint or appends the transport's
-completion path. Gemini requests identify Tinycast through `x-goog-api-client`; OpenRouter requests
+completion path. Gemini requests identify Tachy through `x-goog-api-client`; OpenRouter requests
 carry the app title.
 
 Only the OpenAI preset directed at `api.openai.com` uses Responses. An OpenAI preset pointed at a
@@ -288,14 +288,14 @@ Discovery is cacheless and never persists the typed key. A
 custom gateway may not implement a model-list endpoint, so exact identifiers can always be entered
 manually. A gateway can also list an incomplete catalog under any preset, so search offers the typed
 identifier whenever no loaded model is named by it exactly, even beside partial matches; Return still
-adds only an exact catalog match, so a typed prefix never becomes a stored identifier. Tinycast does
+adds only an exact catalog match, so a typed prefix never becomes a stored identifier. Tachy does
 not ship or guess an API catalog that can become stale.
 
 Turning thinking off is a reasoning effort, not a second control: `reasoningOptions(for:)` answers with
 the connection's catalogued or declared efforts, or, for a gateway with nothing declared, `Default`
 and `None`. `takesThinkingField` decides who gets that pair: an OpenAI-shaped preset whose base URL is
 not that preset's own, because a preset pointed away from its own API is a gateway, and a gateway is
-the only destination Tinycast can offer the switch to honestly. Picking a gateway's `None` sends
+the only destination Tachy can offer the switch to honestly. Picking a gateway's `None` sends
 `"thinking": {"type": "disabled"}`, which is how DeepSeek and the endpoints that copied its contract
 answer without reasoning first. Every connection but OpenRouter (`takesDeclaredLevels`) takes levels
 the reader declares per model in the connection editor, kept after `Default`; OpenRouter is left out
@@ -487,8 +487,8 @@ and the Actions menu's own chords, and dies with the window.
   bare until hovered; Search gives up its word before the model's name truncates. One Attach Files…
   takes every kind; its help names what this chat's model can read. The gauge is the
   last reply's `contextTokens` against the model's window when the route reported one, and
-  `ChatSession.historyBytes` against Tinycast's history budget otherwise: orange from 80%, red at
-  100%. Hovering it raises Tinycast's own card (never a popover), drawn inside the transcript's
+  `ChatSession.historyBytes` against Tachy's history budget otherwise: orange from 80%, red at
+  100%. Hovering it raises Tachy's own card (never a popover), drawn inside the transcript's
   frame at its bottom edge (just above the composer and inside the window whatever its size), and
   solid under its glass so the transcript cannot show through. `ChatContextReport`
   lays it out: tokens in context of the window, input with its cached share, output with its
@@ -519,7 +519,7 @@ belonged to a process that is gone, so it reads back as failed, the same repair 
 streaming gets.
 
 `ChatHistoryStore` writes `ai-chats.sqlite3` below the bundle-specific Application Support directory.
-It uses the system SQLite already linked by Tinycast, stores no provider credentials, and repairs a
+It uses the system SQLite already linked by Tachy, stores no provider credentials, and repairs a
 reply left streaming by a prior process into an interrupted failure when loaded.
 
 ## Palette integration
@@ -658,7 +658,7 @@ window, and every chat action either surface sends) is the nineteenth feature co
   `AIChatSurfacesState`'s one-live-place rule),
   and `AppleIntelligenceTests` (status copy, snapshot deltas,
   transcript assembly and error mapping, plus an optional real generation enabled with
-  `TINYCAST_TEST_APPLE_INTELLIGENCE=1` when this Mac can run one), all in
+  `TACHY_TEST_APPLE_INTELLIGENCE=1` when this Mac can run one), all in
   `run-tests.sh`.
 
 ## Web search and attachments
@@ -672,7 +672,7 @@ sees the turn, so every route (the on-device model included) takes one with no t
 | Route               | Web search                                                                               | Images                                                                                          | PDFs                                                                                    |
 | ------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Apple Intelligence  | never: it reaches nothing                                                                | never: the model is text-only                                                                   | never                                                                                   |
-| OpenRouter          | `plugins: [{id: "web"}]` (OpenRouter's own layer, any model)                             | `image_url` part, only for models whose catalog lists the `image` modality                      | never yet: its catalog publishes a `file` modality Tinycast does not read               |
+| OpenRouter          | `plugins: [{id: "web"}]` (OpenRouter's own layer, any model)                             | `image_url` part, only for models whose catalog lists the `image` modality                      | never yet: its catalog publishes a `file` modality Tachy does not read               |
 | OpenAI              | the hosted `web_search` tool on the Responses route, never on a gateway                  | `image_url` part, assumed supported                                                             | `file` part with `filename` and a `file_data` data URL                                  |
 | Gemini / compatible | not offered                                                                              | `image_url` part, assumed supported                                                             | never: a gateway that has not implemented the part bills the upload before rejecting it |
 | Anthropic           | the `web_search_20250305` server tool, five searches a turn, at `api.anthropic.com` only | base64 `image` block                                                                            | base64 `document` block, ahead of the text block                                        |
@@ -703,7 +703,7 @@ only once the user has opted in.
 Nothing _guesses_ at a capability: images ride on what the model's own catalog said, and a vendor
 API that does not take one simply returns its error. What is gated is only what a route provably
 cannot carry (a PDF to a text transport), refused at the composer with a HUD naming the reason.
-`AIModelCapabilities.documents` is true only for the two HTTP shapes whose bodies Tinycast writes;
+`AIModelCapabilities.documents` is true only for the two HTTP shapes whose bodies Tachy writes;
 a gateway that has not implemented the `file` part would bill the upload before rejecting it, which
 is why documents are _not_ assumed the way images are. An attachment is never dropped on the way
 out: answering a question about a document the model never received is the one outcome this must
@@ -802,7 +802,7 @@ empty chat that has one. Presets live outside `UserDefaults` and so never travel
 
 ## Settings boundary
 
-Settings → AI is a normal grouped `Form` inside Tinycast's existing Settings window. Its top AI
+Settings → AI is a normal grouped `Form` inside Tachy's existing Settings window. Its top AI
 section owns the feature switch and the **Providers → Manage…** action, and **Default model** below
 it picks the app-wide route and its reasoning effort. A
 pick in Quick AI's header or the AI Chat composer sets that chat's model and moves this default with

@@ -72,7 +72,7 @@ struct AIProviderTests {
 
     static func presetsPersistAndNeverOverwriteAnUnreadableFile() {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tinycast-presets-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("tachy-presets-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = ChatPresetStore(directory: directory)
         expect(
@@ -517,7 +517,7 @@ struct AIProviderTests {
         for (provider, endpoint) in expected {
             let query = try? AIModelDiscovery.query(
                 provider: provider, baseURL: URL(string: provider.defaultBaseURL)!,
-                apiKey: "secret", appTitle: "Tinycast")
+                apiKey: "secret", appTitle: "Tachy")
             expect(
                 query?.request.url?.absoluteString == endpoint,
                 "\(provider.title) resolves its model catalog endpoint")
@@ -525,35 +525,35 @@ struct AIProviderTests {
 
         let anthropic = try? AIModelDiscovery.query(
             provider: .anthropic, baseURL: URL(string: "https://api.anthropic.com")!,
-            apiKey: "secret", appTitle: "Tinycast"
+            apiKey: "secret", appTitle: "Tachy"
         ).request
         expect(
             anthropic?.value(forHTTPHeaderField: "x-api-key") == "secret",
             "Anthropic model discovery uses x-api-key authentication")
         let gemini = try? AIModelDiscovery.query(
             provider: .gemini, baseURL: URL(string: AIProviderKind.gemini.defaultBaseURL)!,
-            apiKey: "secret", appTitle: "Tinycast"
+            apiKey: "secret", appTitle: "Tachy"
         ).request
         expect(
             gemini?.value(forHTTPHeaderField: "x-goog-api-key") == "secret",
             "Gemini model discovery uses native API-key authentication")
         let openAI = try? AIModelDiscovery.query(
             provider: .openAI, baseURL: URL(string: AIProviderKind.openAI.defaultBaseURL)!,
-            apiKey: "secret", appTitle: "Tinycast"
+            apiKey: "secret", appTitle: "Tachy"
         ).request
         expect(
             openAI?.value(forHTTPHeaderField: "Authorization") == "Bearer secret",
             "OpenAI-compatible discovery uses bearer authentication")
         let local = try? AIModelDiscovery.query(
             provider: .openAICompatible, baseURL: URL(string: "http://localhost:11434/")!,
-            apiKey: "", appTitle: "Tinycast"
+            apiKey: "", appTitle: "Tachy"
         ).request
         expect(
             local?.url?.absoluteString == "http://localhost:11434/models",
             "a root endpoint appends one model path separator")
         let headerOnly = try? AIModelDiscovery.query(
             provider: .anthropic, baseURL: URL(string: "https://gateway.example.com")!,
-            apiKey: "", appTitle: "Tinycast",
+            apiKey: "", appTitle: "Tachy",
             headers: ["anthropic-version": "2024-01-01", "X-Tenant": "acme"]
         ).request
         expect(
@@ -1276,7 +1276,7 @@ struct AIProviderTests {
         expect(
             pagedError as? AIProviderError
                 == .responseFailed("The provider stopped the response with an error."),
-            "a mid-stream error that is only an HTML page says so in Tinycast's own words")
+            "a mid-stream error that is only an HTML page says so in Tachy's own words")
 
         var bracketed = AIStreamDecoder(shape: .openAICompatible)
         let prose =

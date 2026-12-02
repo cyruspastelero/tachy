@@ -1,0 +1,146 @@
+import Foundation
+
+enum CommandID: String, CaseIterable, Codable, Sendable {
+    /// The palette's chat keeps the id it shipped with, so its hotkeys and fallback still reach it.
+    case quickAI = "command:ai-chat"
+    case aiChat = "command:ai-chat-window"
+    case fixGrammar = "command:fix-grammar"
+    case rewrite = "command:rewrite"
+    case translate = "command:translate"
+    case summarize = "command:summarize"
+    case calculatorHistory = "command:calculator-history"
+    case clipboardHistory = "command:clipboard-history"
+    case pasteSequentially = "command:paste-sequentially"
+    case openInBrowser = "command:open-in-browser"
+    case searchSnippets = "command:search-snippets"
+    case createSnippet = "command:create-snippet"
+    case settings = "command:settings"
+    case about = "command:about"
+    case quit = "command:quit"
+
+    static let defaultCompactBarCommands: [CommandID] = [.clipboardHistory]
+
+    static let compactBarOptions: [CommandID] =
+        defaultCompactBarCommands + [
+            .searchSnippets, .quickAI
+        ]
+
+    static let compactBarLimit = 4
+
+    static func validCompactBarCommands(_ commands: [CommandID]) -> Bool {
+        commands.count <= compactBarLimit && Set(commands).count == commands.count
+            && commands.allSatisfy(compactBarOptions.contains)
+    }
+
+    static func compactBarCommands(from identifiers: [String]) -> [CommandID]? {
+        let commands = identifiers.compactMap(CommandID.init(rawValue:))
+        guard commands.count == identifiers.count, validCompactBarCommands(commands) else { return nil }
+        return commands
+    }
+
+    var name: String { nameResource.resolved() }
+
+    var englishName: String { nameResource.key }
+
+    private var nameResource: LocalizedStringResource {
+        switch self {
+        case .quickAI: return "Quick AI"
+        case .aiChat: return "AI Chat"
+        case .fixGrammar: return BuiltInQuickAction.fixGrammar.titleResource
+        case .rewrite: return BuiltInQuickAction.rewrite.titleResource
+        case .translate: return BuiltInQuickAction.translate.titleResource
+        case .summarize: return BuiltInQuickAction.summarize.titleResource
+        case .calculatorHistory: return "Calculator History"
+        case .clipboardHistory: return "Clipboard History"
+        case .pasteSequentially: return "Paste Sequentially"
+        case .openInBrowser: return "Open in Browser"
+        case .searchSnippets: return "Search Snippets"
+        case .createSnippet: return "Create Snippet"
+        case .settings: return "Tachy Settings"
+        case .about: return "About Tachy"
+        case .quit: return "Quit Tachy"
+        }
+    }
+
+    var sfSymbol: String {
+        switch self {
+        case .quickAI: return "sparkles"
+        case .aiChat: return "bubble.left.and.bubble.right.fill"
+        case .fixGrammar: return BuiltInQuickAction.fixGrammar.symbol
+        case .rewrite: return BuiltInQuickAction.rewrite.symbol
+        case .translate: return BuiltInQuickAction.translate.symbol
+        case .summarize: return BuiltInQuickAction.summarize.symbol
+        case .calculatorHistory: return "plus.forwardslash.minus"
+        case .clipboardHistory: return "list.clipboard.fill"
+        case .pasteSequentially: return "arrow.right.doc.on.clipboard"
+        case .openInBrowser: return "globe"
+        case .searchSnippets: return "curlybraces"
+        case .createSnippet: return "plus.rectangle.on.rectangle.fill"
+        case .settings: return "gearshape.fill"
+        case .about: return "info.circle.fill"
+        case .quit: return "power"
+        }
+    }
+
+    var tint: IconTint {
+        switch self {
+        case .quickAI, .aiChat: return .purple
+        case .fixGrammar, .rewrite, .translate, .summarize, .clipboardHistory, .pasteSequentially:
+            return .indigo
+        case .calculatorHistory: return .green
+        case .openInBrowser:
+            return .blue
+        case .settings, .about: return .gray
+        case .searchSnippets, .createSnippet: return .brown
+        case .quit: return .red
+        }
+    }
+
+    /// Exhaustive, so a fifth shipped action cannot reach the launcher without a row here.
+    init(_ action: BuiltInQuickAction) {
+        switch action {
+        case .fixGrammar: self = .fixGrammar
+        case .rewrite: self = .rewrite
+        case .translate: self = .translate
+        case .summarize: self = .summarize
+        }
+    }
+
+    var builtInQuickAction: BuiltInQuickAction? {
+        switch self {
+        case .fixGrammar: return .fixGrammar
+        case .rewrite: return .rewrite
+        case .translate: return .translate
+        case .summarize: return .summarize
+        default: return nil
+        }
+    }
+
+    /// Queries this command wins until the user opens a rival more.
+    var boostedTerms: Set<String> {
+        switch self {
+        case .quickAI: ["ai"]
+        case .aiChat: ["chat"]
+        default: []
+        }
+    }
+
+    /// Suggested, highest first, until the user's own habits fill the section.
+    var suggestionPriority: Int? {
+        switch self {
+        case .clipboardHistory: 80
+        case .createSnippet: 30
+        default: nil
+        }
+    }
+
+    /// Query-driven: the typed text is their input, so they are built where offered, never listed.
+    var isQueryDriven: Bool {
+        self == .openInBrowser
+    }
+
+    /// A chord carries no query, and none should be able to terminate the app outright.
+    var hotKeyAction: HotKeyAction? {
+        isQueryDriven || self == .quit ? nil : .command(self)
+    }
+}

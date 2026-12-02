@@ -1,6 +1,6 @@
 # Architecture
 
-How Tinycast is wired together. Per-feature internals live in [features/](README.md#features);
+How Tachy is wired together. Per-feature internals live in [features/](README.md#features);
 conventions for writing new code live in [standards.md](standards.md).
 
 ## The layering
@@ -116,8 +116,8 @@ clipboard's downscaled image copies, so a full-size decode stays out of the app 
 
 ## Entry points and windows
 
-`TinycastLaunch` (`@main`) pins the interface language, then runs `TinycastApp`, which declares
-one `MenuBarExtra` scene, Tinycast's own item; everything else visible is
+`TachyLaunch` (`@main`) pins the interface language, then runs `TachyApp`, which declares
+one `MenuBarExtra` scene, Tachy's own item; everything else visible is
 driven imperatively from AppKit.
 
 - **Command palette**: a borderless floating `NSPanel` (`Palette/PalettePanel.swift`) hosting SwiftUI
@@ -141,7 +141,7 @@ driven imperatively from AppKit.
   `NSSplitViewController` with a collapsible sidebar of saved chats beside the open conversation, as
   Settings is built. The conversation lives on `AppCore.aiChats`, not the window, so closing it cancels
   nothing. Quick AI is the same feature's palette screen. See [features/ai.md](features/ai.md).
-- **The main menu**: shaped by `TinycastApp`'s `.commands`, which rebinds ⌘Q to Close Window for the AI
+- **The main menu**: shaped by `TachyApp`'s `.commands`, which rebinds ⌘Q to Close Window for the AI
   Chat window. It is only ever on screen while a titled window is open, so it is those windows' menu
   bar. It must stay declarative. Settings' process declares its own, in `SettingsApp`.
 - **Dialogs**: borderless `DialogPanel`s driven by `DialogController`, the app's only presenter for
@@ -162,7 +162,7 @@ projects `AppSettings.iconStyle` into `IconCache.style` (see [ui.md](ui.md#icon-
 
 ## Processes
 
-Tinycast is the main app and the processes it starts, and each of those links to the main app alone.
+Tachy is the main app and the processes it starts, and each of those links to the main app alone.
 
 | Process               | Runs                                                              | Lives                                  |
 | --------------------- | ----------------------------------------------------------------- | -------------------------------------- |
@@ -172,9 +172,9 @@ Tinycast is the main app and the processes it starts, and each of those links to
 
 Three rules decide where new work runs:
 
-- **A role is Tinycast.** A `ProcessRole` runs this executable, so it holds Tinycast's privacy grants,
-  Keychain items, preferences and `AppPaths`, and only Tinycast's own code runs in one. Code from anyone
-  else never runs as a role, so it never holds Tinycast's identity.
+- **A role is Tachy.** A `ProcessRole` runs this executable, so it holds Tachy's privacy grants,
+  Keychain items, preferences and `AppPaths`, and only Tachy's own code runs in one. Code from anyone
+  else never runs as a role, so it never holds Tachy's identity.
 - **The main app is the hub.** Only it runs engines. Another process asks it for work and mirrors what it
   knows, and never talks to a third: Settings sends work to the main app rather than running it.
 - **A process lives as long as its work.** On macOS 27 a long-lived process keeps the pages its freed
@@ -191,10 +191,10 @@ relaunch.
 ## The Settings process
 
 Opening Settings starts a second instance of this same executable, `--role=settings`
-(`App/ProcessRole.swift`), and closing the window ends it. Process lists show it as Tinycast (Settings)
+(`App/ProcessRole.swift`), and closing the window ends it. Process lists show it as Tachy (Settings)
 for as long as the window is open; LaunchServices has no public way to name one process apart from its
 bundle, so `Platform/ProcessDisplayName.swift` sets that name through its SPI, and a macOS without it
-keeps plain Tinycast. On macOS 27, malloc keeps freed small blocks dirty, so a view tree
+keeps plain Tachy. On macOS 27, malloc keeps freed small blocks dirty, so a view tree
 torn down in the main app would never return its pages; a process that exits returns all of them. The
 same binary means one identity: preferences, Keychain items, privacy grants and `AppPaths` are shared,
 and nothing is copied.
@@ -277,7 +277,7 @@ The folder layout is the layering above, made navigable: one folder per feature,
 everything that feature owns.
 
 ```
-Tinycast/
+Tachy/
   App/              @main, AppDelegate, AppCore (the composition root), ProcessRole, SettingsApp,
                     SharedStateMirror
   DesignSystem/     Theme (the token source), KeyCapChip, Tooltip, SymbolImage,

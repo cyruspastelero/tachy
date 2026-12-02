@@ -1,15 +1,15 @@
 # Signing
 
-Tinycast has two signing identities:
+Tachy has two signing identities:
 
-- **Local builds** sign with a **stable self-signed identity** called `Tinycast Self-Signed`.
+- **Local builds** sign with a **stable self-signed identity** called `Tachy Self-Signed`.
   Keeping the _same_ identity on every build is what makes macOS remember the Accessibility
   permission across rebuilds; ad-hoc signing changes every build and macOS forgets the grant. Each
   contributor creates their own, once (§1).
 - **Releases** sign with the team's **Developer ID** and are notarized. That identity exists only in
   the release workflow's secrets (§2), so a contributor never needs it.
 
-## 1. Create the `Tinycast Self-Signed` identity (once)
+## 1. Create the `Tachy Self-Signed` identity (once)
 
 Run these in a terminal. They generate a self-signed code-signing certificate and import it into your
 login keychain:
@@ -18,18 +18,18 @@ login keychain:
 # Generate a self-signed code-signing cert (10-year, codeSigning use).
 openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
   -keyout /tmp/tc-key.pem -out /tmp/tc-cert.pem \
-  -subj "/CN=Tinycast Self-Signed" \
+  -subj "/CN=Tachy Self-Signed" \
   -addext "basicConstraints=critical,CA:false" \
   -addext "keyUsage=critical,digitalSignature" \
   -addext "extendedKeyUsage=critical,codeSigning"
 
 # Bundle it as a .p12 (the non-empty password keeps `security import` happy).
 openssl pkcs12 -export -inkey /tmp/tc-key.pem -in /tmp/tc-cert.pem \
-  -name "Tinycast Self-Signed" -out /tmp/tc.p12 -passout pass:tinycast
+  -name "Tachy Self-Signed" -out /tmp/tc.p12 -passout pass:tachy
 
 # Import into the login keychain so codesign can use it without prompting.
 security import /tmp/tc.p12 -k ~/Library/Keychains/login.keychain-db \
-  -P tinycast -A -T /usr/bin/codesign
+  -P tachy -A -T /usr/bin/codesign
 
 rm -f /tmp/tc-key.pem /tmp/tc-cert.pem /tmp/tc.p12
 ```
@@ -37,7 +37,7 @@ rm -f /tmp/tc-key.pem /tmp/tc-cert.pem /tmp/tc.p12
 Verify it's there:
 
 ```sh
-security find-identity -p codesigning | grep "Tinycast Self-Signed"
+security find-identity -p codesigning | grep "Tachy Self-Signed"
 ```
 
 Now local builds (Xcode, VS Code F5, `xcodebuild`) sign with it, and you grant Accessibility once.
@@ -60,11 +60,11 @@ the keychain. In Keychain Access, open **My Certificates**, select
 password. Then:
 
 ```sh
-base64 -i DeveloperID.p12 | gh secret set DEVELOPER_ID_P12_BASE64 --env release --repo abue-ammar/tinycast
-gh secret set DEVELOPER_ID_P12_PASSWORD --env release --repo abue-ammar/tinycast
-base64 -i AuthKey_<key-id>.p8 | gh secret set NOTARY_KEY_P8_BASE64 --env release --repo abue-ammar/tinycast
-gh secret set NOTARY_KEY_ID --env release --repo abue-ammar/tinycast --body "<key-id>"
-gh secret set NOTARY_ISSUER_ID --env release --repo abue-ammar/tinycast --body "<issuer-id>"
+base64 -i DeveloperID.p12 | gh secret set DEVELOPER_ID_P12_BASE64 --env release --repo cyruspastelero/tachy
+gh secret set DEVELOPER_ID_P12_PASSWORD --env release --repo cyruspastelero/tachy
+base64 -i AuthKey_<key-id>.p8 | gh secret set NOTARY_KEY_P8_BASE64 --env release --repo cyruspastelero/tachy
+gh secret set NOTARY_KEY_ID --env release --repo cyruspastelero/tachy --body "<key-id>"
+gh secret set NOTARY_ISSUER_ID --env release --repo cyruspastelero/tachy --body "<issuer-id>"
 ```
 
 The password goes in at `gh`'s prompt, never through `--body`, which would leave
@@ -80,9 +80,9 @@ matches the team rather than the certificate. The API key does not expire.
 
 **Release only**, on both targets: `ENABLE_HARDENED_RUNTIME: YES`, which notarization requires. Debug
 must stay without it: hardened runtime turns on library validation, and Xcode's
-`Tinycast Dev.debug.dylib` is refused at launch because a self-signed identity carries no Team ID for
+`Tachy Dev.debug.dylib` is refused at launch because a self-signed identity carries no Team ID for
 the loader to match. The flag is not part of the designated requirement, so turning it on costs no
-Accessibility grant. Each entitlement in `Tinycast/Tinycast.entitlements` earns its place:
+Accessibility grant. Each entitlement in `Tachy/Tachy.entitlements` earns its place:
 
 | Entitlement                                         | Without it                                                                                                                                                               |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -95,8 +95,8 @@ arrived keeps working, since `tccd` does not re-check it, which is why this surf
 installs. Adding a protected resource therefore means adding its usage string _and_ its entitlement.
 
 `RESOURCE_ENTITLEMENTS` in `Scripts/verify-signature.sh` maps every protected resource's usage string
-to its entitlement, including resources Tinycast does not use. That grants nothing; only
-`Tinycast.entitlements` does, and a row whose usage string `Info.plist` doesn't declare is skipped. It
+to its entitlement, including resources Tachy does not use. That grants nothing; only
+`Tachy.entitlements` does, and a row whose usage string `Info.plist` doesn't declare is skipped. It
 is there so a future feature that adds the usage string but forgets the entitlement fails the release
 instead of shipping a prompt that can never appear.
 
@@ -113,7 +113,7 @@ rejection, and a usage string missing its entitlement ships a permission that ca
 ## Developer ID stays in CI
 
 **The Developer ID identity stays a CI-only fact.** It is named in the release workflow's
-`SIGNING_IDENTITY` and nowhere else: `project.yml` keeps signing with `Tinycast Self-Signed`, so a
+`SIGNING_IDENTITY` and nowhere else: `project.yml` keeps signing with `Tachy Self-Signed`, so a
 contributor builds with the one they created in §1: same name, their own key, never shared.
 
 macOS keys a TCC grant to the app's designated requirement, so a certificate renewal keeps

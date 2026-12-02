@@ -1,6 +1,6 @@
-name: Tinycast
+name: Tachy
 options:
-  bundleIdPrefix: com.abueammar.tinycast
+  bundleIdPrefix: ph.pastelero.tachy
   deploymentTarget:
     macOS: "26.0"
   createIntermediateGroups: true
@@ -15,12 +15,12 @@ settings:
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Manual
     # A stable self-signed identity keeps the Accessibility grant across rebuilds. docs/signing.md
-    CODE_SIGN_IDENTITY: "Tinycast Self-Signed"
+    CODE_SIGN_IDENTITY: "Tachy Self-Signed"
     SWIFT_STRICT_CONCURRENCY: complete
-    TINYCAST_BUNDLE_IDENTIFIER: com.abueammar.tinycast
+    TACHY_BUNDLE_IDENTIFIER: ph.pastelero.tachy
   configs:
     Debug:
-      TINYCAST_BUNDLE_IDENTIFIER: com.abueammar.tinycast.dev
+      TACHY_BUNDLE_IDENTIFIER: ph.pastelero.tachy.dev
     Release:
       # Release-only: library validation refuses Debug's `.debug.dylib`, whose team never matches.
       ENABLE_HARDENED_RUNTIME: YES
@@ -31,11 +31,11 @@ settings:
       DEAD_CODE_STRIPPING: YES
 
 targets:
-  Tinycast:
+  Tachy:
     type: application
     platform: macOS
     sources:
-      - path: Tinycast
+      - path: Tachy
         # Helper-only sources: compiling them in would link Vision and PDFKit into the app.
         excludes:
           - Features/Clipboard/Service/ClipboardTextExtractor.swift
@@ -44,7 +44,7 @@ targets:
       - path: NOTICE.md
         buildPhase: resources
     configFiles:
-      Debug: Config/Tinycast.xcconfig
+      Debug: Config/Tachy.xcconfig
     dependencies:
       - target: ClipboardTextHelper
         link: false
@@ -55,10 +55,10 @@ targets:
           subpath: Contents/Helpers
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: "$(TINYCAST_BUNDLE_IDENTIFIER)"
-        INFOPLIST_FILE: Tinycast/Info.plist
-        CODE_SIGN_ENTITLEMENTS: Tinycast/Tinycast.entitlements
-        ASSETCATALOG_COMPILER_APPICON_NAME: tinycast
+        PRODUCT_BUNDLE_IDENTIFIER: "$(TACHY_BUNDLE_IDENTIFIER)"
+        INFOPLIST_FILE: Tachy/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Tachy/Tachy.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: tachy
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         SWIFT_EMIT_LOC_STRINGS: YES
         COMBINE_HIDPI_IMAGES: YES
@@ -68,16 +68,16 @@ targets:
       configs:
         # Debug is its own channel, so a local build never corrupts the installed app's state.
         Debug:
-          PRODUCT_NAME: Tinycast Dev
+          PRODUCT_NAME: Tachy Dev
 
   ClipboardTextHelper:
     type: tool
     platform: macOS
     sources:
-      - Tinycast/Features/Clipboard/Service/ClipboardTextExtractor.swift
-      - Tinycast/Features/Clipboard/Service/ClipboardTextHelper.swift
+      - Tachy/Features/Clipboard/Service/ClipboardTextExtractor.swift
+      - Tachy/Features/Clipboard/Service/ClipboardTextHelper.swift
     configFiles:
-      Debug: Config/Tinycast.xcconfig
+      Debug: Config/Tachy.xcconfig
     settings:
       base:
         # Pinned, or release.yml's PRODUCT_NAME renames the binary `ClipboardTextWorker` looks for.

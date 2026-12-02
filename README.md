@@ -55,12 +55,11 @@ Found a problem? Please report it privately. See [SECURITY.md](SECURITY.md).
 You need macOS 26 and Xcode 27.
 
 ```sh
-xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project Tachy.xcodeproj -scheme Tachy -configuration Debug CODE_SIGNING_ALLOWED=NO build
 ./Scripts/run-tests.sh
 ```
 
-The project and scheme still carry their old names until the rename lands. Every push is built and
-tested on GitHub's macOS 26 runner.
+Every push is built and tested on GitHub's macOS 26 runner.
 
 ## License
 

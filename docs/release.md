@@ -6,11 +6,11 @@ the signing identity itself is in [signing.md](signing.md).
 ## Packaging a DMG locally
 
 ```sh
-./Scripts/build-dmg.sh            # -> build/Tinycast-<version>.dmg (version from project.yml)
-./Scripts/build-dmg.sh 0.5.7      # -> build/Tinycast-0.5.7.dmg
+./Scripts/build-dmg.sh            # -> build/Tachy-<version>.dmg (version from project.yml)
+./Scripts/build-dmg.sh 0.5.7      # -> build/Tachy-0.5.7.dmg
 ```
 
-It builds a Release `Tinycast.app` signed with `Tinycast Self-Signed` and packs it with
+It builds a Release `Tachy.app` signed with `Tachy Self-Signed` and packs it with
 `Scripts/make-dmg.sh`, which CI uses too. Official per-channel releases are built by CI, below.
 
 The DMG opens as a styled install window: the Applications folder on the left, the app on the right
@@ -25,7 +25,7 @@ on the staging folder.
 
 CI releases are signed with the team's Developer ID, notarized and stapled, so a downloaded DMG
 opens without a Gatekeeper warning. Local builds, `build-dmg.sh` included, keep signing with
-`Tinycast Self-Signed` and are never notarized. Full details in [signing.md](signing.md).
+`Tachy Self-Signed` and are never notarized. Full details in [signing.md](signing.md).
 
 ## Pull request review
 
@@ -37,8 +37,8 @@ There is no CI workflow and no automated reviewer, so the whole bar in
 `.github/workflows/release.yml` builds and publishes a DMG from GitHub Actions, no local machine
 needed. Run it from the **Actions** tab (`Release` → **Run workflow**) and pick:
 
-- **channel**: `beta` or `stable`. Each builds a distinct app (`Tinycast Beta.app` / `Tinycast.app`)
-  with its own bundle id, alongside the local `Tinycast Dev.app`. Beta gets an auto-incrementing
+- **channel**: `beta` or `stable`. Each builds a distinct app (`Tachy Beta.app` / `Tachy.app`)
+  with its own bundle id, alongside the local `Tachy Dev.app`. Beta gets an auto-incrementing
   `-beta.N` suffix (`N` = the Actions run number) so re-running never collides; stable ships the
   version as-is.
 - **version**: base semver, e.g. `0.2.0`.
@@ -50,12 +50,12 @@ so the checkout fetches every commit without blobs.
 It builds on an `xcode-27` runner with the newest released Xcode 27 and publishes a GitHub Release
 tagged `v<full-version>` with a versioned DMG asset, marked prerelease for beta. On success
 it also announces the release on Discord. A stable run also dispatches the Website workflow, because
-the site reads the latest version and the [changelog](https://tinycast.dev/changelog/) from GitHub at
+the site reads the latest version and the [changelog](https://tachy.dev/changelog/) from GitHub at
 build time.
 
 A stable run then fans out to a second job, `universal`, which rebuilds the same commit with
-`ARCHS="arm64 x86_64"` and attaches `Tinycast-Universal-<version>.dmg` to the release the
-first job created, then bumps `tinycast-universal`. macOS 26 is the last release that boots on Intel,
+`ARCHS="arm64 x86_64"` and attaches `Tachy-Universal-<version>.dmg` to the release the
+first job created, then bumps `tachy-universal`. macOS 26 is the last release that boots on Intel,
 and those Macs need both slices. Both jobs pin `ARCHS` explicitly and assert the slices on _every_
 shipping binary (the app and `ClipboardTextHelper`):
 trusting `ARCHS_STANDARD` is what shipped a thin arm64 build to Intel users once already, and it
@@ -69,7 +69,7 @@ from `main` only ([signing.md](signing.md#2-the-release-secrets)). After `verify
 staples the ticket to the DMG.
 Any status but `Accepted` prints Apple's log and stops the run before anything is published.
 
-Channel builds override `TINYCAST_BUNDLE_IDENTIFIER`, not the target-wide `PRODUCT_BUNDLE_IDENTIFIER`.
+Channel builds override `TACHY_BUNDLE_IDENTIFIER`, not the target-wide `PRODUCT_BUNDLE_IDENTIFIER`.
 
 ### Release notes
 
@@ -90,7 +90,7 @@ Two details the script exists for:
 - **The previous tag is picked per channel.** Beta and stable tags interleave on `main` (the same
   commit can carry both), so "the previous release" is only ever right within one channel. A stable
   release therefore spans every beta since the last stable.
-- **The body is split by `<!-- tinycast:install -->`.** Everything above it is the changelog;
+- **The body is split by `<!-- tachy:install -->`.** Everything above it is the changelog;
   everything below is the install text, which only a download page needs. The website's changelog
   cuts at that marker in `website/src/lib/changelog.ts`. Full PR URLs are shortened to `#304`, which
   still autolinks on the web.
@@ -100,13 +100,13 @@ pings `@everyone`.
 
 ### Homebrew casks
 
-`tinycast` and `tinycast@beta` are in [homebrew/cask](https://github.com/Homebrew/homebrew-cask),
+`tachy` and `tachy@beta` are in [homebrew/cask](https://github.com/Homebrew/homebrew-cask),
 where Homebrew's autobump bot bumps each one after a release.
 
-`tinycast-universal` is the only cask left in the
-[`homebrew-tinycast`](https://github.com/abue-ammar/homebrew-tinycast) tap, and the `universal` job
+`tachy-universal` is the only cask left in the
+[`homebrew-tachy`](https://github.com/cyruspastelero/tachy) tap, and the `universal` job
 is the only job that touches it: its last step rewrites the cask's `version` + `sha256` and pushes.
-The tap's `tap_migrations.json` hands anyone who installed `tinycast` or `tinycast@beta` from the tap
+The tap's `tap_migrations.json` hands anyone who installed `tachy` or `tachy@beta` from the tap
 to homebrew/cask on `brew update`.
 
 The step needs a `HOMEBREW_TAP_TOKEN` repo secret: a fine-grained PAT with **Contents: read/write**
@@ -114,6 +114,6 @@ on the tap repo. Without the secret the step logs a warning and skips; the relea
 The `sed` is anchored to `^  version` / `^  sha256`, so a cask's two-space indent on those lines is
 load-bearing.
 
-Both stable casks install `Tinycast.app` under `com.abueammar.tinycast`, so `tinycast-universal`
-declares `conflicts_with cask: "tinycast"`. `tinycast` requires `arch: :arm64`; `tinycast-universal`
+Both stable casks install `Tachy.app` under `ph.pastelero.tachy`, so `tachy-universal`
+declares `conflicts_with cask: "tachy"`. `tachy` requires `arch: :arm64`; `tachy-universal`
 installs on any Mac.
