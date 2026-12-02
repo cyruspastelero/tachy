@@ -55,8 +55,10 @@ jobs:
           EXTRA="$(plutil -convert json -o - helper-entitlements.plist | tr -d '{}' | tr ',' '\n' | cut -d'"' -f2 |
             grep -v -x -e com.apple.security.app-sandbox -e com.apple.security.get-task-allow -e '' || true)"
           [ -z "$EXTRA" ] || { echo "::error::ClipboardTextHelper has extra entitlements: $EXTRA"; exit 1; }
-          codesign -dv "$HELPER" 2>&1 | grep -E '^CodeDirectory.*flags=0x[0-9a-f]+\([^)]*runtime' ||
-            { echo "::error::ClipboardTextHelper is not signed with the hardened runtime"; exit 1; }
+          # Xcode drops the runtime flag from an ad-hoc signature, so the setting is checked instead.
+          xcodebuild -project Tachy.xcodeproj -target ClipboardTextHelper -configuration Debug -showBuildSettings |
+            grep -E '^ +ENABLE_HARDENED_RUNTIME = YES$' ||
+            { echo "::error::ClipboardTextHelper does not enable the hardened runtime"; exit 1; }
           codesign --verify --deep --strict "$APP"
           open "$APP"
           sleep 20
