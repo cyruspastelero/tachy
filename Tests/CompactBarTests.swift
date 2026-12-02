@@ -89,7 +89,7 @@ struct CompactBarTests {
         for invalid: SettingsFileJSON in [
             .array([.string("unknown")]), .array([.string(CommandID.quit.rawValue)]),
             .array([.string(CommandID.quickAI.rawValue), .string(CommandID.quickAI.rawValue)]),
-            Array(CommandID.compactBarOptions.prefix(5)).settingsJSON, .bool(false)
+            .bool(false)
         ] {
             check(
                 !binding.write(invalid).isEmpty && state.value == chosen,

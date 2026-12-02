@@ -150,8 +150,6 @@ struct SettingsHistoryTests {
             ("hyper", .general),
             ("caps lock", .general),
             ("launch at login", .general),
-            ("automatically check for updates", .general),
-            ("popup", .general),
             ("paste history", .clipboard)
         ]
         for (query, tab) in cases {

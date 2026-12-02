@@ -227,14 +227,14 @@ struct PaletteSelectionTests {
         expect(sections.index(section: 0, offset: -1), nil, "a negative offset is nothing")
 
         // One flat section, no card, a header taking no index.
-        let single = PaletteRowIndex(sectionCounts: [4])
-        expect(single.count == 4, "a flat list indexes its candidates alone")
-        expect(single.row(at: 0), .element(section: 0, offset: 0), "the first candidate leads")
+        let flat = PaletteRowIndex(sectionCounts: [4])
+        expect(flat.count == 4, "a flat list indexes its candidates alone")
+        expect(flat.row(at: 0), .element(section: 0, offset: 0), "the first candidate leads")
         expect(
-            single.row(at: 3), .element(section: 0, offset: 3),
+            flat.row(at: 3), .element(section: 0, offset: 3),
             "the summary header consumes no index")
-        expect(single.row(at: 4), nil, "one past the last candidate resolves to nothing")
-        expectRoundTrip(single, "flat shape")
+        expect(flat.row(at: 4), nil, "one past the last candidate resolves to nothing")
+        expectRoundTrip(flat, "flat shape")
 
         // Filtering down to a single candidate keeps the highlight on it rather than off the end.
         let singleFiltered = PaletteRowIndex(sectionCounts: [1])
