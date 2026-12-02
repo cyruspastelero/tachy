@@ -203,6 +203,7 @@ final class ClipboardStore {
     @ObservationIgnored private var textSearchMatches: [ClipboardItem] = []
 
     var maxAge: TimeInterval = ClipboardRetention.standard.maxAge
+    @ObservationIgnored var imageHistoryBudget = ClipboardPayloadPolicy.imageHistoryBudget
 
     /// One-entry memo so repeated renders reuse the FTS result; cleared when `items` changes.
     @ObservationIgnored private var searchCache:
@@ -406,6 +407,32 @@ final class ClipboardStore {
             return
         }
         insert(item)
+        enforceImageBudget()
+    }
+
+    /// Owned blobs only: an external reference costs this store no disk.
+    private func enforceImageBudget() {
+        guard
+            let stmt = prepare(
+                """
+                SELECT id, kind, text, image_path, created_at, source_app, pinned_at FROM items
+                WHERE image_path IS NOT NULL ORDER BY rowid DESC
+                """)
+        else { return }
+        var owned: [ClipboardItem] = []
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            if let item = Self.row(stmt), let path = item.imagePath, owns(path) { owned.append(item) }
+        }
+        sqlite3_finalize(stmt)
+        let sizes = owned.map { item in
+            let attributes = try? FileManager.default.attributesOfItem(atPath: item.imagePath ?? "")
+            return ClipboardPayloadPolicy.StoredImage(
+                id: item.id, byteCount: (attributes?[.size] as? NSNumber)?.int64Value ?? 0,
+                isPinned: item.isPinned)
+        }
+        let evicted = Set(
+            ClipboardPayloadPolicy.evictions(newestFirst: sizes, budget: imageHistoryBudget))
+        for item in owned where evicted.contains(item.id) { remove(item) }
     }
 
     /// Bulk-insert from an import: original timestamps, external image paths, deduped.

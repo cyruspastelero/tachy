@@ -77,7 +77,15 @@ not by the list.
 HTML-only Clipboard API write, is converted through `NSAttributedString`, RTF before HTML, and
 recorded as a plain text entry. It sits after the image branch because a browser's image copy
 carries an `<img>` fragment beside the pixels. The HTML importer runs WebKit on the main actor, so
-fragments over 256 KB are skipped to bound the stall.
+fragments over 256 KB are skipped to bound the stall, and RTF over 2 MB is skipped too
+(`ClipboardPayloadPolicy.acceptsRichText`).
+
+**Images are sized before they are decoded.** Pasteboard pixels are parsed in this process, the one
+holding Accessibility, so `ClipboardManager.acceptsImage` refuses data over 25 MB or a header
+(read by ImageIO's properties, with no decode) over 40 megapixels, before `NSBitmapImageRep` sees
+it. The store then keeps its owned image blobs under 500 MB in total
+(`ClipboardPayloadPolicy.imageHistoryBudget`): after each image insert, `enforceImageBudget`
+removes the oldest unpinned images until the rest fit. A pin is never evicted.
 
 `ClipboardManager.fileURLs(on:volatileRoots:)` takes both the pasteboard and the roots as
 parameters, so `PasteboardTests` can drive an `NSPasteboard.withUniqueName()` and its own scratch

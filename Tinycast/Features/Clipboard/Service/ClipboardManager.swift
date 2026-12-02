@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import Carbon.HIToolbox
 
 @MainActor
@@ -175,6 +176,7 @@ final class ClipboardManager {
             let capture = store.captureGeneration
             // A big TIFF→PNG re-encode can take 100ms+, so keep the poll off that path.
             Task.detached(priority: .utility) {
+                guard Self.acceptsImage(data) else { return }
                 let png =
                     isPNG
                     ? data
@@ -194,8 +196,26 @@ final class ClipboardManager {
 
     private static let maxImportedHTMLBytes = 256 * 1024
 
+    /// Reads only the header, so an image too large to decode safely is refused before decoding.
+    nonisolated static func pixelSize(ofImage data: Data) -> (width: Int, height: Int)? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let width = properties[kCGImagePropertyPixelWidth] as? Int,
+            let height = properties[kCGImagePropertyPixelHeight] as? Int
+        else { return nil }
+        return (width, height)
+    }
+
+    nonisolated static func acceptsImage(_ data: Data) -> Bool {
+        guard data.count <= ClipboardPayloadPolicy.maxImageBytes else { return false }
+        let size = pixelSize(ofImage: data)
+        return ClipboardPayloadPolicy.acceptsImage(
+            byteCount: data.count, pixelWidth: size?.width, pixelHeight: size?.height)
+    }
+
     static func plainText(fromRichTextOn pasteboard: NSPasteboard) -> String? {
         if let rtf = pasteboard.data(forType: .rtf) {
+            guard ClipboardPayloadPolicy.acceptsRichText(byteCount: rtf.count) else { return nil }
             return NSAttributedString(rtf: rtf, documentAttributes: nil)?.string
         }
         guard let html = pasteboard.data(forType: .html), html.count <= maxImportedHTMLBytes
