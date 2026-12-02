@@ -113,7 +113,8 @@ run() {
     fi
 
     # xargs splits the queue on whitespace, so no harness source path may contain a space.
-    printf '%s %s %s %s\n' "$pri" "$name" "$opt" "$*" >> "$QUEUE"
+    # No trailing blank: `xargs -L1` would join a sourceless harness to the next line.
+    printf '%s %s %s%s\n' "$pri" "$name" "$opt" "${*:+ $*}" >> "$QUEUE"
 }
 
 L=Tinycast/Features/Launcher/Model
@@ -233,6 +234,7 @@ run index ClipboardThumbnailPerformanceTests \
                            Tinycast/Platform/Images/ImageThumbnail.swift \
                            Tinycast/Platform/Images/ImageDerivative.swift \
                            Tinycast/Platform/Images/ThumbnailCache.swift
+run SecurityBoundaryTests
 run PaletteSelectionTests  Tinycast/Features/PaletteRowIndex.swift
 run AppearanceTests        Tinycast/Platform/Appearance.swift \
                            Tinycast/DesignSystem/Theme.swift \
