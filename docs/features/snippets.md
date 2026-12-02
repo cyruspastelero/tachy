@@ -36,7 +36,9 @@ Each app channel owns a separate library:
 **Snippets Folder** in the Snippets pane, or `snippets.folder` in the [settings file](settings-file.md),
 points the library at another folder, absolute or under `~/`, as it is: nothing moves out of the old one.
 `AppPaths.contentFolder` resolves it once, so a folder that is a symlink lists like any other, and
-`SnippetsStore.relocate` stops, swaps and reloads.
+`SnippetsStore.relocate` stops, swaps and reloads. Each `.md` is sized (through a symlink) before it
+is read, and one over 1 MB (`SnippetRepository.maxFileBytes`) is not read but listed as an issue, so a
+huge file dropped in a shared folder cannot be loaded whole at every launch.
 
 Debug (`ph.pastelero.tachy.dev`), beta, and stable therefore never share snippet files. The storage
 root and bundle identifier are injectable in the standalone harness so tests cannot touch a real

@@ -130315,6 +130315,58 @@
         }
       }
     },
+    "The snippet file is larger than 1 MB, so it was not read. (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Textbausteindatei ist größer als 1 MB und wurde daher nicht gelesen. (%@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El archivo del fragmento supera 1 MB, así que no se leyó. (%@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier d’extrait dépasse 1 Mo, il n’a donc pas été lu. (%@)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スニペットファイルが1 MBを超えているため、読み込みませんでした。（%@）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스니펫 파일이 1MB보다 커서 읽지 않았습니다. (%@)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O arquivo do trecho tem mais de 1 MB, por isso não foi lido. (%@)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Файл сниппета больше 1 МБ, поэтому он не был прочитан. (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该文本片段文件超过 1 MB，因此未读取。（%@）"
+          }
+        }
+      }
+    },
     "The snippet file is outside this Tachy channel. (%@)" : {
       "localizations" : {
         "de" : {

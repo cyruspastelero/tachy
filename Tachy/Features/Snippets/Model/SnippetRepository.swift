@@ -75,7 +75,11 @@ struct SnippetRepository: Sendable {
         var id: String { fileURL.standardizedFileURL.path }
     }
 
+    /// A snippet is a short text; a shared folder must not make every launch read a huge file.
+    static let maxFileBytes = 1_048_576
+
     enum RepositoryError: Error, LocalizedError, Sendable, Equatable {
+        case tooLarge(URL)
         case conflict(
             fileURL: URL,
             expected: SnippetSourceRevision,
@@ -93,6 +97,9 @@ struct SnippetRepository: Sendable {
                         The snippet changed on disk. Reload it before saving or deleting. \
                         (\(fileURL.lastPathComponent))
                         """)
+            case .tooLarge(let fileURL):
+                return String(
+                    localized: "The snippet file is larger than 1 MB, so it was not read. (\(fileURL.lastPathComponent))")
             case .fileNotFound(let fileURL):
                 return String(localized: "The snippet file no longer exists. (\(fileURL.lastPathComponent))")
             case .invalidFileLocation(let fileURL):
@@ -142,7 +149,7 @@ struct SnippetRepository: Sendable {
 
                 for fileURL in files {
                     do {
-                        let content = try String(contentsOf: fileURL, encoding: .utf8)
+                        let content = try Self.content(of: fileURL)
                         let snippet = try SnippetMarkdownSerializer.parse(
                             content: content,
                             fileURL: fileURL)
@@ -328,8 +335,14 @@ struct SnippetRepository: Sendable {
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
             throw RepositoryError.fileNotFound(fileURL)
         }
-        let content = try String(contentsOf: fileURL, encoding: .utf8)
-        return SnippetSourceRevision(content: content)
+        return SnippetSourceRevision(content: try Self.content(of: fileURL))
+    }
+
+    /// Sized before it is read, through any symlink, so an oversized file is never loaded.
+    private static func content(of fileURL: URL) throws -> String {
+        let size = try fileURL.resolvingSymlinksInPath().resourceValues(forKeys: [.fileSizeKey]).fileSize
+        guard let size, size <= maxFileBytes else { throw RepositoryError.tooLarge(fileURL) }
+        return try String(contentsOf: fileURL, encoding: .utf8)
     }
 
     private func recordOrder(_ lhs: StoredSnippet, _ rhs: StoredSnippet) -> Bool {
