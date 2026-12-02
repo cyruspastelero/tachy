@@ -86,7 +86,7 @@ Accessibility grant. Each entitlement in `Tinycast/Tinycast.entitlements` earns 
 
 | Entitlement                                         | Without it                                                                                                                                                               |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `com.apple.security.automation.apple-events`        | Every Apple event is refused with `-1743` and no prompt; Get Info and the System Events–driven system actions die silently                                               |
+| `com.apple.security.automation.apple-events`        | Every Apple event is refused with `-1743` and no prompt; the System Events–driven system actions die silently                                                         |
 
 **A usage string is not enough under the hardened runtime.** `tccd` checks the matching entitlement
 _before_ it prompts, and without it logs "requires entitlement … but it is missing" and denies on the
