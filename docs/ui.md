@@ -616,11 +616,6 @@ system-drawn and a pane reads exactly as macOS System Settings does.
   is unaffected.
 - **`.settingsEnabled(_:)`, never a bare `.disabled(_:)`.** It dims as well as disables, so a
   switched-off row reads as unavailable rather than merely unresponsive.
-- **A segmented control that opens in a panel is a `SteadySegmentedPicker`.** The system control
-  opens tight around its labels and widens the first time its selection changes, under the pointer,
-  and its own idea of its width shifts a few points with it. The wrapper pins each segment to its
-  label plus `segmentLabelInset` and reports its size from those widths. A segmented `Picker` that is
-  redrawn right after it appears, like the Providers panel's page control, settles before it is seen.
 - **A control placed directly on an editor panel's glass loses its accent colour.** Inside a grouped
   `Form` row it keeps it. A panel with such a control asks for
   `settingsEditorPanelSurface(controlsOnGlass: false)`, which draws the same glass behind the content.

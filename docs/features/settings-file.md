@@ -58,7 +58,6 @@ value. `[]` removes every shortcut, and omitting the key leaves the current sele
 | `Settings/Model/SettingsFileFormat.swift`                     | The printer and the parser                                                  |
 | `Settings/Model/SettingsFileIssue.swift`                      | Every problem the file can have, and the HUD's line for them                |
 | `Settings/Model/SettingsFilePrivacyPolicy.swift`              | Which privacy changes the file may make on its own                          |
-| `Settings/Model/SettingsFileIdentity.swift`                   | A stable UUID from a string, for records written without an `id`            |
 | `Settings/Service/SettingsFileRepository.swift`               | The sync: import or replace, save, reload                                   |
 | `Settings/Service/SettingsFileMonitor.swift`                  | Watches the folder and the file, a save-by-rename included                  |
 | `Settings/SettingsFileSchema.swift`                           | Each key's binding, and the enum conformances                               |
