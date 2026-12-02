@@ -18,6 +18,11 @@ struct SettingsFileTests {
         try testSymlink()
         try testContentFolders()
         testPaths()
+        testPrivacyPolicy()
+        try testFileCannotLoosenPrivacy()
+        try testFileCanTightenPrivacy()
+        try testOversizedFileIsRefused()
+        try testFileIsOwnerOnly()
 
         print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
         exit(failures == 0 ? 0 : 1)
@@ -381,6 +386,117 @@ struct SettingsFileTests {
                 AppPaths.settingsFile(bundleID: bundleID).path.hasSuffix(
                     "/.config/\(folder)/settings.json"))
         }
+    }
+
+    // MARK: - Privacy
+
+    @Observable
+    final class PrivacyFixture {
+        var clipboard = false
+        var days = 7
+        var excluded = ["com.example.vault", "com.example.keys"]
+        var folder: String?
+    }
+
+    private static func privacyBindings(_ fixture: PrivacyFixture) -> [SettingsFileBinding] {
+        typealias Policy = SettingsFilePrivacyPolicy
+        return [
+            SettingsFileBinding(
+                .clipboardEnabled, fixture, \.clipboard, allows: Policy.allowsClipboardEnabled),
+            SettingsFileBinding(
+                .clipboardRetention, fixture, \.days, allows: Policy.allowsRetentionDays),
+            SettingsFileBinding(
+                .clipboardDisabledApps, fixture, \.excluded, allows: Policy.allowsExcludedApps),
+            SettingsFileBinding(
+                .snippetsFolder, fixture, \.folder, allows: Policy.allowsSnippetsFolder)
+        ]
+    }
+
+    private static func testPrivacyPolicy() {
+        typealias Policy = SettingsFilePrivacyPolicy
+        check("the file may turn clipboard history off", Policy.allowsClipboardEnabled(true, false))
+        check("but not on", !Policy.allowsClipboardEnabled(false, true))
+        check("retention may shrink", Policy.allowsRetentionDays(30, 7))
+        check("but not grow", !Policy.allowsRetentionDays(7, 30))
+        check("forever is the longest retention", !Policy.allowsRetentionDays(365, -1))
+        check("and anything is shorter than forever", Policy.allowsRetentionDays(-1, 365))
+        check("excluded apps may be added", Policy.allowsExcludedApps(["a"], ["a", "b"]))
+        check("but not removed", !Policy.allowsExcludedApps(["a", "b"], ["b"]))
+        check("the snippets folder may go back to the default", Policy.allowsSnippetsFolder("/x", nil))
+        check("but not move anywhere else", !Policy.allowsSnippetsFolder(nil, "/tmp/elsewhere"))
+    }
+
+    private static func testFileCannotLoosenPrivacy() throws {
+        let folder = scratchFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "settings.json")
+        try write(
+            #"""
+            {"clipboard": {"enabled": true, "retentionDays": 30, "disabledApps": ["com.example.vault"]},
+             "snippets": {"folder": "/tmp/elsewhere"}}
+            """#, to: url)
+        let fixture = PrivacyFixture()
+        let repository = SettingsFileRepository(fileURL: url, bindings: privacyBindings(fixture))
+        var reported: [SettingsFileIssue] = []
+        repository.onIssues = { reported += $0 }
+        repository.start(importing: true)
+        check(
+            "a file cannot turn clipboard history on, lengthen it, unexclude an app or move snippets",
+            !fixture.clipboard && fixture.days == 7 && fixture.excluded.count == 2
+                && fixture.folder == nil)
+        check(
+            "and each refusal tells the user to make the change in Settings",
+            Set(reported.map(\.message)) == Set(
+                [SettingsFileKey.clipboardEnabled, .clipboardRetention, .clipboardDisabledApps,
+                 .snippetsFolder].map { SettingsFileIssue.needsSettingsWindow($0).message }))
+    }
+
+    private static func testFileCanTightenPrivacy() throws {
+        let folder = scratchFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "settings.json")
+        try write(
+            #"""
+            {"clipboard": {"enabled": false, "retentionDays": 1,
+             "disabledApps": ["com.example.vault", "com.example.keys", "com.example.more"]}}
+            """#, to: url)
+        let fixture = PrivacyFixture()
+        fixture.clipboard = true
+        var reported: [SettingsFileIssue] = []
+        let repository = SettingsFileRepository(fileURL: url, bindings: privacyBindings(fixture))
+        repository.onIssues = { reported += $0 }
+        repository.start(importing: true)
+        check(
+            "a file can still make privacy stricter",
+            !fixture.clipboard && fixture.days == 1 && fixture.excluded.count == 3)
+        check("without complaint", reported.isEmpty)
+    }
+
+    private static func testOversizedFileIsRefused() throws {
+        let folder = scratchFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "settings.json")
+        let padding = String(repeating: " ", count: SettingsFileRepository.maxFileBytes)
+        try write(#"{"general": {"popToRootSeconds": 30}}"# + padding, to: url)
+        let fixture = Fixture()
+        var reported: [SettingsFileIssue] = []
+        let repository = SettingsFileRepository(fileURL: url, bindings: bindings(fixture))
+        repository.onIssues = { reported += $0 }
+        repository.start(importing: true)
+        check("a file over 1 MB is not applied", fixture.seconds == 0)
+        check("and is reported as too large", reported == [.tooLarge])
+    }
+
+    private static func testFileIsOwnerOnly() throws {
+        let folder = scratchFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "tinycast/settings.json")
+        SettingsFileRepository(fileURL: url, bindings: bindings(Fixture())).start(importing: false)
+        let mode = { (path: String) in
+            (try? FileManager.default.attributesOfItem(atPath: path))?[.posixPermissions] as? Int
+        }
+        check("settings.json is written owner-only", mode(url.path) == 0o600)
+        check("in an owner-only folder", mode(url.deletingLastPathComponent().path) == 0o700)
     }
 
     // MARK: - Helpers
