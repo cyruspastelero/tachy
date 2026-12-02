@@ -225,6 +225,11 @@ text-marker range browsers use instead. `AXManualAccessibility` is set on the ap
 first, because Chromium builds its accessibility tree only once something asks and Chrome, Electron
 apps and VS Code otherwise answer every attribute with nothing.
 
+**A password field is never read.** When the focused element's subrole is `AXSecureTextField`, or
+any app holds secure event input, `read` answers `.secure` without asking for the text, and
+`QuickActionRunner` stops with "nothing selected" rather than falling back to the borrowed ⌘C,
+which would hand the field's contents to the provider.
+
 When Accessibility yields nothing, `TextInjector.copySelection` borrows a ⌘C: snapshot the
 pasteboard, pause clipboard history, synthesise the chord, wait for `changeCount` to **move**, read,
 restore, resume. The pause keeps the borrowed copy out of history. Only one borrow runs at a time:

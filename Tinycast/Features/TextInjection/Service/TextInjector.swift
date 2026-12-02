@@ -1178,7 +1178,8 @@ struct PasteboardSnapshot {
     static func temporaryItem(carrying text: String) -> NSPasteboardItem? {
         let item = NSPasteboardItem()
         guard item.setString(text, forType: .string),
-            item.setData(Data(), forType: ClipboardManager.internalType)
+            item.setData(Data(), forType: ClipboardManager.internalType),
+            item.setData(Data(), forType: ClipboardManager.transientType)
         else { return nil }
         return item
     }

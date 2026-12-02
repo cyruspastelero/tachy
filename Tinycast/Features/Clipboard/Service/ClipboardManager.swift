@@ -6,6 +6,8 @@ import Carbon.HIToolbox
 final class ClipboardManager {
     /// Marker we attach to the pasteboard when *we* write to it, so polling ignores our own pastes.
     static let internalType = NSPasteboard.PasteboardType("com.tinycast.internal")
+    /// nspasteboard.org's flag for a borrowed write, so other clipboard managers skip our pastes.
+    static let transientType = NSPasteboard.PasteboardType("org.nspasteboard.TransientType")
 
     private let store: ClipboardStore
     private let settings: AppSettings

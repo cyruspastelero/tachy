@@ -18,7 +18,9 @@
   file entry's path without its `public.file-url`. An image has none, so it gets no plain row, a
   plain-text default pastes it as it is, and ⌃⌘↵ on it falls back to ⌘↵ as on every other screen.
 - **Clipboard writes stamp a private `internalType` marker** so the poller skips Tinycast's own writes.
-  If the writer and the poller ever disagree, the app re-captures its own pastes in a loop.
+  If the writer and the poller ever disagree, the app re-captures its own pastes in a loop. A paste
+  (and the text injector's borrowed pasteboard) also stamps `org.nspasteboard.TransientType`, so
+  other clipboard managers skip it; Copy to Clipboard does not, since the user asked for a copy.
 - **Edit Entry rewrites a text entry in place and never adds one.** The id, pin and source app
   stay; saving then copies it as Copy to Clipboard does, marker included, so the poller does not
   record the edit a second time.

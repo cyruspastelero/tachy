@@ -18,6 +18,8 @@ final class QuickActionRunner {
 
         let reported = AccessibilityText.read(in: targetApp)
         if case .text(let text) = reported { return try accepted(text) }
+        // A borrowed ⌘C in a password field would hand its contents to the provider.
+        if reported == .secure { throw QuickActionFailure.noSelection }
         if let copied = await injector.copySelection(from: targetApp) {
             return try accepted(copied)
         }

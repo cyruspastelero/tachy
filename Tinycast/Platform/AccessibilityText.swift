@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 // `@preconcurrency` downgrades AX diagnostics: the attribute keys are constant C globals.
 @preconcurrency import ApplicationServices
 
@@ -12,6 +13,12 @@ enum AccessibilityText {
         case text(String)
         case noFocusedElement
         case empty
+        /// A password field, or secure input held by any app: never read, never copied.
+        case secure
+    }
+
+    static func isSecure(subrole: String?, secureInputEnabled: Bool) -> Bool {
+        secureInputEnabled || subrole == kAXSecureTextFieldSubrole
     }
 
     static func focusedElement(in app: NSRunningApplication) -> AXUIElement? {
@@ -36,6 +43,9 @@ enum AccessibilityText {
 
     static func read(in app: NSRunningApplication) -> Selection {
         guard let element = focusedElement(in: app) else { return .noFocusedElement }
+        if isSecure(subrole: subrole(of: element), secureInputEnabled: IsSecureEventInputEnabled()) {
+            return .secure
+        }
         var value: CFTypeRef?
         let status = AXUIElementCopyAttributeValue(
             element,
@@ -50,6 +60,15 @@ enum AccessibilityText {
     static func selection(in app: NSRunningApplication) -> String? {
         guard case .text(let text) = read(in: app) else { return nil }
         return text
+    }
+
+    private static func subrole(of element: AXUIElement) -> String? {
+        var value: CFTypeRef?
+        guard
+            AXUIElementCopyAttributeValue(element, kAXSubroleAttribute as CFString, &value)
+                == .success
+        else { return nil }
+        return value as? String
     }
 
     /// Chromium builds its tree only once asked, so Chrome and Electron answer nothing until this.
