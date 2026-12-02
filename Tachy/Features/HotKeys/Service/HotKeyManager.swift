@@ -53,6 +53,8 @@ final class HotKeyManager {
     let capture = ShortcutCaptureSession()
 
     private let defaults: UserDefaults
+    /// Keeps the privacy seal over the bindings current; set by `AppCore` for the real defaults.
+    @ObservationIgnored var sealedWrite: @MainActor (() -> Void) -> Void = { $0() }
     private let center = HotKeyCenter()
     /// False until `activate()`: a role that only edits bindings never registers one.
     private var isActive = false
@@ -83,7 +85,7 @@ final class HotKeyManager {
     }
 
     func load(quickActionIDs: Set<UUID>) {
-        prune(key: boundQuickActionKey, live: quickActionIDs) { .quickAction(id: $0) }
+        sealedWrite { prune(key: boundQuickActionKey, live: quickActionIDs) { .quickAction(id: $0) } }
         // After the prunes, so a dropped record can't survive in memory this session.
         for action in candidateActions { bindings[action] = storedBinding(for: action) }
         revision &+= 1
@@ -182,6 +184,10 @@ final class HotKeyManager {
             onBindingEdit(action, binding)
             return
         }
+        sealedWrite { store(binding, for: action) }
+    }
+
+    private func store(_ binding: HotKeyBinding?, for action: HotKeyAction) {
         let previous = bindings[action]
         clearSecureInputEquivalents()
         if let binding,

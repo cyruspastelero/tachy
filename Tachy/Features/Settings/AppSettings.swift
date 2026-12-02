@@ -45,7 +45,7 @@ final class AppSettings {
 
     /// Ships off, like every other feature switch; onboarding and Settings offer it.
     var clipboardEnabled: Bool {
-        didSet { defaults.set(clipboardEnabled, forKey: Key.clipboardEnabled.rawValue) }
+        didSet { storeSealed(clipboardEnabled, for: .clipboardEnabled) }
     }
 
     var clipboardTextSearchEnabled: Bool {
@@ -53,14 +53,12 @@ final class AppSettings {
     }
 
     var clipboardRetention: ClipboardRetention {
-        didSet {
-            defaults.set(clipboardRetention.rawValue, forKey: Key.clipboardRetention.rawValue)
-        }
+        didSet { storeSealed(clipboardRetention.rawValue, for: .clipboardRetention) }
     }
 
     /// Bundle IDs never recorded from; ordered, so the Settings list stays stable.
     var clipboardDisabledApps: [String] {
-        didSet { defaults.set(clipboardDisabledApps, forKey: Key.clipboardDisabledApps.rawValue) }
+        didSet { storeSealed(clipboardDisabledApps, for: .clipboardDisabledApps) }
     }
 
     /// What ↵ does on a clipboard entry; Paste takes the chord the chosen action leaves free.
@@ -211,17 +209,17 @@ final class AppSettings {
 
     // Feature switches, off out of the box, and off means fully off.
     var aiEnabled: Bool {
-        didSet { defaults.set(aiEnabled, forKey: Key.aiEnabled.rawValue) }
+        didSet { storeSealed(aiEnabled, for: .aiEnabled) }
     }
 
     /// Also keyword-expansion consent, so it confirms first and never rides the settings file.
     var snippetsEnabled: Bool {
-        didSet { defaults.set(snippetsEnabled, forKey: Key.snippetsEnabled.rawValue) }
+        didSet { storeSealed(snippetsEnabled, for: .snippetsEnabled) }
     }
 
     /// Off out of the box: on means Tachy may read a selection anywhere and type over it.
     var quickActionsEnabled: Bool {
-        didSet { defaults.set(quickActionsEnabled, forKey: Key.quickActionsEnabled.rawValue) }
+        didSet { storeSealed(quickActionsEnabled, for: .quickActionsEnabled) }
     }
 
     var snippetsShowInLauncher: Bool {
@@ -240,6 +238,11 @@ final class AppSettings {
     /// Whether settings.json mirrors these settings; `AppCore` starts and stops the mirror.
     var settingsFileEnabled: Bool {
         didSet { defaults.set(settingsFileEnabled, forKey: Key.settingsFileEnabled.rawValue) }
+    }
+
+    /// A key `PrivacySettingsSeal` covers; read back only if this write keeps the seal intact.
+    private func storeSealed(_ value: Any, for key: Key) {
+        PrivacySettingsGate.write { defaults.set(value, forKey: key.rawValue) }
     }
 
     /// Adopts what another process stored, through each property, so its observers run here too.

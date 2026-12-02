@@ -23,6 +23,15 @@ in `Features/Settings/` (`Model/`, `Service/`, `SettingsFileSchema.swift`), and 
   (clearing it is allowed). The current value stays and the HUD reports `needsSettingsWindow`: the
   user makes that change in Settings, where it is a deliberate act. The keys stay in the file, rather
   than being dropped, so it still documents every setting and can still turn history off or shorten it.
+- **`UserDefaults` itself is sealed for the settings that widen access.** Any same-user process can
+  `defaults write` too, so `PrivacySettingsSeal` keeps an HMAC-SHA256, keyed by a random secret in
+  Tachy's Keychain (`KeychainSecretStore.settingsSeal`), over the clipboard switch, retention and
+  excluded apps, the AI, Snippets and Quick Actions switches, `aiConnections` and every `hotkey.*`
+  binding. Tachy's own writes go through `PrivacySettingsGate.write`, which reseals only over a state
+  that still verifies, so a value slipped in beforehand is never blessed. At launch, before any store
+  reads them, a mismatch resets all of those keys to their defaults and the HUD says so once. An
+  install from before the seal is sealed as it stands, unless a value is looser than its default;
+  those are reset with the same notice.
 - **Owner-only and bounded.** A folder the repository creates is 0700 and every save leaves the file
   0600. A file over 1 MB (`maxFileBytes`) is sized before it is read, never loaded, and reported as
   `tooLarge`.

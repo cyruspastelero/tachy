@@ -5,6 +5,8 @@ import Observation
 @Observable
 final class AISettingsStore {
     private let defaults: UserDefaults
+    /// Keeps the privacy seal over `connections` current; set by `AppCore` for the real defaults.
+    @ObservationIgnored var sealedWrite: @MainActor (() -> Void) -> Void = { $0() }
 
     private(set) var connections: [AIConnection] {
         didSet { persistConnections() }
@@ -244,7 +246,7 @@ final class AISettingsStore {
 
     private func persistConnections() {
         guard let data = try? JSONEncoder().encode(connections) else { return }
-        defaults.set(data, forKey: AppSettingsKey.aiConnections.rawValue)
+        sealedWrite { defaults.set(data, forKey: AppSettingsKey.aiConnections.rawValue) }
     }
 
     private func persistDefaultModel() {

@@ -99796,6 +99796,58 @@
         }
       }
     },
+    "Privacy settings changed outside Tachy were reset." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Außerhalb von Tachy geänderte Datenschutzeinstellungen wurden zurückgesetzt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se restablecieron los ajustes de privacidad cambiados fuera de Tachy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les réglages de confidentialité modifiés en dehors de Tachy ont été réinitialisés."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tachy の外で変更されたプライバシー設定をリセットしました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tachy 외부에서 변경된 개인정보 보호 설정을 재설정했습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os ajustes de privacidade alterados fora do Tachy foram redefinidos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройки конфиденциальности, изменённые вне Tachy, сброшены."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已重置在 Tachy 之外更改的隐私设置。"
+          }
+        }
+      }
+    },
     "Probably %@." : {
       "localizations" : {
         "de" : {
