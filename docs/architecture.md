@@ -23,7 +23,7 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ Snippets/Model/* ·                                                         │
 │ DoubleTap{Modifier,Detector} · ClipboardStore ·                            │
 │ AppSettingsKey ·                                                           │
-│ SettingsFile{JSON,Key,Value,Format,Binding,Issue,Identity} ·               │
+│ SettingsFile{JSON,Key,Value,Format,Binding,Issue,Identity,PrivacyPolicy} · │
 │ HotKeySpelling                                                             │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ consumed by
@@ -39,7 +39,7 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ published through
 ┌─ OBSERVABLE STATE ───────────────▼─────────────────────────────────────────┐
-│ 38 @MainActor @Observable stores, sessions, indices and State types        │
+│ @MainActor @Observable stores, sessions, indices and State types           │
 └──────────────────────────────────┬─────────────────────────────────────────┘
                                    │ rendered by
 ┌─ VIEW ───────────────────────────▼─────────────────────────────────────────┐
@@ -52,8 +52,7 @@ in whichever of the two owns it.
 
 - **`Model/`: pure.** Foundation only, plus SQLite3 or CoreGraphics where the data demands it.
   Everything from the environment is **injected**: `CalcEngine` takes `now` / `calendar`,
-  `LauncherRankingStore` takes `now` and its file URL, `WindowActionMemory` takes `now` as a parameter,
-  and `LinkDestination` is handed the home directory. This is the layer that **decides** things.
+  `LauncherRankingStore` takes `now` and its file URL, and `LinkDestination` is handed the home directory. This is the layer that **decides** things.
 - **`Service/`: effects.** Stores, monitors, runners, scanners and AppKit glue. Every `AXUIElement`
   call, `CGEventTap`, `NSWorkspace.open`, `URLSession` request, `FileManager` walk and CoreAudio read
   lives here. This is the layer that **does** things.
@@ -83,18 +82,18 @@ the managers, monitors and clocks
 `HotKeyManager`, `HyperKeyManager`, `RunningAppsMonitor`,
 `SnippetKeywordListener`), the shared state
 (`AppSettings`, `PaletteState`),
-`NotesStore`, the twenty-two feature coordinators and the
+the feature coordinators and the
 window controllers.
 
 `AppDelegate.applicationDidFinishLaunching` calls `AppCore.shared.start(launchedByUser:)` and nothing
-else; the delegate only reads the launch Apple Event to tell a plain open from a login-item or URL
+else; the delegate only reads the launch Apple Event to tell a plain open from a login-item
 launch. That is the one wiring point, and `start` reads as the app's whole boot sequence in one screen.
 
 **Feature actions live on that feature's coordinator, and a view must never reach past a coordinator
 into a store to mutate it.** That is the rule; `AppCore` holds only the closure wiring that connects a
 hotkey to a coordinator. Views inject `AppCore` through `@Environment` and use it as the _locator_ for
 those coordinators: `core.snippetCoordinator.editSnippet(…)` is the shape, and the alternative
-is injecting fifteen coordinators separately for no gain. Reading a store off `AppCore` to render it is
+is injecting a dozen coordinators separately for no gain. Reading a store off `AppCore` to render it is
 fine too; deciding something with one is what the rule forbids. `showNotice`, `confirm`,
 `reportFailure`, `showMessage` and `pickVolume` are forwarders on `AppCore` itself, so
 `DialogController` and `MessageHUDController` stay single-owned.
@@ -185,7 +184,7 @@ Three rules decide where new work runs:
 `ProcessLink.spawn` starts any executable with a typed link on its stdin and stdout, and
 `App/ProcessLink+Role.swift` starts this one as a role. A role speaks this build's `Codable` types, so
 both ends must be one build: `Platform/LaunchedExecutable.swift` pins the executable's file identity at
-launch, and a role never starts once an update or a rebuild has replaced it; Settings then offers a
+launch, and a role never starts once a rebuild or reinstall has replaced it; Settings then offers a
 relaunch.
 
 ## The Settings process
@@ -226,7 +225,8 @@ and nothing is copied.
   Every `reload()` assigns only what differs, so side effects still run from the main app's `track` sinks,
   and `AppSettings.reload()` switches over every `AppSettingsKey`, so a new key fails to build until it
   is adopted.
-- **Work only the main app can do** goes as a `SettingsAction`: the palette editors, the file index, the settings file and Support.
+- **Work only the main app can do** goes as a `SettingsAction`: the snippet editor, shortcuts, the Hyper Key, clearing clipboard
+  history, the settings file and onboarding.
   What only the main app
   knows comes back as `MainAppStatus`, rebuilt under observation and sent when it changes. Panes reach
   both through `MainAppLink` in the environment.
@@ -235,7 +235,7 @@ and nothing is copied.
 
 ## Observation
 
-39 types are `@MainActor @Observable`. Nothing uses `ObservableObject` or `@Published`, and views read
+Observable state is `@MainActor @Observable`. Nothing uses `ObservableObject` or `@Published`, and views read
 state through `@Environment` rather than `@EnvironmentObject`.
 
 Three things about this model are easy to get wrong:
@@ -258,8 +258,8 @@ are required; removing the `Task` reads the old value.
 
 The target builds in **Swift 6 language mode**, so data-race violations are hard errors. Almost
 everything is `@MainActor`; cross-actor model types are `Sendable`. Heavy and IO-bound work (the app
-scan, image decode, the settings-pane scan, shell execution, the FX rate fetch) is pushed off-main as
-`nonisolated static` functions driven by `Task.detached`. There is exactly one actor, deliberately.
+scan, image decode, the settings-pane scan, snippet file IO, AI responses) is pushed off-main as
+`nonisolated static` functions driven by `Task.detached`. There is no custom actor, deliberately.
 
 House idioms for the sharp edges:
 
@@ -291,12 +291,13 @@ Tachy/
                     the PaletteScreen protocol, PaletteCoordinator, PaletteState, PaletteMode
   Windows/          the non-palette AppKit surfaces: AppWindowController, Dialog/, HUD/, About/
   Assets.xcassets/  the app icon and the bundled image sets some catalog symbols resolve to
-  Migrations/       one-shot repairs, each deleted after one stable release (migrations.md)
+  Migrations/       one-shot repairs, each deleted after one stable release (migrations.md); absent
+                    while none is live
   Features/
     PaletteRowIndex.swift   the flat selection index, palette-owned, so it sits at the top
     Launcher/ Clipboard/ Calculator/
-    Snippets/ SystemActions/ HotKeys/
-    Onboarding/ AI/ Settings/
+    Snippets/ SystemActions/ HotKeys/ QuickActions/
+    TextInjection/ Onboarding/ AI/ Settings/
         Model/      pure: the harness inputs
         Service/    effects: stores, monitors, runners, AppKit glue
         UI/         screens, views, and the feature's coordinator
@@ -310,12 +311,12 @@ Tests/              the standalone harnesses, one Swift file each
 Scripts/            run-tests.sh, the two data generators, packaging, formatting, editor setup
 ```
 
-A larger feature splits into all four sub-folders; a small one stays flat, as `Onboarding/` does. `HotKeys/` has no `Settings/` because its Shortcuts pane is part of the Settings
-shell rather than the feature.
+A larger feature splits into all four sub-folders; a small one stays flat, as `Onboarding/` does.
+`HotKeys/Settings/` holds only the Hyper Key sections: a shortcut is recorded on its item's own row.
 
 Every `SettingsTab` maps to one `…SettingsView`, and each is a stock `Form` with
 `.formStyle(.grouped)` (see [ui.md](ui.md#settings)). A pane lives with its feature; only a pane no
-feature owns (General, Permissions) lives in `Settings/Panes/`. The four launcher-category panes
+feature owns (General, Permissions) lives in `Settings/Panes/`, and About reuses the About window's view. The four launcher-category panes
 (Applications, System Settings, System Actions, Commands) are thin wrappers over the shared
 `LauncherItemsSection`.
 

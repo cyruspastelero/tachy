@@ -98,7 +98,6 @@ fit the table.
 | `Lock`        | Holds a cross-process exclusive claim that the kernel frees on exit           |
 | `Link`        | One process's typed line to another of this app's processes                   |
 | `Mirror`      | Keeps two processes' copies of shared state in step                           |
-| `Library`     | Another process's collection, read locally and changed through its owner      |
 
 `Manager` is the one worth thinking twice about. It means _lifecycle plus policy_, which is a lot for one
 type, so there are only three: `ClipboardManager` (polls, and owns the capture policy and the
@@ -249,15 +248,15 @@ need saying explicitly. Adding it as the view is written costs a line; retrofitt
 
 A label on a stack lands on each child, so a labelled stack is made one element first with
 `.accessibilityElement(children:)`. Inside `.textSelection(.enabled)` a `Text` given a label is an
-AppKit element whose label lookup calls itself until the stack overflows (the crash in #1860).
+AppKit element whose label lookup calls itself until the stack overflows.
 
 ## Localization
 
 Tachy ships English plus German, Spanish, French, Japanese, Korean, Portuguese, Russian and
 Simplified Chinese. Every string lives in `Tachy/Resources/Localizable.xcstrings`, keyed by its
 English source text; the compiler extracts the keys, and `./Scripts/sync-strings.sh` writes them into
-the catalog (Xcode's own build does the same in the IDE). The six privacy prompts live in
-`InfoPlist.xcstrings`, keyed by their `Info.plist` key.
+the catalog (Xcode's own build does the same in the IDE). The privacy prompts (Apple Events and
+Bluetooth) live in `InfoPlist.xcstrings`, keyed by their `Info.plist` key.
 
 - **SwiftUI's own initializers localize literals already**: `Text("…")`, `Button("…")`, `.help("…")`
   and the rest take a `LocalizedStringKey`. A `String` _variable_ passed to them is shown verbatim, so

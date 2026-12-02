@@ -15,8 +15,11 @@ The mechanical bar, in one place so it cannot drift. All five pass before a chan
 | A clean build                                      | `xcodebuild … -configuration Debug CODE_SIGNING_ALLOWED=NO`, zero **new** warnings   |
 | Docs still true                                    | any doc your change made wrong, fixed in the same commit                             |
 
-There is no CI: every item is on you, run locally. Each is expanded below; the manual sweep at the
-end of this file is the sixth, judged by what you touched.
+CI (`.github/workflows/ci.yml`, on the `xcode-27` runner) covers part of it: an unsigned Debug build,
+`run-tests.sh` and the purity grep, on pushes to `main` and on pull requests. It skips
+`ClipboardTextTests` and `FormInputTests` through `TACHY_TEST_SKIP`, because the hosted VM has no
+Vision OCR or window server, and it never runs `lint.sh`. Run those three locally. Each item is
+expanded below; the manual sweep at the end of this file is the sixth, judged by what you touched.
 
 ## The harnesses
 
@@ -53,8 +56,8 @@ A `run` line takes optional markers before the harness name. `-O` compiles that 
 which is worth it only where the run dominates the compile. `slow` dispatches it in the first wave, so the longest
 harnesses are not still running after everything else has finished.
 
-The script is the **only** place the harness set is written down. Nothing runs it for you, so run it
-before you open a PR. Adding a harness means adding one `run` line.
+The script is the **only** place the harness set is written down. CI runs it on a pull request, but
+run it locally before you open one. `TACHY_TEST_SKIP` takes space-separated harness names to skip. Adding a harness means adding one `run` line.
 
 A harness is `Tests/<Subject>Tests.swift`, and its `@main` type has the same name, which is also what
 `run` and `./Scripts/run-tests.sh` call it. A benchmark is `<Subject>PerformanceTests`, stubs shared
@@ -159,7 +162,7 @@ when touching a pure file:
 
 ## Build and size checks
 
-A clean build is part of the bar; nothing builds the app for you, so this is on you.
+A clean build is part of the bar. CI builds Debug only; the Release build and size checks are on you.
 
 ```sh
 xcodegen generate                 # only after editing project.yml
@@ -205,7 +208,7 @@ None of the benchmarks below join the suite, so each is registered in `run-tests
 instead: `--index` hands it editor flags without queueing it, and without that entry nothing in the
 file resolves. Keep the entry's source list matching the command beside it.
 
-The calculator benchmark is deterministic (an injected clock, calendar and rate table), so it is a
+The calculator benchmark is deterministic (an injected clock and calendar), so it is a
 timing harness rather than an assertion one, and stays out of `run-tests.sh` for that reason:
 
 ```sh
@@ -263,7 +266,8 @@ it three times, take the median.
 
 ### Recorded baselines
 
-Measured at the end of the 2026 refactor, on `main`. Useful as orders of magnitude, not as contracts.
+Measured at the end of the 2026 refactor, before this fork cut the feature set, so the size and
+line counts are now high. Useful as orders of magnitude, not as contracts.
 
 |                                           | Value                                                                                                                                                                |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

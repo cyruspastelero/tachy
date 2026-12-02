@@ -1,6 +1,6 @@
 # Development
 
-The local loop: set up, build, run, regenerate. Shipping a build is [release.md](release.md);
+The local loop: set up, build, run, regenerate. Packaging a build is [release.md](release.md);
 verifying a change is [testing.md](testing.md).
 
 ## Requirements
@@ -43,7 +43,7 @@ project settings in `project.yml`, run `xcodegen generate` and commit the result
 
 The app target builds and embeds `ClipboardTextHelper` under `Contents/Helpers`, signing it on copy.
 Build the app scheme to include it; copying only the main executable omits OCR support. The helper's
-executable name stays fixed even when release builds override the app's product name for a channel.
+executable name is pinned, so it stays fixed if the app's product name is overridden.
 
 ### The dev channel
 
@@ -184,28 +184,29 @@ formatter**, on measured evidence. Formatting is
 Xcode's re-indent (⌃I), as it always has been. Two consequences worth knowing:
 
 - `empty_count` is **disabled**, and `isEmpty`-style rewrites are unsafe here generally:
-  `LauncherRankingRecord` and `PaletteRowIndex` have a `count` that is a hit count, not a collection
-  count. A rule that rewrites `count > 0` to `!isEmpty` on them does not compile.
+  `PaletteRowIndex` has a `count` that is a row total, not a collection count. A rule that rewrites
+  `count > 0` to `!isEmpty` on it does not compile.
 - `force_try` is an error; `force_cast` only warns, because the AX and AppKit bridges have four
   legitimate ones.
 
-Errors block, warnings do not. No CI runs this script, so run it locally before you open a
+Errors block, warnings do not. CI does not run this script, so run it locally before you open a
 PR.
 
 ## Generated data
 
-Two Swift files are emitted by scripts and must never be hand-edited. Each downloads its source, so
-run them online, then commit the result:
+Two Swift files are emitted by scripts and must never be hand-edited. Each downloads its CLDR or IANA
+source unless given a local copy, then commit the result. `gen-currencies.js` also needs a rates feed
+file as its first argument, since Tachy runs no rate server:
 
 ```sh
-node Scripts/gen-currencies.js       # -> Tachy/Features/Calculator/Model/CurrencyData.generated.swift
-node Scripts/gen-countries.js        # -> Tachy/Features/Calculator/Model/CountryZoneData.generated.swift
+node Scripts/gen-currencies.js rates.json   # -> Tachy/Features/Calculator/Model/CurrencyData.generated.swift
+node Scripts/gen-countries.js              # -> Tachy/Features/Calculator/Model/CountryZoneData.generated.swift
 ```
 
 `gen-countries.js` joins IANA's `zone.tab` with CLDR's `en` territory names on the ISO 3166 code. Re-run
 it when IANA adds or moves a country's zone; see [calculator.md](features/calculator.md#time-zones).
 
-`gen-currencies.js` joins three sources on the ISO code: the **fiat rate feed**'s own quote list,
+`gen-currencies.js` joins three sources on the ISO code: the **fiat rate feed** file's own quote list,
 **Unicode CLDR**'s `en` currency data, which supplies display names, signs and the singular/plural
 noun, and **CLDR's supplemental currency data**, which says which codes are still spent anywhere. That
 last one is not optional: the feed carries no retirement metadata and quotes codes their countries
@@ -214,6 +215,6 @@ host's `Intl`, whose output shifts with the local ICU version and would make the
 
 Only unambiguous data is emitted. Anything two currencies claim (`dollars`, `pounds`, `krona`) is
 left out and decided by hand in `CalcCurrency.contested`. The crypto tickers aren't generated at all:
-they have no external source of truth, so `CalcCurrency.crypto` is hand-written. Re-run the script
-when a currency is added or retired; nothing breaks in the meantime, since an unknown code is just not
-recognized.
+they have no external source of truth, so `CalcCurrency.crypto` is hand-written. The table only names
+currencies: the calculator fetches no rates and converts nothing. Re-run the script when a currency is
+added or retired; nothing breaks in the meantime, since an unknown code is just not recognized.

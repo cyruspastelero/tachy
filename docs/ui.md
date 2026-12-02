@@ -55,7 +55,7 @@ These are the things that quietly break the look if changed. Preserve them unles
   site checks the setting itself, and Reduce Motion keeps trimming movement where it did while
   animations are on. Activity indicators (spinners, `symbolEffect` loaders)
   keep running, because they report work rather than move between states.
-- **A dialog has three independent axes; never let one infer another.** The **icon** (`DialogRequest.symbol`, required) is always the _subject's_ own glyph: a command being confirmed uses its `SystemAction.sfSymbol`, so the Restart dialog shows the same icon as the Restart row. Tone never picks an icon. The **tone** (`DialogTone`: `.neutral` / `.success` / `.danger`) tints only that glyph. The **button** takes its color from `DialogAction.Role` (`.standard` white / `.destructive` red / `.cancel` secondary), so a red-glyph security warning can still carry a plain white button, as "Import executable commands?" does.
+- **A dialog has three independent axes; never let one infer another.** The **icon** (`DialogRequest.symbol`, required) is always the _subject's_ own glyph: a command being confirmed uses its `SystemAction.sfSymbol`, so the Restart dialog shows the same icon as the Restart row. Tone never picks an icon. The **tone** (`DialogTone`: `.neutral` / `.success` / `.danger`) tints only that glyph. The **button** takes its color from `DialogAction.Role` (`.standard` white / `.destructive` red / `.cancel` secondary), so a red-glyph security warning can still carry a plain white button.
 - **Resolve every glyph through `SymbolImage`, not `Image(systemName:)`.** Some catalog symbols are bundled assets in `Assets.xcassets` (`toggleBluetooth`), and `Image(systemName:)` silently renders nothing for those.
 - **↵ runs the primary action, Escape cancels, and Cancel always renders leading** (the left button), matching macOS convention. A button never prints its key cap; a deliberate hover reveals its outlined `KeyCapChip` in a `Tooltip`.
   Native launcher forms save with **⌘↵**; a textarea keeps Return for line breaks.
@@ -308,9 +308,8 @@ against the palette's bars.
 
 ## Icon pack
 
-Source: `DesignSystem/IconTile.swift`, `DesignSystem/IconTint.swift`, `Theme.IconTile`. The pack's
-first icons, previewed with this guide, are in the **Tachy Icon Pack** artifact
-(https://claude.ai/artifact/9jWyGYLNGDFPQHiNb3s3KB); the code, not the artifact, is the full list.
+Source: `DesignSystem/IconTile.swift`, `DesignSystem/IconTint.swift`, `Theme.IconTile`. The code is
+the full list.
 
 Every launcher entry drawn from a symbol is an `IconTile`: a white SF Symbol on its tint's gradient,
 the way System Settings draws its sidebar. The Settings sidebar uses the same tile.
@@ -445,8 +444,7 @@ alike.
 - **Button role.** `DialogAction.Role` colors the label: a default `.standard` action uses
   `primaryAction`, another `.standard` uses `Color.primary`, `.destructive` uses
   `Theme.Colors.destructive`, and `.cancel` uses `textSecondary`. Because role is independent of tone, a
-  red-glyph security warning can carry a plain white button ("Import executable commands?" does,
-  since importing a file destroys nothing).
+  red-glyph security warning can carry a plain white button when its action destroys nothing.
 - **Surface.** A dialog draws one system `.glassEffect(.regular)` in a
   `RoundedRectangle(panel 26)` behind its content. Confirmations and notices use `dialogCompactWidth 290`, including the
   volume slider; form dialogs use `dialogWidth 420`. `panelScrim` sits between the glass and the content, so the
@@ -487,8 +485,7 @@ alike.
   and closes with the same native bounce as Settings and the launcher. AppKit scales the whole window,
   shadow included; a SwiftUI scale of the content inside the full-size shadow produced a transient rim.
   The continuation resumes **before** `orderOut`, so confirming Restart is never held up by animation.
-  Other borderless surfaces retain the shared `Duration.enter` / `Duration.exit` timings and
-  `PanelTransition` behavior.
+  Other borderless surfaces retain the shared `Duration.enter` / `Duration.exit` timings.
 - **Non-activating**, like the palette: the dialog takes key focus for its own keys without pulling app
   focus off whatever the user was in. It sits at `.dialog`, above the palette's `.palette`, and is
   centred on the **cursor's** display with the same slight optical lift the palette uses.
@@ -659,8 +656,8 @@ system-drawn and a pane reads exactly as macOS System Settings does.
   transcript scrolls under it. `.fullSizeContentView` and `titlebarSeparatorStyle = .none` stay; the
   content still runs under the bar, and a hairline would split the surface the band unifies. Both also
   clear `isMovableByWindowBackground`: stock Settings isn't dragged by its content, and a drag across a
-  transcript selects text. Onboarding and Updates keep the transparent
-  titlebar they were tuned for. Never hand-draw a header band; a main surface takes the system's
+  transcript selects text. Onboarding keeps the transparent
+  titlebar it was tuned for. Never hand-draw a header band; a main surface takes the system's
   material, not `glassEffect`.
 - `SettingsComponents.swift` holds only what more than one pane or editor needs: **`SettingsRow`**,
   **`SettingsTabIcon`** (the sidebar tile reused by feature switches),
