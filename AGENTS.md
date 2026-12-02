@@ -95,7 +95,10 @@ feature's doc, under its own `## Invariants`.
   `URLSession.shared`, so its own cache file stays the only copy on disk. `HTTPAIProvider` is the
   reference: copy it rather than inventing a second shape. A flag that grants a capability is never
   carried by `settings.json`: `snippetsEnabled` has no key there, so an import cannot grant keystroke
-  listening.
+  listening. A privacy key the file does carry can only tighten from it (`SettingsFilePrivacyPolicy`).
+- **Process, AppleScript and network APIs stay on an allow-list.** `SecurityBoundaryTests` fails when
+  `NSAppleScript`, `Process(`, `URLSession` or `NWConnection` appears in a file it does not name, each
+  with its reason. Adding an entry is a security review.
 - **`AppEntry.Kind` is the only thing that says what an entry is.** One case per launcher section and
   per `VisibilityStore` category; never re-derive a category by sniffing an entry ID. Which _pane_
   lists a command is a separate fact, and `SettingsTab.ownedCommands` is the only place that states it.
