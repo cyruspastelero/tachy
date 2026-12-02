@@ -131,15 +131,19 @@ again), so a reader who turns the feature off can still erase what it kept.
 blobs as loose PNG files, all under `~/Library/Application Support/<bundle-id>/`. The newest 1000 rows
 are mirrored in the observable `items` window; FTS search reaches older rows.
 
-**Application Support, not Caches.** `~/Library/Caches` is excluded from Time Machine and the system
-may reclaim it at any time without telling the app, so a history kept there survives neither a restore
-nor a full disk, while the retention setting offers **Forever** and a pin is an explicit act.
+**Application Support, not Caches.** The system may reclaim `~/Library/Caches` at any time without
+telling the app, so a history kept there would not survive a full disk, while the retention setting
+offers **Forever** and a pin is an explicit act.
 Retention defaults to a week (`ClipboardRetention.standard`); a stored choice is kept.
 
 **Owner-only on disk.** `open()` creates (or tightens) the store directory and `images/` to 0700,
 pre-creates `clipboard.sqlite3` as 0600, and SQLite gives the `-wal` and `-shm` files the database's
 mode. Image blobs are written and then chmodded 0600 inside that folder (`writePrivately`), and the
 helper's thumbnail copies are 0600 in a 0700 `.thumbnails/`.
+
+**Out of backups.** `clipboard.sqlite3`, its `-wal` and `-shm`, and `images/` are marked
+`isExcludedFromBackup` when the store opens, so Time Machine keeps no copy that retention or secure
+erase cannot reach. The parent folder is not excluded: it also holds the default snippets folder.
 
 **Deleting erases.** The connection runs `PRAGMA secure_delete=ON`, so a freed cell or page is zeroed,
 and both FTS5 tables have FTS5's own `secure-delete` option, so a deleted row's tokens leave the index

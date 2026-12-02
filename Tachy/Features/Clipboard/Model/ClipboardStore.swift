@@ -306,6 +306,7 @@ final class ClipboardStore {
         guard db == nil else { return }
         Self.makePrivateDirectory(imagesDir.deletingLastPathComponent())
         Self.makePrivateDirectory(imagesDir)
+        Self.excludeFromBackup(imagesDir)
         if openDatabase() { return }
         // Captured, not authored: discard a corrupt or outdated database and start over.
         closeDatabase()
@@ -1082,6 +1083,16 @@ final class ClipboardStore {
             FileManager.default.createFile(atPath: url.path, contents: nil, attributes: private600)
         }
         try? FileManager.default.setAttributes(private600, ofItemAtPath: url.path)
+        excludeFromBackup(url)
+    }
+
+    /// History has its own retention and secure erase, which a Time Machine copy would outlive.
+    nonisolated static func excludeFromBackup(_ url: URL) {
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var excluded = url
+        try? excluded.setResourceValues(values)
     }
 
     /// The folder is already owner-only, so the moment before the chmod exposes nothing.
