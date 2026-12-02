@@ -39,7 +39,7 @@ enum BrandArtwork {
                         startPoint: .topLeading, endPoint: .bottomTrailing)
                 )
                 .frame(width: height, height: height)
-                .shadow(color: Theme.Colors.brand.opacity(0.62), radius: height * 0.22)
+                .shadow(color: Theme.Colors.brand.opacity(0.35), radius: height * 0.22)
                 .accessibilityHidden(true)
         }
     }

@@ -546,10 +546,13 @@ enum Theme {
         static let searchFlash = Color.accentColor.opacity(0.35)
         static let checkerLight = Color(nsColor: .srgbInk(1, alpha: 0.22))
         static let checkerDark = Color(nsColor: .srgbInk(0, alpha: 0.22))
-        static let brand = Color(red: 0.525, green: 0.231, blue: 1.0)
-        static let brandHighlight = Color(red: 0.87, green: 0.79, blue: 1)
+        /// Monochrome: near-black on light surfaces, near-white on dark ones.
+        static let brand = adaptive(dark: .srgbInk(0.93, alpha: 1), light: .srgbInk(0.09, alpha: 1))
+        static let brandHighlight = adaptive(dark: .srgbInk(1, alpha: 1), light: .srgbInk(0.38, alpha: 1))
+        /// Text drawn on `brand`, so a filled control stays legible in both appearances.
+        static let brandInk = adaptive(dark: .srgbInk(0.05, alpha: 1), light: .srgbInk(1, alpha: 1))
         static let brandCanvas = adaptive(
-            dark: NSColor(srgbRed: 0.051, green: 0.044, blue: 0.073, alpha: 1),
+            dark: .srgbInk(0.045, alpha: 1),
             light: .windowBackgroundColor)
         /// The palette's drop guides while dragging, and once a release would snap it home.
         static let dropGuide = ramp(dark: 0.35, light: 0.35)

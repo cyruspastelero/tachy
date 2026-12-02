@@ -137,7 +137,7 @@ struct OnboardingView: View {
                 if usesReturn { ReturnKeyCap() }
             }
             .font(Theme.Typography.bar)
-            .foregroundStyle(usesReturn ? Color.white : Color.primary)
+            .foregroundStyle(usesReturn ? Theme.Colors.brandInk : Color.primary)
         }
         .padding(Theme.Spacing.xs)
         .glassEffect(.regular.tint(usesReturn ? Theme.Colors.brand : nil).interactive(), in: Capsule())
