@@ -4,14 +4,19 @@ import Foundation
 nonisolated enum ClipboardTextWorker {
     enum Failure: Error { case recognition, outputLimit }
 
-    /// Mirrors `ClipboardTextExtractor.maximumTextBytes`: the helper is not in the app's module.
-    private static let maximumOutputBytes = 32_000
-    private static let readSize = 4096
     /// The read loop and the exit wait block, so they stay off the cooperative pool.
     private static let queue = DispatchQueue(
         label: "com.tachy.clipboard-text", qos: .background, attributes: .concurrent)
     static let executable = Bundle.main.bundleURL.appendingPathComponent(
         "Contents/Helpers/ClipboardTextHelper")
+
+    /// The helper's thumbnail mode, for `ImageThumbnail`: bytes in, one bounded PNG out.
+    static let imageCopier = ImageCopier(
+        executable: executable,
+        maximumInputBytes: ClipboardHelperFrame.maximumInputBytes(for: .thumbnail),
+        maximumOutputBytes: ClipboardHelperFrame.maximumResponseBytes(for: .thumbnail),
+        request: { image, edge in try? ClipboardHelperFrame.request(.thumbnail, edge: edge, payload: image) },
+        copy: { output in try? ClipboardHelperFrame.thumbnail(fromResponse: output) })
 
     static func extract(_ item: ClipboardItem) async throws -> String {
         guard let path = item.imagePath ?? item.filePath else { return "" }
@@ -20,67 +25,64 @@ nonisolated enum ClipboardTextWorker {
         return try await extract(at: URL(fileURLWithPath: path), isPDF: kind == .pdf, executable: executable)
     }
 
+    /// The app reads the file, so the sandboxed helper never needs to open a path.
     static func extract(
         at url: URL, isPDF: Bool, executable: URL, timeout: Duration = .seconds(60)
     ) async throws -> String {
         try Task.checkCancellation()
+        let mode: ClipboardHelperFrame.Mode = isPDF ? .pdf : .image
+        let limit = ClipboardHelperFrame.maximumInputBytes(for: mode)
+        // A deleted, empty or oversize file is final, while an unreadable one may be allowed later.
+        guard let input = try await blocking({ try HelperExchange.contents(of: url, maximum: limit) }),
+            let request = try? ClipboardHelperFrame.request(mode, payload: input)
+        else { return "" }
+        let output = try await exchange(
+            request, maximum: ClipboardHelperFrame.maximumResponseBytes(for: mode),
+            executable: executable, timeout: timeout)
+        guard let text = try? ClipboardHelperFrame.text(fromResponse: output) else {
+            throw Failure.recognition
+        }
+        return text
+    }
+
+    private static func exchange(
+        _ request: Data, maximum: Int, executable: URL, timeout: Duration
+    ) async throws -> Data {
         let process = Process()
-        let output = Pipe()
-        process.executableURL = executable
-        process.arguments = [isPDF ? "pdf" : "image", url.path]
-        process.standardInput = FileHandle.nullDevice
-        process.standardOutput = output
-        process.standardError = FileHandle.nullDevice
+        let pipes = HelperExchange.prepare(process, executable: executable)
         process.qualityOfService = .background
         guard let exit = try? process.runObservingExit() else { throw Failure.recognition }
-        // Cancellation can land between the check above and the launch, which nothing else catches.
-        if Task.isCancelled { terminate(process) }
+        // Cancellation can land between the caller's check and the launch, which nothing else catches.
+        if Task.isCancelled { HelperExchange.terminate(process) }
         let deadline = Task.detached(priority: .background) {
             do { try await Task.sleep(for: timeout) } catch { return }
-            terminate(process)
+            HelperExchange.terminate(process)
         }
         let result = await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 queue.async {
-                    continuation.resume(returning: collect(from: process, awaiting: exit, reading: output))
+                    continuation.resume(
+                        returning: HelperExchange.exchange(
+                            process, awaiting: exit, through: pipes, sending: request, maximum: maximum))
                 }
             }
         } onCancel: {
-            terminate(process)
+            HelperExchange.terminate(process)
         }
         deadline.cancel()
         try Task.checkCancellation()
-        return try result.get()
+        switch result {
+        case .success(let output): return output
+        case .failure(.outputLimit): throw Failure.outputLimit
+        case .failure: throw Failure.recognition
+        }
     }
 
-    /// Blocking throughout, and the only place a helper is reaped: every exit runs the `defer`.
-    private static func collect(
-        from process: Process, awaiting exit: ProcessExit, reading output: Pipe
-    ) -> Result<String, Failure> {
-        let reader = output.fileHandleForReading
-        defer {
-            terminate(process)
-            exit.wait()
-            try? reader.close()
+    private static func blocking<Value: Sendable>(
+        _ work: @escaping @Sendable () throws -> Value
+    ) async throws -> Value {
+        try await withCheckedThrowingContinuation { continuation in
+            queue.async { continuation.resume(with: Result(catching: work)) }
         }
-        var data = Data()
-        do {
-            while let chunk = try reader.read(upToCount: readSize), !chunk.isEmpty {
-                data.append(chunk)
-                if data.count > maximumOutputBytes { return .failure(.outputLimit) }
-            }
-        } catch {
-            return .failure(.recognition)
-        }
-        exit.wait()
-        guard process.terminationStatus == 0, let text = String(data: data, encoding: .utf8) else {
-            return .failure(.recognition)
-        }
-        return .success(text)
-    }
-
-    /// `terminate()` traps on a process that never launched, so the state has to be asked first.
-    private static func terminate(_ process: Process) {
-        if process.isRunning { process.terminate() }
     }
 }

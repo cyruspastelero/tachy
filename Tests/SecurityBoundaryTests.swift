@@ -28,9 +28,9 @@ struct SecurityBoundaryTests {
                 "Features/SystemActions/Service/SystemActionRunner.swift":
                     "pmset, defaults and killall with constant arguments",
                 "Features/Clipboard/Service/ClipboardTextWorker.swift":
-                    "the bundled OCR helper, fixed modes, killed on every exit path",
+                    "the sandboxed OCR helper: bytes in, one bounded frame out, killed on every exit path",
                 "Platform/Images/ImageThumbnail.swift":
-                    "the bundled helper's thumbnail mode, so a full-size decode leaves the app",
+                    "the sandboxed helper's thumbnail mode, so a full-size decode leaves the app",
                 "Platform/ProcessLink.swift": "launches this executable as the Settings role",
                 "Platform/RelaunchRunner.swift":
                     "/bin/sh waits for this pid, then opens our own bundle path, single-quoted"

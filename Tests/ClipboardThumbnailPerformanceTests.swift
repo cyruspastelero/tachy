@@ -71,8 +71,7 @@ enum ClipboardThumbnailPerformanceTests {
             return
         }
         let derived = !arguments.contains("--original")
-        let helper =
-            derived ? Bundle.main.bundleURL.appending(path: "Contents/Helpers/ClipboardTextHelper") : nil
+        let helper = derived ? copier : nil
         let urls =
             ((try? FileManager.default.contentsOfDirectory(
                 at: directory, includingPropertiesForKeys: nil)) ?? [])
@@ -127,4 +126,14 @@ enum ClipboardThumbnailPerformanceTests {
         else { exit(1) }
         print(line)
     }
+}
+
+extension ClipboardThumbnailPerformanceTests {
+    /// The app's own copier, built here because the worker that owns it is not compiled in.
+    static let copier = ImageCopier(
+        executable: Bundle.main.bundleURL.appending(path: "Contents/Helpers/ClipboardTextHelper"),
+        maximumInputBytes: ClipboardHelperFrame.maximumInputBytes(for: .thumbnail),
+        maximumOutputBytes: ClipboardHelperFrame.maximumResponseBytes(for: .thumbnail),
+        request: { image, edge in try? ClipboardHelperFrame.request(.thumbnail, edge: edge, payload: image) },
+        copy: { output in try? ClipboardHelperFrame.thumbnail(fromResponse: output) })
 }

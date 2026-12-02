@@ -23,13 +23,13 @@ struct ClipboardTextTests {
         expect(CGImageDestinationFinalize(destination), "write image fixture")
 
         let imageText = try await Task.detached {
-            try await ClipboardTextExtractor.extract(at: imageURL, isPDF: false)
+            try await ClipboardTextExtractor.extract(Data(contentsOf: imageURL), isPDF: false)
         }.value
         expect(imageText.localizedCaseInsensitiveContains("ALPINE RECEIPT 7391"), "Vision recognizes image")
         let pdfURL = directory.appendingPathComponent("mixed.pdf")
         makePDF(at: pdfURL, scan: image)
         let pdfText = try await Task.detached {
-            try await ClipboardTextExtractor.extract(at: pdfURL, isPDF: true)
+            try await ClipboardTextExtractor.extract(Data(contentsOf: pdfURL), isPDF: true)
         }.value
         expect(pdfText.contains("EMBEDDED INVOICE 4826"), "PDF embedded text is extracted")
         expect(pdfText.contains("7391"), "PDF scanned page is recognized")
@@ -48,7 +48,7 @@ struct ClipboardTextTests {
         CGImageDestinationAddImage(tallDestination, tall.makeImage()!, nil)
         expect(CGImageDestinationFinalize(tallDestination), "write tall screenshot fixture")
         let tallText = try await Task.detached {
-            try await ClipboardTextExtractor.extract(at: tallURL, isPDF: false)
+            try await ClipboardTextExtractor.extract(Data(contentsOf: tallURL), isPDF: false)
         }.value
         expect(tallText.contains("7391"), "small relative text survives tall screenshot downsampling")
 
@@ -57,7 +57,7 @@ struct ClipboardTextTests {
         draw("OVERLAP LINE 5150", in: phone, at: CGPoint(x: 40, y: 600))
         writePNG(phone.makeImage()!, to: phoneURL)
         let phoneText = try await Task.detached {
-            try await ClipboardTextExtractor.extract(at: phoneURL, isPDF: false)
+            try await ClipboardTextExtractor.extract(Data(contentsOf: phoneURL), isPDF: false)
         }.value
         expect(
             phoneText.components(separatedBy: "5150").count == 2,
@@ -70,7 +70,7 @@ struct ClipboardTextTests {
             in: wide, size: 76)
         writePNG(wide.makeImage()!, to: wideURL)
         let wideText = try await Task.detached {
-            try await ClipboardTextExtractor.extract(at: wideURL, isPDF: false)
+            try await ClipboardTextExtractor.extract(Data(contentsOf: wideURL), isPDF: false)
         }.value
         expect(
             wideText.split(separator: "\n").contains { $0.contains("FIRSTWORD") && $0.contains("LASTWORD") },
@@ -79,8 +79,9 @@ struct ClipboardTextTests {
         let missing = ClipboardItem(
             filePath: directory.appendingPathComponent("missing.pdf").path,
             sourceBundleID: nil)
-        let missingText = try await ClipboardTextExtractor.extract(
-            at: URL(fileURLWithPath: missing.filePath!), isPDF: true)
+        let noHelper = directory.appendingPathComponent("no-helper")
+        let missingText = try await ClipboardTextWorker.extract(
+            at: URL(fileURLWithPath: missing.filePath!), isPDF: true, executable: noHelper)
         expect(missingText.isEmpty, "a deleted file completes empty rather than failing")
         let locked = directory.appendingPathComponent("locked")
         try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
@@ -90,14 +91,14 @@ struct ClipboardTextTests {
             try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path)
         }
         do {
-            _ = try await ClipboardTextExtractor.extract(
-                at: locked.appendingPathComponent("scan.png"), isPDF: false)
+            _ = try await ClipboardTextWorker.extract(
+                at: locked.appendingPathComponent("scan.png"), isPDF: false, executable: noHelper)
             expect(false, "an unreadable file throws so it is retried")
         } catch { expect(true, "an unreadable file throws so it is retried") }
         let cancelled = Task.detached {
             try Task.checkCancellation()
             try await Task.sleep(for: .seconds(1))
-            return try await ClipboardTextExtractor.extract(at: imageURL, isPDF: false)
+            return try await ClipboardTextExtractor.extract(Data(contentsOf: imageURL), isPDF: false)
         }
         cancelled.cancel()
         do {
