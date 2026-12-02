@@ -47,12 +47,12 @@ struct ClipboardHelperFrameTests {
         expect(
             (try? Frame.request(.pdf, payload: Data(count: ClipboardPayloadPolicy.maxPDFBytes))) != nil,
             "a PDF at the cap is sent")
-        var header = header(mode: 1, edge: 0, length: UInt32(ClipboardPayloadPolicy.maxImageBytes + 1))
+        let oversize = header(mode: 1, edge: 0, length: UInt32(ClipboardPayloadPolicy.maxImageBytes + 1))
         expect(
-            failure { try Frame.requestHeader(header) } == .inputTooLarge,
+            failure { try Frame.requestHeader(oversize) } == .inputTooLarge,
             "a header announcing an oversize image is refused before its body is read")
-        header = self.header(mode: 2, edge: 0, length: UInt32.max)
-        expect(failure { try Frame.requestHeader(header) } == .inputTooLarge, "a 4 GB announcement is refused")
+        let huge = header(mode: 2, edge: 0, length: UInt32.max)
+        expect(failure { try Frame.requestHeader(huge) } == .inputTooLarge, "a 4 GB announcement is refused")
     }
 
     static func emptyInputIsRefused() {

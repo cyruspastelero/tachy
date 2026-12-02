@@ -3,6 +3,7 @@ import Foundation
 /// Size limits on what another app's copy can make Tachy parse or keep.
 enum ClipboardPayloadPolicy {
     static let maxImageBytes = 25 * 1024 * 1024
+    static let maxPDFBytes = 32_000_000
     static let maxImagePixels = 40_000_000
     static let maxRichTextBytes = 2 * 1024 * 1024
     static let imageHistoryBudget: Int64 = 500 * 1024 * 1024
