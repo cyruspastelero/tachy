@@ -49,7 +49,6 @@
 		121443E2C135D0AE43AB191E /* FallbackStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90D6665CC24F53C0683444BC /* FallbackStore.swift */; };
 		121603A4C5134F3156911913 /* SnippetRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = D18BB3DBEA9644F0F2679C27 /* SnippetRepository.swift */; };
 		122A701CFE78CE707EDCF04D /* PaletteScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E623E26070814DBD6993D38 /* PaletteScreen.swift */; };
-		123B257C589E6EE63252745A /* PaletteRowIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 512AFA04167A7A612FF0E41B /* PaletteRowIndex.swift */; };
 		131E89F965AF8580897D3937 /* SyntaxStructuredLexers.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4777F51327B9C65DCF64FC5 /* SyntaxStructuredLexers.swift */; };
 		131F2A722EF4848A69B8CC53 /* KeyboardRemapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28C8B19586A48A3E8248C408 /* KeyboardRemapper.swift */; };
 		1340343D438C367F966C3E60 /* ClipboardTextWorker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D13AB549FE16A1D748B066B /* ClipboardTextWorker.swift */; };
@@ -659,7 +658,6 @@
 		508E173D8A97837B7CF22518 /* OnboardingKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingKeys.swift; sourceTree = "<group>"; };
 		50996E91702095BC62131CC4 /* FavoriteSlots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteSlots.swift; sourceTree = "<group>"; };
 		51171D28883D50315F0A8D83 /* InjectableTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InjectableTextView.swift; sourceTree = "<group>"; };
-		512AFA04167A7A612FF0E41B /* PaletteRowIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaletteRowIndex.swift; sourceTree = "<group>"; };
 		51AAAA9F253976780B54B4C6 /* SystemIconTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemIconTheme.swift; sourceTree = "<group>"; };
 		520423EEF97423B946242347 /* HelperExchange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperExchange.swift; sourceTree = "<group>"; };
 		52C8B08083869C8CBC302F07 /* MathBox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MathBox.swift; sourceTree = "<group>"; };
@@ -1242,7 +1240,6 @@
 				02A44097E2527983F638D4B3 /* Snippets */,
 				1609B0AE1918548BC27F2EF3 /* SystemActions */,
 				2666A8474C18539E7FBE882D /* TextInjection */,
-				512AFA04167A7A612FF0E41B /* PaletteRowIndex.swift */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -2364,7 +2361,6 @@
 				97B7433B3521B1EE0C58E54F /* PaletteMode.swift in Sources */,
 				16A9A546B12E242768298ED8 /* PalettePanel.swift in Sources */,
 				D329E5A99B9B790CFD789453 /* PalettePlacement.swift in Sources */,
-				123B257C589E6EE63252745A /* PaletteRowIndex.swift in Sources */,
 				122A701CFE78CE707EDCF04D /* PaletteScreen.swift in Sources */,
 				D4553455FAA57AC466B11330 /* PaletteShortcut.swift in Sources */,
 				DBF471EA9531179299D6EC1A /* PaletteState.swift in Sources */,

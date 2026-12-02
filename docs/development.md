@@ -187,9 +187,8 @@ The config sticks to rules that catch defects and stays quiet about style, becau
 formatter**, on measured evidence. Formatting is
 Xcode's re-indent (⌃I), as it always has been. Two consequences worth knowing:
 
-- `empty_count` is **disabled**, and `isEmpty`-style rewrites are unsafe here generally:
-  `PaletteRowIndex` has a `count` that is a row total, not a collection count. A rule that rewrites
-  `count > 0` to `!isEmpty` on it does not compile.
+- `empty_count` is **disabled**, and `isEmpty`-style rewrites are unsafe here generally: a type
+  whose `count` is a total rather than a collection count has no `isEmpty`, so the rewrite does not compile.
 - `force_try` is an error; `force_cast` only warns, because the AX and AppKit bridges have four
   legitimate ones.
 

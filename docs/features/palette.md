@@ -12,9 +12,7 @@ The command palette is a borderless floating `NSPanel` hosting SwiftUI; see
   controller stays the authority.
 - **The flat `selection` index must match the visible row order exactly**, including the inline
   calculator card at index 0 when present. Selection is the single source of truth for highlight and
-  activation. `Features/PaletteRowIndex.swift` is that mapping and stays **Foundation-only and pure**
-  (no SwiftUI, no AppKit), so `PaletteSelectionTests` compiles the shipped type rather than a copy.
-  Section headers are not selectable and never consume an index.
+  activation. Section headers are not selectable and never consume an index.
 - **A menu owns native text input while it is open.** Its panel becomes key so the menu field gets an
   AppKit field editor; the palette field stays mounted and inert beneath it.
 - **The search field is never mounted conditionally.** A screen that owns the keyboard itself hides it

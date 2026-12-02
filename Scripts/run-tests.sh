@@ -247,7 +247,6 @@ run index ClipboardThumbnailPerformanceTests \
                            Tachy/Platform/Images/ImageDerivative.swift \
                            Tachy/Platform/Images/ThumbnailCache.swift
 run SecurityBoundaryTests
-run PaletteSelectionTests  Tachy/Features/PaletteRowIndex.swift
 run AppearanceTests        Tachy/Platform/Appearance.swift \
                            Tachy/DesignSystem/Theme.swift \
                            Tachy/DesignSystem/InterfaceMetrics.swift \
