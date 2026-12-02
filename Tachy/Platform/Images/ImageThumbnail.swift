@@ -21,12 +21,12 @@ enum ImageThumbnail {
 
     /// Returns the decode directly, so an eviction mid-decode can't strand a placeholder.
     static func loadAsync(
-        _ url: URL, maxPixel: CGFloat, copyingWith helper: URL? = nil
+        _ url: URL, maxPixel: CGFloat, copyingWith copier: ImageCopier? = nil
     ) async -> NSImage? {
         if let cached = cached(url, maxPixel: maxPixel) { return cached }
         var decodable = url
-        if let helper, let copy = ImageDerivative.covering(url, maxPixel: Int(maxPixel.rounded(.up))),
-            await makeCopy(copy, of: url, helper: helper)
+        if let copier, let copy = ImageDerivative.covering(url, maxPixel: Int(maxPixel.rounded(.up))),
+            await makeCopy(copy, of: url, with: copier)
         {
             decodable = copy.url
         }
@@ -70,55 +70,73 @@ enum ImageThumbnail {
 
     /// Waits on `ImageDerivative.queue`, off the cooperative pool, so a blob's delete waits it out.
     static func makeCopy(
-        _ copy: ImageDerivative, of url: URL, helper: URL,
+        _ copy: ImageDerivative, of url: URL, with copier: ImageCopier,
         timeout: DispatchTimeInterval = .seconds(10)
     ) async -> Bool {
         if exists(copy) { return true }
         let process = Process()
-        process.executableURL = helper
-        process.arguments = ["thumbnail", url.path, copy.url.path, String(copy.edge)]
-        process.standardInput = FileHandle.nullDevice
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
+        let pipes = HelperExchange.prepare(process, executable: copier.executable)
         let cancelled = Cancellation()
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 ImageDerivative.queue.async {
-                    let made = run(process, making: copy, of: url, timeout: timeout, cancelled: cancelled)
+                    let made = run(
+                        process, through: pipes, making: copy, of: url, with: copier, timeout: timeout,
+                        cancelled: cancelled)
                     continuation.resume(returning: made)
                 }
             }
         } onCancel: {
             cancelled.flag.withLock { $0 = true }
-            terminate(process)
+            HelperExchange.terminate(process)
         }
     }
 
     private static func run(
-        _ process: Process, making copy: ImageDerivative, of url: URL,
-        timeout: DispatchTimeInterval, cancelled: Cancellation
+        _ process: Process, through pipes: HelperExchange.Pipes, making copy: ImageDerivative,
+        of url: URL, with copier: ImageCopier, timeout: DispatchTimeInterval, cancelled: Cancellation
     ) -> Bool {
         if exists(copy) { return true }
         guard !cancelled.flag.withLock({ $0 }), let size = pixelSize(of: url),
             Int(max(size.width, size.height)) > copy.edge,
+            let image = try? HelperExchange.contents(of: url, maximum: copier.maximumInputBytes),
+            let request = copier.request(image, copy.edge),
             let exit = try? process.runObservingExit()
         else { return false }
         // A cancel between the check and the launch found nothing running to terminate.
-        if cancelled.flag.withLock({ $0 }) { terminate(process) }
-        let deadline = DispatchWorkItem { terminate(process) }
+        if cancelled.flag.withLock({ $0 }) { HelperExchange.terminate(process) }
+        let deadline = DispatchWorkItem { HelperExchange.terminate(process) }
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout, execute: deadline)
-        exit.wait()
+        let result = HelperExchange.exchange(
+            process, awaiting: exit, through: pipes, sending: request, maximum: copier.maximumOutputBytes)
         deadline.cancel()
-        return process.terminationStatus == 0 && exists(copy)
+        guard case .success(let output) = result, !cancelled.flag.withLock({ $0 }),
+            let png = copier.copy(output)
+        else { return false }
+        return write(png, to: copy)
+    }
+
+    /// Written by the app, not the helper, which can open no path: 0600 in a 0700 folder.
+    private static func write(_ png: Data, to copy: ImageDerivative) -> Bool {
+        var folder = copy.url.deletingLastPathComponent()
+        try? FileManager.default.createDirectory(
+            at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
+        let staged = folder.appending(path: ".\(UUID().uuidString)-staged", directoryHint: .notDirectory)
+        guard FileManager.default.createFile(
+            atPath: staged.path, contents: png, attributes: [.posixPermissions: 0o600])
+        else { return false }
+        guard rename(staged.path, copy.url.path) == 0 else {
+            try? FileManager.default.removeItem(at: staged)
+            return false
+        }
+        return true
     }
 
     private final class Cancellation: Sendable {
         let flag = Mutex(false)
-    }
-
-    /// `terminate()` traps on a process that never launched, so the state has to be asked first.
-    private static func terminate(_ process: Process) {
-        if process.isRunning { process.terminate() }
     }
 
     private static func exists(_ copy: ImageDerivative) -> Bool {

@@ -34,18 +34,32 @@ jobs:
           echo "Using $XCODE_PATH"
           echo "DEVELOPER_DIR=$XCODE_PATH/Contents/Developer" >> "$GITHUB_ENV"
 
-      - name: Build (unsigned)
+      - name: Build (ad-hoc signed)
+        # Ad hoc rather than unsigned, so each target's entitlements are applied and can be checked.
         run: |
           set -o pipefail
           xcodebuild -project Tachy.xcodeproj -scheme Tachy -configuration Debug \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 \
+            -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= build 2>&1 \
             | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" | grep -v "^$" | head -400
 
       - name: Smoke test (launches, stays up, no network, under 100 MB)
         run: |
           APP="$(find build/Build/Products/Debug -maxdepth 1 -name '*.app' | head -n1)"
           [ -n "$APP" ] || { echo "::error::no app bundle was built"; exit 1; }
-          codesign --force --deep --sign - "$APP"
+          # The OCR helper parses untrusted files, so it must be sandboxed with nothing else granted.
+          HELPER="$APP/Contents/Helpers/ClipboardTextHelper"
+          codesign -d --entitlements - --xml "$HELPER" > helper-entitlements.plist 2>/dev/null
+          plutil -p helper-entitlements.plist
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.app-sandbox' helper-entitlements.plist 2>/dev/null)" = true ] ||
+            { echo "::error::ClipboardTextHelper is not signed with com.apple.security.app-sandbox"; exit 1; }
+          EXTRA="$(plutil -convert json -o - helper-entitlements.plist | tr -d '{}' | tr ',' '\n' | cut -d'"' -f2 |
+            grep -v -x -e com.apple.security.app-sandbox -e com.apple.security.get-task-allow -e '' || true)"
+          [ -z "$EXTRA" ] || { echo "::error::ClipboardTextHelper has extra entitlements: $EXTRA"; exit 1; }
+          # Xcode drops the runtime flag from an ad-hoc signature, so the setting is checked instead.
+          xcodebuild -project Tachy.xcodeproj -target ClipboardTextHelper -configuration Debug -showBuildSettings |
+            grep -E '^ +ENABLE_HARDENED_RUNTIME = YES$' ||
+            { echo "::error::ClipboardTextHelper does not enable the hardened runtime"; exit 1; }
+          codesign --verify --deep --strict "$APP"
           open "$APP"
           sleep 20
           PID="$(pgrep -f "$APP/Contents/MacOS/" | head -n1)"

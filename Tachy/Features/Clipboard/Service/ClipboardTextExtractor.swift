@@ -4,8 +4,7 @@ import PDFKit
 import Vision
 
 nonisolated enum ClipboardTextExtractor {
-    static let maximumTextBytes = 32_000
-    private static let maximumFileBytes = 32_000_000
+    static let maximumTextBytes = ClipboardHelperFrame.maximumTextBytes
     private static let maximumPages = 64
     private static let maximumDimension = 4096
     private static let maximumPixels = 2048 * 2048
@@ -15,25 +14,16 @@ nonisolated enum ClipboardTextExtractor {
 
     enum Failure: Error { case unreadable }
 
-    static func extract(at url: URL, isPDF: Bool) async throws -> String {
+    /// Bytes the app read, so nothing here opens a path; its size was capped by the frame.
+    static func extract(_ data: Data, isPDF: Bool) async throws -> String {
         try Task.checkCancellation()
-        let values: URLResourceValues
-        do {
-            values = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
-        } catch CocoaError.fileReadNoSuchFile {
-            // A deleted file is final, while an unreadable one may be allowed later.
-            return ""
-        }
-        guard values.isRegularFile == true, let size = values.fileSize,
-            size <= maximumFileBytes
-        else { return "" }
-        if isPDF { return try await extractPDF(url) }
-        guard let image = autoreleasepool(invoking: { image(at: url) }) else { throw Failure.unreadable }
+        if isPDF { return try await extractPDF(data) }
+        guard let image = autoreleasepool(invoking: { image(from: data) }) else { throw Failure.unreadable }
         return bounded(try await recognize(image))
     }
 
-    private static func image(at url: URL) -> CGImage? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+    private static func image(from data: Data) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
             let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
             let width = properties[kCGImagePropertyPixelWidth] as? Double,
             let height = properties[kCGImagePropertyPixelHeight] as? Double,
@@ -92,8 +82,8 @@ nonisolated enum ClipboardTextExtractor {
             .joined(separator: "\n")
     }
 
-    private static func extractPDF(_ url: URL) async throws -> String {
-        guard let document = PDFDocument(url: url), !document.isLocked else {
+    private static func extractPDF(_ data: Data) async throws -> String {
+        guard let document = PDFDocument(data: data), !document.isLocked else {
             throw Failure.unreadable
         }
         var text = ""

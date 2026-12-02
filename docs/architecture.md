@@ -109,9 +109,11 @@ time; the split is the boundary.
 Clipboard text recognition runs outside the process. `AppCore` owns the indexer;
 the stateless `ClipboardTextWorker` runs one bundled `ClipboardTextHelper` per item, from
 `Contents/Helpers`, and reaps it before returning. Vision's and PDFKit's allocations therefore belong
-to a process that exits, and the helper (which has no database, clipboard or settings access) is
-handed an input path and answers with bounded text down a pipe. Its `thumbnail` mode writes the
-clipboard's downscaled image copies, so a full-size decode stays out of the app unless that fails.
+to a process that exits. The helper runs under the App Sandbox with no other entitlement, so it can
+open no user file and reach no network: the app reads the input itself and writes its bytes to the
+helper's stdin, and the helper answers with one bounded frame on stdout (`ClipboardHelperFrame`).
+Its `thumbnail` mode answers with a downscaled PNG that the app writes 0600, so a full-size decode
+stays out of the app unless that fails.
 
 ## Entry points and windows
 

@@ -195,7 +195,8 @@ run ClipboardThumbnailTests Tachy/Features/Clipboard/Model/ClipboardStore.swift 
                            Tachy/Features/Clipboard/Model/ColorValue.swift \
                            Tachy/Features/Clipboard/Model/ColorFormat.swift \
                            Tachy/Features/Clipboard/Model/ColorSpaces.swift \
-                           Tachy/Platform/ProcessExit.swift \
+                           Tachy/Platform/ProcessExit.swift Tachy/Platform/HelperExchange.swift \
+                           Tachy/Platform/Images/ImageCopier.swift \
                            Tachy/Platform/Images/ImageThumbnail.swift \
                            Tachy/Platform/Images/ThumbnailCache.swift
 run ClipboardSearchTests   Tachy/Features/Clipboard/Model/*.swift Tachy/Platform/Images/ImageDerivative.swift
@@ -203,11 +204,14 @@ run PasteSequenceTests     Tachy/Features/Clipboard/Model/*.swift Tachy/Platform
 run ClipboardPolicyTests   Tachy/Features/Clipboard/Model/ClipboardCapturePolicy.swift \
                            Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift \
                            Tachy/Features/Clipboard/Model/HTMLPlainText.swift
+run ClipboardHelperFrameTests Tachy/Features/Clipboard/Model/ClipboardHelperFrame.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift
 run ClipboardTextTests     Tachy/Features/Clipboard/Model/*.swift Tachy/Platform/Images/ImageDerivative.swift \
                            Tachy/Features/Clipboard/Service/ClipboardTextExtractor.swift \
                            Tachy/Features/Clipboard/Service/ClipboardTextIndexer.swift \
                            Tachy/Features/Clipboard/Service/ClipboardTextWorker.swift \
-                           Tachy/Platform/ProcessExit.swift
+                           Tachy/Platform/ProcessExit.swift Tachy/Platform/HelperExchange.swift \
+                           Tachy/Platform/Images/ImageCopier.swift
 run PasteboardTests        Tachy/Platform/PasteboardFiles.swift \
                            Tachy/Features/Clipboard/Model/ClipboardStore.swift \
                            Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift \
@@ -235,7 +239,10 @@ run index ClipboardFilePerformanceTests \
                            Tachy/Features/Clipboard/Model/HTMLPlainText.swift \
                            Tachy/Features/Clipboard/Model/ClipboardCapturePolicy.swift
 run index ClipboardThumbnailPerformanceTests \
-                           Tachy/Platform/ProcessExit.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardHelperFrame.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift \
+                           Tachy/Platform/ProcessExit.swift Tachy/Platform/HelperExchange.swift \
+                           Tachy/Platform/Images/ImageCopier.swift \
                            Tachy/Platform/Images/ImageThumbnail.swift \
                            Tachy/Platform/Images/ImageDerivative.swift \
                            Tachy/Platform/Images/ThumbnailCache.swift

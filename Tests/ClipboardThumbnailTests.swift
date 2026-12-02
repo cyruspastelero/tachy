@@ -42,7 +42,7 @@ struct ClipboardThumbnailTests {
         else { return fail("\(way): the adopted image has a row copy") }
         let helper = script(in: dir, sleeping: 0.6)
 
-        let making = Task { await ImageThumbnail.makeCopy(copy, of: url, helper: helper) }
+        let making = Task { await ImageThumbnail.makeCopy(copy, of: url, with: helper) }
         try? await Task.sleep(for: .milliseconds(200))
         delete(store, item)
         if way == "removing" {
@@ -66,7 +66,7 @@ struct ClipboardThumbnailTests {
         var copies: [URL] = []
         for item in [jpeg, png] {
             guard let url = store.imageURL(for: item), let copy = ImageDerivative.covering(url, maxPixel: 64),
-                await ImageThumbnail.makeCopy(copy, of: url, helper: helper)
+                await ImageThumbnail.makeCopy(copy, of: url, with: helper)
             else { return fail("each image gets its own copy") }
             copies.append(copy.url)
         }
@@ -88,10 +88,10 @@ struct ClipboardThumbnailTests {
         let start = ContinuousClock.now
         let made = await ImageThumbnail.makeCopy(
             ImageDerivative.covering(stuck, maxPixel: 64)!, of: stuck,
-            helper: script(in: dir, sleeping: 30), timeout: .milliseconds(300))
+            with: script(in: dir, sleeping: 30), timeout: .milliseconds(300))
         expect(!made && start.duration(to: .now) < .seconds(5), "a stuck helper times out")
         let after = await ImageThumbnail.makeCopy(
-            ImageDerivative.covering(next, maxPixel: 64)!, of: next, helper: script(in: dir, sleeping: 0))
+            ImageDerivative.covering(next, maxPixel: 64)!, of: next, with: script(in: dir, sleeping: 0))
         expect(after, "the queue makes the next copy after a timeout")
     }
 
@@ -103,7 +103,7 @@ struct ClipboardThumbnailTests {
         let helper = script(in: dir, sleeping: 30)
         let making = Task {
             await ImageThumbnail.makeCopy(
-                ImageDerivative.covering(stuck, maxPixel: 64)!, of: stuck, helper: helper)
+                ImageDerivative.covering(stuck, maxPixel: 64)!, of: stuck, with: helper)
         }
         try? await Task.sleep(for: .milliseconds(300))
         let start = ContinuousClock.now
@@ -111,7 +111,7 @@ struct ClipboardThumbnailTests {
         let made = await making.value
         expect(!made && start.duration(to: .now) < .seconds(5), "cancelling ends the helper")
         let after = await ImageThumbnail.makeCopy(
-            ImageDerivative.covering(next, maxPixel: 64)!, of: next, helper: script(in: dir, sleeping: 0))
+            ImageDerivative.covering(next, maxPixel: 64)!, of: next, with: script(in: dir, sleeping: 0))
         expect(after, "the queue makes the next copy after a cancel")
     }
 
@@ -120,7 +120,7 @@ struct ClipboardThumbnailTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let shown = image("a.png", color: .systemRed, in: dir)
         let scrolledAway = image("b.png", color: .systemBlue, in: dir)
-        let missing = dir.appendingPathComponent("missing-helper")
+        let missing = copier(dir.appendingPathComponent("missing-helper"))
         let fallback = await ImageThumbnail.loadAsync(shown, maxPixel: 64, copyingWith: missing)
         expect(fallback != nil, "a failed copy falls back to decoding the original")
         let cancelled = Task { () -> Bool in
@@ -139,7 +139,7 @@ struct ClipboardThumbnailTests {
             at: ImageDerivative.folder(beside: url), withIntermediateDirectories: true)
         try? Data("not a png".utf8).write(to: copy.url)
         let image = await ImageThumbnail.loadAsync(
-            url, maxPixel: 64, copyingWith: dir.appendingPathComponent("missing-helper"))
+            url, maxPixel: 64, copyingWith: copier(dir.appendingPathComponent("missing-helper")))
         ImageDerivative.queue.sync {}
         expect(image != nil, "an unreadable copy falls back to the original")
         let dropped = !FileManager.default.fileExists(atPath: copy.url.path)
@@ -148,18 +148,25 @@ struct ClipboardThumbnailTests {
 
     // MARK: - Fixtures
 
-    /// Stand-in helper: reads the source first and writes the copy last, as the real one does.
-    static func script(in dir: URL, sleeping seconds: Double) -> URL {
+    /// Stand-in helper: reads its whole input first and answers last, as the real one does.
+    static func script(in dir: URL, sleeping seconds: Double) -> ImageCopier {
         let url = dir.appendingPathComponent("helper-\(UUID().uuidString).sh")
         let body = """
             #!/bin/sh
-            read=$(mktemp) && cp "$2" "$read" || exit 1
-            sleep \(seconds)
-            mkdir -p "$(dirname "$3")" && mv "$read" "$3"
+            read=$(mktemp) && cat > "$read" || exit 1
+            sleep \(seconds) > /dev/null
+            cat "$read"
             """
         try? body.write(to: url, atomically: true, encoding: .utf8)
         try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
-        return url
+        return copier(url)
+    }
+
+    /// Passes the image through unchanged, so a copy shows exactly the source it was made from.
+    static func copier(_ executable: URL) -> ImageCopier {
+        ImageCopier(
+            executable: executable, maximumInputBytes: 1 << 24, maximumOutputBytes: 1 << 24,
+            request: { image, _ in image }, copy: { output in output })
     }
 
     /// Wider than the row copy's edge, so a copy is due; JPEG or PNG by extension.

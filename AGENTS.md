@@ -50,7 +50,7 @@ system-wide chord, and HIToolbox's TIS APIs remain the public input-source mecha
 | `Tests/`              | the standalone harnesses: one Swift file each, no XCTest target                               |
 | `Scripts/`            | every executable script: test runner, data generators, packaging, linting, editor setup       |
 | `Config/`             | `Tachy.xcconfig`, which includes an optional, git-ignored `Local.xcconfig` for Debug signing  |
-| `.github/workflows/`  | `ci.yml`: unsigned Debug build, harnesses and the purity grep on the `xcode-27` runner        |
+| `.github/workflows/`  | `ci.yml`: ad-hoc signed Debug build, helper sandbox check, harnesses and the purity grep      |
 
 | Read it before you                                         | Doc                                                          |
 | ---------------------------------------------------------- | ------------------------------------------------------------ |
