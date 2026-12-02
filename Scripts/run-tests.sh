@@ -200,7 +200,8 @@ run ClipboardThumbnailTests Tachy/Features/Clipboard/Model/ClipboardStore.swift 
 run ClipboardSearchTests   Tachy/Features/Clipboard/Model/*.swift Tachy/Platform/Images/ImageDerivative.swift
 run PasteSequenceTests     Tachy/Features/Clipboard/Model/*.swift Tachy/Platform/Images/ImageDerivative.swift
 run ClipboardPolicyTests   Tachy/Features/Clipboard/Model/ClipboardCapturePolicy.swift \
-                           Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift
+                           Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift \
+                           Tachy/Features/Clipboard/Model/HTMLPlainText.swift
 run ClipboardTextTests     Tachy/Features/Clipboard/Model/*.swift Tachy/Platform/Images/ImageDerivative.swift \
                            Tachy/Features/Clipboard/Service/ClipboardTextExtractor.swift \
                            Tachy/Features/Clipboard/Service/ClipboardTextIndexer.swift \
@@ -216,6 +217,7 @@ run PasteboardTests        Tachy/Platform/PasteboardFiles.swift \
                            Tachy/Features/Clipboard/Model/ColorFormat.swift \
                            Tachy/Features/Clipboard/Model/ColorSpaces.swift \
                            Tachy/Features/Clipboard/Service/ClipboardManager.swift \
+                           Tachy/Features/Clipboard/Model/HTMLPlainText.swift \
                            Tachy/Features/Clipboard/Model/ClipboardCapturePolicy.swift \
                            Tachy/Features/Clipboard/Service/Paster.swift
 run index ClipboardFilePerformanceTests \
@@ -229,6 +231,7 @@ run index ClipboardFilePerformanceTests \
                            Tachy/Features/Clipboard/Model/ColorFormat.swift \
                            Tachy/Features/Clipboard/Model/ColorSpaces.swift \
                            Tachy/Features/Clipboard/Service/ClipboardManager.swift \
+                           Tachy/Features/Clipboard/Model/HTMLPlainText.swift \
                            Tachy/Features/Clipboard/Model/ClipboardCapturePolicy.swift
 run index ClipboardThumbnailPerformanceTests \
                            Tachy/Platform/ProcessExit.swift \

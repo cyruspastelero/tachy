@@ -16,6 +16,10 @@ struct ClipboardPolicyTests {
         oversizedImagesAreRefused()
         oversizedRichTextIsRefused()
         imageHistoryEvictsOldestUnpinnedFirst()
+        htmlBecomesItsVisibleText()
+        htmlScriptsStylesAndCommentsAreDropped()
+        htmlEntitiesAreDecoded()
+        htmlSubresourcesAreNeverFetched()
 
         print("\(passes)/\(passes + failures) passed")
         if failures > 0 { exit(1) }
@@ -122,6 +126,58 @@ struct ClipboardPolicyTests {
         expect(
             ClipboardPayloadPolicy.imageHistoryBudget == 500 * 1024 * 1024,
             "image history is capped at 500 MB")
+    }
+
+    // MARK: - HTML
+
+    static func htmlBecomesItsVisibleText() {
+        expect(
+            HTMLPlainText.text(from: "<p>Hello <b>bold</b>  world</p><p>Second</p>")
+                == "Hello bold world\nSecond",
+            "tags go, words stay, and blocks become lines")
+        expect(
+            HTMLPlainText.text(from: "one<br>two<br/>three") == "one\ntwo\nthree",
+            "a line break is a line break")
+        expect(
+            HTMLPlainText.text(from: "<ul><li>a</li><li>b</li></ul>") == "a\nb",
+            "list items are lines")
+        expect(
+            HTMLPlainText.text(from: "  <div>\n\n  spaced \t out  </div> ") == "spaced out",
+            "runs of whitespace collapse and the ends are trimmed")
+        expect(HTMLPlainText.text(from: "a < b and c > d") == "a < b and c > d", "a bare < is text")
+        expect(
+            HTMLPlainText.text(from: Data("<span>ok</span>".utf8)) == "ok",
+            "UTF-8 data reads the same as a string")
+    }
+
+    static func htmlScriptsStylesAndCommentsAreDropped() {
+        let html = """
+            <html><head><title>T</title><style>p { color: red }</style>
+            <script>alert("x < y")</script></head>
+            <body><!-- hidden --><p>shown</p><SCRIPT type="x">steal()</SCRIPT></body></html>
+            """
+        let text = HTMLPlainText.text(from: html)
+        expect(text == "T\nshown", "script, style and comments leave no text, got \(text)")
+    }
+
+    static func htmlEntitiesAreDecoded() {
+        expect(
+            HTMLPlainText.text(from: "Tom &amp; Jerry &lt;3 &quot;hi&quot; &#39;x&#39; &#x41;&nbsp;B")
+                == "Tom & Jerry <3 \"hi\" 'x' A B",
+            "named, decimal and hex entities decode")
+        expect(
+            HTMLPlainText.text(from: "&bogus; &#xZZ; &#99999999;") == "&bogus; &#xZZ; &#99999999;",
+            "an unknown or invalid entity is left as written")
+    }
+
+    static func htmlSubresourcesAreNeverFetched() {
+        let html = """
+            <img src="http://127.0.0.1:9/pixel.gif"><link rel="stylesheet" href="http://127.0.0.1:9/x.css">
+            <iframe src="http://127.0.0.1:9/"></iframe>Caption
+            """
+        expect(
+            HTMLPlainText.text(from: html) == "Caption",
+            "images, stylesheets and frames are only tags: a pure function has nothing to fetch")
     }
 
     // MARK: - Harness
