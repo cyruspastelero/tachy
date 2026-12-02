@@ -603,7 +603,7 @@ struct AIProvidersPanel: View {
         do {
             for connection in settings.connections {
                 let key = try keyStore.secret(for: connection.id, boundTo: connection.baseURL)
-                statuses[connection.id] = if case .value = key { true } else { false }
+                statuses[connection.id] = key != .missing && key != .unbound
                 if try !boundHeaders(of: connection).isEmpty { withHeaders.insert(connection.id) }
             }
             keyError = false
