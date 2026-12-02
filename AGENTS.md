@@ -1,9 +1,12 @@
 # Tachy
 
-A native macOS menu-bar launcher: fuzzy app launcher, global and per-app hotkeys, a text/image
-clipboard history, an inline calculator and snippets.
+A lite, security-first macOS menu-bar launcher, forked from Tinycast (AGPL-3.0) and cut down: fuzzy
+app launcher, global and per-app hotkeys with a Hyper Key, an opt-in text/image clipboard history, an
+inline calculator, snippets, system actions, quick actions, and AI chat (Apple Intelligence on device,
+or an HTTP endpoint the user configures: OpenAI-compatible such as LiteLLM or Ollama first, https or
+localhost only, the key in Keychain). No extensions, sync, updater or URL schemes.
 SwiftUI + AppKit, running as an accessory with no Dock icon (`LSUIElement`). Zero third-party
-dependencies.
+dependencies. Repo: github.com/cyruspastelero/tachy.
 
 ## Posture: modern-first, always
 
@@ -35,17 +38,19 @@ system-wide chord, and HIToolbox's TIS APIs remain the public input-source mecha
 
 ## Where things are
 
-| Folder                   | Holds                                                                                   |
-| ------------------------ | --------------------------------------------------------------------------------------- |
-| `Tachy/App/`          | `@main`, the process roles, `AppDelegate`, `AppCore` (the composition root)             |
-| `Tachy/DesignSystem/` | shared visual primitives; `Theme.swift` is the only design-token source                 |
-| `Tachy/Platform/`     | system shims: `Permissions`, `AppPaths`, `Signposts`, `NotificationToken`, …            |
-| `Tachy/Palette/`      | the palette shell: panel, window controller, `RootPaletteView`, `PaletteScreen`         |
-| `Tachy/Windows/`      | the non-palette AppKit surfaces: `Dialog/`, `HUD/`, `About/`, `AppWindowController`     |
-| `Tachy/Features/`     | one folder per feature; larger ones split `Model/` `Service/` `UI/` `Settings/`         |
-| `Tachy/Migrations/`   | one-shot repairs of state an older release left behind, each deleted after one release  |
-| `Tests/`                 | the standalone harnesses: one Swift file each, no XCTest target                         |
-| `Scripts/`               | every executable script: test runner, data generators, packaging, linting, editor setup |
+| Folder                | Holds                                                                                         |
+| --------------------- | --------------------------------------------------------------------------------------------- |
+| `Tachy/App/`          | `@main`, the process roles, `AppDelegate`, `AppCore` (the composition root)                   |
+| `Tachy/DesignSystem/` | shared visual primitives; `Theme.swift` is the only design-token source                       |
+| `Tachy/Platform/`     | system shims: `Permissions`, `AppPaths`, `Signposts`, `NotificationToken`, …                  |
+| `Tachy/Palette/`      | the palette shell: panel, window controller, `RootPaletteView`, `PaletteScreen`               |
+| `Tachy/Windows/`      | the non-palette AppKit surfaces: `Dialog/`, `HUD/`, `About/`, `AppWindowController`           |
+| `Tachy/Features/`     | one folder per feature; larger ones split `Model/` `Service/` `UI/` `Settings/`               |
+| `Tachy/Migrations/`   | one-shot repairs of persisted state, each deleted after one release; absent when none is live |
+| `Tests/`              | the standalone harnesses: one Swift file each, no XCTest target                               |
+| `Scripts/`            | every executable script: test runner, data generators, packaging, linting, editor setup       |
+| `Config/`             | `Tachy.xcconfig`, which includes an optional, git-ignored `Local.xcconfig` for Debug signing  |
+| `.github/workflows/`  | `ci.yml`: unsigned Debug build, harnesses and the purity grep on the `xcode-27` runner        |
 
 | Read it before you                                         | Doc                                                          |
 | ---------------------------------------------------------- | ------------------------------------------------------------ |
@@ -56,7 +61,7 @@ system-wide chord, and HIToolbox's TIS APIs remain the public input-source mecha
 | add or restyle any view                                    | [ui.md](docs/ui.md)                                          |
 | touch one feature's internals                              | [features/](docs/features/) (each opens with its invariants) |
 | remove or rename anything persisted                        | [migrations.md](docs/migrations.md)                          |
-| package or ship a build                                    | [release.md](docs/release.md)                                |
+| package a build, or touch CI or signing                    | [release.md](docs/release.md), [signing.md](docs/signing.md) |
 
 ## Non-negotiables
 
@@ -78,7 +83,7 @@ feature's doc, under its own `## Invariants`.
   model values shared across isolation boundaries are `Sendable`, and exclusive ownership transfer
   uses `sending`. Heavy or IO-bound work goes off-main. Prefer `@concurrent` async functions when work
   must leave the caller's actor; use `Task.detached` when an independent task is needed. Do not add a
-  second actor.
+  custom actor.
 - **Async results can become stale across suspension.** Before applying them, validate cancellation,
   operation identity and destination where they can change. Long-lived work has an owner and teardown;
   detached or callback-backed work owned by a caller follows that caller's cancellation.
@@ -91,9 +96,10 @@ feature's doc, under its own `## Invariants`.
   goes through `DialogController`, a report through a HUD via `HUDPresenter`. The Settings window is
   the one exception: a stock titled window, its panes ask with SwiftUI's `confirmationDialog` or
   `alert`, which present as a sheet on it.
-- **A networked feature fetches on a private `.ephemeral`, `urlCache = nil` session**, never
-  `URLSession.shared`, so its own cache file stays the only copy on disk. `HTTPAIProvider` is the
-  reference: copy it rather than inventing a second shape. A flag that grants a capability is never
+- **AI chat is the only networked feature.** It talks only to the endpoint the user configured, which
+  `AIEndpointPolicy` holds to https, or plain http to localhost; the key lives in Keychain. It fetches
+  on a private `.ephemeral`, `urlCache = nil` session, never `URLSession.shared`, so nothing is cached
+  on disk. `HTTPAIProvider` is the reference: copy it rather than inventing a second shape. A flag that grants a capability is never
   carried by `settings.json`: `snippetsEnabled` has no key there, so an import cannot grant keystroke
   listening. A privacy key the file does carry can only tighten from it (`SettingsFilePrivacyPolicy`).
 - **Process, AppleScript and network APIs stay on an allow-list.** `SecurityBoundaryTests` fails when
@@ -102,8 +108,9 @@ feature's doc, under its own `## Invariants`.
 - **`AppEntry.Kind` is the only thing that says what an entry is.** One case per launcher section and
   per `VisibilityStore` category; never re-derive a category by sniffing an entry ID. Which _pane_
   lists a command is a separate fact, and `SettingsTab.ownedCommands` is the only place that states it.
-- **Generated files are never hand-edited.** `CurrencyData.generated.swift` comes from `node Scripts/gen-currencies.js`,
-  and `CountryZoneData.generated.swift` from `node Scripts/gen-countries.js`.
+- **Generated files are never hand-edited.** `CurrencyData.generated.swift` comes from
+  `node Scripts/gen-currencies.js <rates.json>`, and `CountryZoneData.generated.swift` from
+  `node Scripts/gen-countries.js`. The currency table only names currencies; nothing converts them.
 - **`DesignSystem/Scrolling/EdgeDissolve.swift` and `ThinScrollbar.swift` are off-limits.** Both are
   tuned by eye against the palette's floating bars, so any edit is a visual regression. Needing to touch
   one to fix a scroll bug means the real fix belongs elsewhere.
