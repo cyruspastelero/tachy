@@ -62,8 +62,17 @@ xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug COD
 The project and scheme still carry their old names until the rename lands. Every push is built and
 tested on GitHub's macOS 26 runner.
 
+## Credits
+
+Tachy is built on [Tinycast](https://github.com/abue-ammar/tinycast) by
+[Abue Ammar](https://github.com/abue-ammar) and its contributors. The launcher, calculator,
+clipboard, snippets, hotkeys, settings and design system all come from their work. Tachy trims it
+down and hardens it. Thank you to everyone who built it.
+
+Tachy also carries code and assets from other open-source projects, each listed with its license in
+[NOTICE.md](NOTICE.md).
+
 ## License
 
-AGPL-3.0. Tachy is a fork of [Tinycast](https://github.com/abue-ammar/tinycast) by Abue Ammar,
-whose copyright notice is kept in [LICENSE](LICENSE) and third-party credits in
+[AGPL-3.0](LICENSE), the same license as Tinycast. Copyright notices for both projects are in
 [NOTICE.md](NOTICE.md). Tachy is a separate project and isn't affiliated with or endorsed by Tinycast.
