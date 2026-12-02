@@ -76,6 +76,9 @@ targets:
     sources:
       - Tachy/Features/Clipboard/Service/ClipboardTextExtractor.swift
       - Tachy/Features/Clipboard/Service/ClipboardTextHelper.swift
+      - Tachy/Features/Clipboard/Model/ClipboardHelperFrame.swift
+      - Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift
+      - Tachy/Platform/PipeFraming.swift
     configFiles:
       Debug: Config/Tachy.xcconfig
     settings:
@@ -84,3 +87,11 @@ targets:
         EXECUTABLE_NAME: ClipboardTextHelper
         PRODUCT_MODULE_NAME: ClipboardTextHelper
         SKIP_INSTALL: YES
+        # It parses untrusted images and PDFs, so it runs sandboxed in every configuration.
+        CODE_SIGN_ENTITLEMENTS: Tachy/ClipboardTextHelper.entitlements
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_DEBUG_DYLIB: NO
+        # The embedded Info.plist names the signature, and so the sandbox container, per channel.
+        PRODUCT_BUNDLE_IDENTIFIER: "$(TACHY_BUNDLE_IDENTIFIER).clipboard-text-helper"
+        GENERATE_INFOPLIST_FILE: YES
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES

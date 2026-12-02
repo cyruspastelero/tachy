@@ -141,11 +141,13 @@
 		45F3065F49D3F08EACB87835 /* AppCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD2AF57246D5271784DE2778 /* AppCore.swift */; };
 		466FB85C426198FC7609D7CB /* RelaunchRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 320EFC9C6AAC1DB1D55E1D4C /* RelaunchRunner.swift */; };
 		475FC2B8C908A24728761D0D /* LauncherList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EE70166EEE2C06B73E0E596 /* LauncherList.swift */; };
+		47A615909D619CFC88B5D53D /* ClipboardHelperFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75DEED057D4893AEDC71E75E /* ClipboardHelperFrame.swift */; };
 		483B44DDDC2A4FEECB8546D0 /* HyperKeyTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 137D708A950327B63C9E3F7E /* HyperKeyTap.swift */; };
 		4872DD66FEA92231D4871BAF /* ClipboardCapturePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90672FD768D0B909FBD32491 /* ClipboardCapturePolicy.swift */; };
 		49A715654A9B1294638770DF /* MathLayoutEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42055D8D403BC2B336AEFE87 /* MathLayoutEngine.swift */; };
 		4A08BB0BC4E91E39CB86CDC9 /* FallbackActionsMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2C23DA4268DE3DC9FF06F94 /* FallbackActionsMenu.swift */; };
 		4A167514E91ED6C7E70BD361 /* ProcessRole.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32909DDC271622C512EC69AE /* ProcessRole.swift */; };
+		4A8B3B7EB8A51A8E33A04C42 /* ClipboardHelperFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75DEED057D4893AEDC71E75E /* ClipboardHelperFrame.swift */; };
 		4B550A9D7369845FDF57FA07 /* LauncherSettingsFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E0943FB8D7055D1272E0387 /* LauncherSettingsFile.swift */; };
 		4BCCF49A241AB7A9492B0B18 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A96E25F0A179B54335D95640 /* Assets.xcassets */; };
 		4C1BF95474FDA0712F2DB93C /* AIChatState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30FA928435B1865C7503BCE7 /* AIChatState.swift */; };
@@ -225,6 +227,7 @@
 		74486DF979C0C011653F9055 /* CalcText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F7F05C052E079EBB83532B7 /* CalcText.swift */; };
 		7471D90B3F09FEEF50BFCCAD /* FallbacksSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 606652FDCE1AD56D3A713EBD /* FallbacksSettingsView.swift */; };
 		74E76A7ED06DF7EB7986B66A /* HotKeyAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B3303C384F3CCF6C57C1120 /* HotKeyAction.swift */; };
+		75501326DBE355A305E0E365 /* HelperExchange.swift in Sources */ = {isa = PBXBuildFile; fileRef = 520423EEF97423B946242347 /* HelperExchange.swift */; };
 		7595C22CF390119C69CDFAAA /* AIConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CFFC19763BC58B34D1769FB /* AIConnection.swift */; };
 		75F3F22CD6E04AE46A34A8D9 /* CalcFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E540F7BC1A7CD70B013BF8A /* CalcFormatter.swift */; };
 		76E190F45B2E5CCBF9D72073 /* LaunchedExecutable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 295EC31B117F22E852D04DB4 /* LaunchedExecutable.swift */; };
@@ -339,6 +342,7 @@
 		B115E7E2D0105D720A9C976D /* LinkDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F574451413C17FABAF89C76 /* LinkDestination.swift */; };
 		B17BEE653E0F1CE6DA9F0D7E /* PaletteFilterAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FD56C734B196F61AE52AB9A /* PaletteFilterAction.swift */; };
 		B1A8FF9E0EBC40D0D2BEFC89 /* SettingsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95F6BBF8EB6FEF8BA17E5FAD /* SettingsApp.swift */; };
+		B1BED9A8AA54CA694E571412 /* ImageCopier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B8887ADE1D8BD2A8EF96F8 /* ImageCopier.swift */; };
 		B245658C7ECFCC6662D2C6D7 /* HotKeyAction+EntryID.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3E135AEFEC29D3102421B01 /* HotKeyAction+EntryID.swift */; };
 		B352F94A58F45390C6817262 /* AppAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE101C660704066C320BB00D /* AppAppearance.swift */; };
 		B400698D5161EAD7A6267B07 /* QuickActionFailure.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56082C154CE0EF7332A121B4 /* QuickActionFailure.swift */; };
@@ -371,6 +375,7 @@
 		C9B5106F4142956F0CA924FC /* TextTranslator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D0A65CE32EB7722CED8B8E2 /* TextTranslator.swift */; };
 		CA26431AFC61D66B91FF8F3C /* QuickActionSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56A41F9F4F89EBF0BD1C7AC2 /* QuickActionSettings.swift */; };
 		CA774C5A3A8EC56DA3CA57A3 /* CalcCurrency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 336AFB7EA54D99FC1D2BCE6C /* CalcCurrency.swift */; };
+		CA84346B2777FE56F65D2CA0 /* PipeFraming.swift in Sources */ = {isa = PBXBuildFile; fileRef = 172FE625E58D4A611B1ADF97 /* PipeFraming.swift */; };
 		CADA1CA5D9ECE60201EAAC5F /* CalcUnits.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC6B0D93008C15F7361D0E65 /* CalcUnits.swift */; };
 		CB059C359836E8DCD8F88F93 /* AIModelSelectionRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E2170C6295BDA37B9351543 /* AIModelSelectionRows.swift */; };
 		CB7EA58B2AFA487A532488CB /* SettingsCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CC4092BD0B517EFBF31A6EA /* SettingsCoordinator.swift */; };
@@ -426,6 +431,7 @@
 		E337698AE05840327ECEB9F6 /* PasteSequence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A157F0D6A1F73FCC9B27898 /* PasteSequence.swift */; };
 		E38E2AF9165F28C626BBFC0C /* PaletteDropGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6CF8CF9A1E7D9B8E85013C7 /* PaletteDropGuideView.swift */; };
 		E53342576F6F82AE6305478A /* LauncherItemsTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 064021C588307C603CECE667 /* LauncherItemsTable.swift */; };
+		E5B34AD6A5F390F7D96F8959 /* ClipboardPayloadPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE479674BBA364B087357E6C /* ClipboardPayloadPolicy.swift */; };
 		E719719CDC39E9D3F6F3B122 /* AppIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 569F259D08CE97471C30ECA2 /* AppIndex.swift */; };
 		E7577736C9BB100F8B95DEB0 /* PaletteEscapeAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = C12D46E95671169E6A71A764 /* PaletteEscapeAction.swift */; };
 		E7DC72A7782C36E589ACD286 /* RegionNumberFormatMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E527C880EF333A6B9E948689 /* RegionNumberFormatMonitor.swift */; };
@@ -573,6 +579,7 @@
 		245E4125DDBDFB1C9F2BCDDF /* CalcStatistics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalcStatistics.swift; sourceTree = "<group>"; };
 		247DFAE5467B275E894C4FB0 /* ChatPresetStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatPresetStore.swift; sourceTree = "<group>"; };
 		249C943DBAFAC40CF9057AE1 /* FrontmostApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrontmostApp.swift; sourceTree = "<group>"; };
+		25B8887ADE1D8BD2A8EF96F8 /* ImageCopier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageCopier.swift; sourceTree = "<group>"; };
 		25D15240952AEDC3B84E12E1 /* LauncherItemsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LauncherItemsSection.swift; sourceTree = "<group>"; };
 		25E8FCA90B9E9409CF126B91 /* ProcessExit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessExit.swift; sourceTree = "<group>"; };
 		2772DC2A6B3244D7E529FDE4 /* SettingsFileKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsFileKey.swift; sourceTree = "<group>"; };
@@ -662,6 +669,7 @@
 		51171D28883D50315F0A8D83 /* InjectableTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InjectableTextView.swift; sourceTree = "<group>"; };
 		512AFA04167A7A612FF0E41B /* PaletteRowIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaletteRowIndex.swift; sourceTree = "<group>"; };
 		51AAAA9F253976780B54B4C6 /* SystemIconTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemIconTheme.swift; sourceTree = "<group>"; };
+		520423EEF97423B946242347 /* HelperExchange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelperExchange.swift; sourceTree = "<group>"; };
 		52C8B08083869C8CBC302F07 /* MathBox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MathBox.swift; sourceTree = "<group>"; };
 		53797BF19E3468AED3C655C6 /* QuickActionPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickActionPanel.swift; sourceTree = "<group>"; };
 		53908A3D325AD6A2D768AB99 /* ChatPresetEditorPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatPresetEditorPanel.swift; sourceTree = "<group>"; };
@@ -729,11 +737,13 @@
 		71A5A6D982F9AD6D4FBC1215 /* SearchScopes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchScopes.swift; sourceTree = "<group>"; };
 		72105331D50B191F39054575 /* GlassEffectView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassEffectView.swift; sourceTree = "<group>"; };
 		731C6C891D8F4F2A166DECF6 /* Appearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Appearance.swift; sourceTree = "<group>"; };
+		736E8E2C833EA221F572A92E /* ClipboardTextHelper.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ClipboardTextHelper.entitlements; sourceTree = "<group>"; };
 		73730E3AFDED9AE572CA64AF /* ChatHistoryScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatHistoryScreen.swift; sourceTree = "<group>"; };
 		738A11266DCEC21FF894A602 /* SettingsRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRootView.swift; sourceTree = "<group>"; };
 		73F4BCDD5FE648E8AA0F64A9 /* ChatFind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatFind.swift; sourceTree = "<group>"; };
 		74EB267611568ED05B605678 /* QuickActionResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickActionResultView.swift; sourceTree = "<group>"; };
 		75C624BDD4F966D2B290BEE4 /* ClipboardTextExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardTextExtractor.swift; sourceTree = "<group>"; };
+		75DEED057D4893AEDC71E75E /* ClipboardHelperFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardHelperFrame.swift; sourceTree = "<group>"; };
 		75EA3F56F446B2E528DAF3BE /* KeychainSecretStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainSecretStore.swift; sourceTree = "<group>"; };
 		762A406587A2C8EDB412C57B /* CalcToken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalcToken.swift; sourceTree = "<group>"; };
 		7637BE1929B489084ABC8884 /* AIProviderFailure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIProviderFailure.swift; sourceTree = "<group>"; };
@@ -1093,6 +1103,7 @@
 				90672FD768D0B909FBD32491 /* ClipboardCapturePolicy.swift */,
 				E88D09E59EE5054587D802E2 /* ClipboardFileKind.swift */,
 				F59AAA126019AF465E3F4008 /* ClipboardFilter.swift */,
+				75DEED057D4893AEDC71E75E /* ClipboardHelperFrame.swift */,
 				EE479674BBA364B087357E6C /* ClipboardPayloadPolicy.swift */,
 				943BCF7883D95A1C08EECB49 /* ClipboardStore.swift */,
 				7F3A10F5BFBAF3DE0B84FB44 /* ClipDragPayload.swift */,
@@ -1558,6 +1569,7 @@
 				35D305816A16D7B1469CD1AA /* FolderPicker.swift */,
 				249C943DBAFAC40CF9057AE1 /* FrontmostApp.swift */,
 				87BB0DC22B0DE66E90205A3D /* HealthTicker.swift */,
+				520423EEF97423B946242347 /* HelperExchange.swift */,
 				0732B99D66CBA3D83CDB20F1 /* HIDEventSystem.swift */,
 				82910BE9E6C94464A3DF3A1E /* InputSourceSwitcher.swift */,
 				75EA3F56F446B2E528DAF3BE /* KeychainSecretStore.swift */,
@@ -1626,6 +1638,7 @@
 				4DA7B2C2DBC73EB7E62B559A /* FilePreviewThumbnail.swift */,
 				7F8016CA7FB759EC71326E2C /* IconCache.swift */,
 				98F31B46527A5605FC489EE2 /* IconStyleMonitor.swift */,
+				25B8887ADE1D8BD2A8EF96F8 /* ImageCopier.swift */,
 				159A2DC8163A04C244536B1B /* ImageDerivative.swift */,
 				BC628890EA0178A43C2D7058 /* ImageThumbnail.swift */,
 				51AAAA9F253976780B54B4C6 /* SystemIconTheme.swift */,
@@ -1706,6 +1719,7 @@
 				491D4C38DF37464E074097F7 /* Resources */,
 				AA8B78BE17CB0C62AB8E5D79 /* Windows */,
 				A96E25F0A179B54335D95640 /* Assets.xcassets */,
+				736E8E2C833EA221F572A92E /* ClipboardTextHelper.entitlements */,
 				65F97ED086E484E706E95989 /* Info.plist */,
 				0BE0E20C56E3FE2A30512F77 /* Tachy.entitlements */,
 				191A74B1387FB42DC43F3470 /* tachy.icon */,
@@ -2208,6 +2222,7 @@
 				282AE52CAEBB345EE427659B /* ClipboardFileKind.swift in Sources */,
 				7F3397BF3ED76A290CED1E01 /* ClipboardFilter.swift in Sources */,
 				3D5F9F1BF09F68A624FAED82 /* ClipboardFilterButton.swift in Sources */,
+				4A8B3B7EB8A51A8E33A04C42 /* ClipboardHelperFrame.swift in Sources */,
 				E24A84405CEE1023E9DBE5CD /* ClipboardManager.swift in Sources */,
 				F155C3D1C546B8C6EB210C81 /* ClipboardPayloadPolicy.swift in Sources */,
 				F6435ABC8958CD0F860269EE /* ClipboardScreen.swift in Sources */,
@@ -2276,6 +2291,7 @@
 				A05BC0E18A8686A8B62F63EB /* HUDPanel.swift in Sources */,
 				7D807C0FBD5E43B6F66A206E /* HUDPresenter.swift in Sources */,
 				C884C38AE7821893D3BBEFA7 /* HealthTicker.swift in Sources */,
+				75501326DBE355A305E0E365 /* HelperExchange.swift in Sources */,
 				B245658C7ECFCC6662D2C6D7 /* HotKeyAction+EntryID.swift in Sources */,
 				74E76A7ED06DF7EB7986B66A /* HotKeyAction.swift in Sources */,
 				5A66C79C49A5AE4517984E89 /* HotKeyBinding.swift in Sources */,
@@ -2298,6 +2314,7 @@
 				97BF080DCB3DE1E52819C407 /* IconStyleMonitor.swift in Sources */,
 				27BFB345D5E72C11BF8C698E /* IconTile.swift in Sources */,
 				D03C215D4F86B3669AD3DF92 /* IconTint.swift in Sources */,
+				B1BED9A8AA54CA694E571412 /* ImageCopier.swift in Sources */,
 				D78A582556BE514ECF70708A /* ImageDerivative.swift in Sources */,
 				8DE0BC0752383FD8FAF10132 /* ImageThumbnail.swift in Sources */,
 				29CE5755C4C3F55E9B47643A /* InProcessInjection.swift in Sources */,
@@ -2525,8 +2542,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				47A615909D619CFC88B5D53D /* ClipboardHelperFrame.swift in Sources */,
+				E5B34AD6A5F390F7D96F8959 /* ClipboardPayloadPolicy.swift in Sources */,
 				8569DA8D85AF37F6F6C4A459 /* ClipboardTextExtractor.swift in Sources */,
 				4DE7A83E4F98583AEE95FB03 /* ClipboardTextHelper.swift in Sources */,
+				CA84346B2777FE56F65D2CA0 /* PipeFraming.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -2545,13 +2565,18 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 2C1651E4ACE0013DAC37C700 /* Tachy.xcconfig */;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Tachy/ClipboardTextHelper.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
 				EXECUTABLE_NAME = ClipboardTextHelper;
+				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ph.pastelero.tachy.ClipboardTextHelper;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TACHY_BUNDLE_IDENTIFIER).clipboard-text-helper";
 				PRODUCT_MODULE_NAME = ClipboardTextHelper;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -2629,13 +2654,18 @@
 		6EC81B05E074174E2AE771D4 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Tachy/ClipboardTextHelper.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
 				EXECUTABLE_NAME = ClipboardTextHelper;
+				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = ph.pastelero.tachy.ClipboardTextHelper;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(TACHY_BUNDLE_IDENTIFIER).clipboard-text-helper";
 				PRODUCT_MODULE_NAME = ClipboardTextHelper;
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;

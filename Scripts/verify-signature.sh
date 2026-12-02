@@ -25,7 +25,7 @@ fail() {
 }
 
 ENTITLEMENTS="$(mktemp)"
-trap 'rm -f "$ENTITLEMENTS"' EXIT
+trap 'rm -f "$ENTITLEMENTS" "$ENTITLEMENTS.helper"' EXIT
 codesign -d --entitlements - --xml "$APP" > "$ENTITLEMENTS" 2>/dev/null
 
 # The helper is signed by its own embed phase, which is where the runtime flag goes missing.
@@ -38,6 +38,11 @@ for BIN in "$APP/Contents/MacOS/$NAME" "$APP/Contents/Helpers/ClipboardTextHelpe
 done
 
 codesign --verify --deep --strict "$APP" || fail "$NAME.app: the seal does not verify"
+
+# It parses untrusted images and PDFs; a re-sign that drops its entitlements unsandboxes it silently.
+codesign -d --entitlements - --xml "$APP/Contents/Helpers/ClipboardTextHelper" > "$ENTITLEMENTS.helper" 2>/dev/null
+[ "$(/usr/libexec/PlistBuddy -c "Print :com.apple.security.app-sandbox" "$ENTITLEMENTS.helper" 2>/dev/null)" = true ] ||
+    fail "ClipboardTextHelper: not sandboxed"
 
 # Xcode injects it for Debug only; notarization refuses any build still carrying it.
 /usr/libexec/PlistBuddy -c "Print :com.apple.security.get-task-allow" "$ENTITLEMENTS" &>/dev/null &&
