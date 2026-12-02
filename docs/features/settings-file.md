@@ -18,10 +18,11 @@ in `Features/Settings/` (`Model/`, `Service/`, `SettingsFileSchema.swift`), and 
 - **The file can tighten privacy but never loosen it.** Any process running as the user can write it,
   so `SettingsFilePrivacyPolicy` refuses, on import and on a live edit alike, turning
   `clipboard.enabled` on, lengthening `clipboard.retentionDays`, removing an entry from
-  `clipboard.disabledApps`, and moving `snippets.folder` anywhere but back to the default. The
-  current value stays and the HUD reports `needsSettingsWindow`: the user makes that change in
-  Settings, where it is a deliberate act. The keys stay in the file, rather than being dropped, so
-  it still documents every setting and can still turn history off or shorten it.
+  `clipboard.disabledApps`, moving `snippets.folder` anywhere but back to the default, turning
+  `ai.webSearch` on, lengthening `ai.retentionDays`, and writing or changing `ai.systemPrompt`
+  (clearing it is allowed). The current value stays and the HUD reports `needsSettingsWindow`: the
+  user makes that change in Settings, where it is a deliberate act. The keys stay in the file, rather
+  than being dropped, so it still documents every setting and can still turn history off or shorten it.
 - **Owner-only and bounded.** A folder the repository creates is 0700 and every save leaves the file
   0600. A file over 1 MB (`maxFileBytes`) is sized before it is read, never loaded, and reported as
   `tooLarge`.

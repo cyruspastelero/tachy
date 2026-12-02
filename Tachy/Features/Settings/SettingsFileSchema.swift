@@ -66,12 +66,15 @@ enum SettingsFileSchema {
         case .builtInCommandsEnabled: return launcher.kindBinding(for: key, kind: .command)
         case .builtInCommands: return launcher.commandsBinding(for: key, owner: nil)
         case .aiEnabled: return bind(settings, \.aiEnabled)
-        case .aiWebSearch: return bind(ai, \.webSearchEnabled)
+        case .aiWebSearch: return bind(ai, \.webSearchEnabled, allows: Privacy.allowsWebSearch)
         case .aiChoices: return bind(ai, \.choicesEnabled)
         case .aiExpandsReasoning: return bind(ai, \.expandsReasoning)
-        case .aiSystemPrompt: return bind(ai, \.systemPrompt)
+        case .aiSystemPrompt: return bind(ai, \.systemPrompt, allows: Privacy.allowsSystemPrompt)
         case .aiSystemPromptEnabled: return bind(ai, \.systemPromptEnabled)
-        case .aiRetention: return bind(ai, \.retention)
+        case .aiRetention:
+            return bind(ai, \.retention, allows: {
+                Privacy.allowsRetentionDays($0.rawValue, $1.rawValue)
+            })
         case .aiOpensTo: return bind(ai, \.opensTo)
         case .aiNewChatAfter: return bind(ai, \.newChatAfter)
         case .aiCommands: return launcher.commandsBinding(for: key, owner: .ai)
