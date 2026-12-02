@@ -219,6 +219,8 @@ struct SnippetRepository: Sendable {
                             actual: actualRevision)
                     }
                     try Data(content.utf8).write(to: mutationURL, options: .atomic)
+                    try FileManager.default.setAttributes(
+                        [.posixPermissions: 0o600], ofItemAtPath: mutationURL.path)
                     return StoredSnippet(
                         fileURL: fileURL,
                         snippet: snippet,
@@ -254,7 +256,8 @@ struct SnippetRepository: Sendable {
     /// Only has to guarantee the folder exists; intermediates cover the channel directory too.
     private func ensureSnippetsDirectory() throws {
         try FileManager.default.createDirectory(
-            at: snippetsDirectory, withIntermediateDirectories: true)
+            at: snippetsDirectory, withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700])
     }
 
     private func markdownFiles(in directory: URL) throws -> [URL] {
@@ -306,6 +309,8 @@ struct SnippetRepository: Sendable {
             ".\(fileURL.lastPathComponent).\(UUID().uuidString).tmp")
         do {
             try data.write(to: temporaryURL, options: .atomic)
+            try FileManager.default.setAttributes(
+                [.posixPermissions: 0o600], ofItemAtPath: temporaryURL.path)
             try FileManager.default.moveItem(at: temporaryURL, to: fileURL)
         } catch {
             try? FileManager.default.removeItem(at: temporaryURL)

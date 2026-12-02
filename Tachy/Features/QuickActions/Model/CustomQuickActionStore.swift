@@ -13,7 +13,8 @@ final class CustomQuickActionStore {
     init(directory: URL? = nil) {
         let base = directory ?? Self.defaultDirectory
         fileURL = base.appendingPathComponent("quick-actions.json")
-        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(
+            at: base, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
     }
 
     private static var defaultDirectory: URL {
@@ -105,6 +106,7 @@ final class CustomQuickActionStore {
         guard let data = try? encoder.encode(values),
             (try? data.write(to: fileURL, options: .atomic)) != nil
         else { throw .storageUnavailable }
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
     }
 
     private static func sanitized(_ values: [CustomQuickAction]) -> [CustomQuickAction] {
