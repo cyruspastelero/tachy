@@ -247,8 +247,7 @@ final class HyperKeyManager: HealthCheckable {
             observe(workspace, NSWorkspace.sessionDidBecomeActiveNotification) {
                 $0.resume(.sessionInactive)
             },
-            // Caps Lock has to be Caps Lock again for a password typed at the lock screen.
-            // Any process can post these, so the session's own lock state decides.
+            // Caps Lock again at the lock screen; anyone can post these, so the session decides.
             observe(distributed, Notification.Name("com.apple.screenIsLocked")) {
                 if Self.isScreenLocked { $0.pause(.screenLocked) }
             },

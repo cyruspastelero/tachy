@@ -202,7 +202,7 @@ struct HotKeyDispatchTests {
         relaunched.applyAllowance()
         check("snippet registers once loaded", relaunchedCenter.entries[snippet.defaultsKey] != nil)
     }
-    /// ⌘C, ⌘V and ⌘Q belong to every app; a global hotkey on one would take it from all of them.
+    /// ⌘C, ⌘V and ⌘Q belong to every app; a global hotkey there takes them from all.
     static func plainCommandCharactersNeverRegister() {
         let domain = "tachy.hotkey-plain-command-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!

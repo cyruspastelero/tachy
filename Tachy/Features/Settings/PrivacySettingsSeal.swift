@@ -1,8 +1,7 @@
 import CryptoKit
 import Foundation
 
-/// An HMAC, keyed from Tachy's Keychain, over every setting that widens what Tachy records, sends
-/// or listens for, so a value another process writes into the defaults is never taken as consent.
+/// A Keychain-keyed HMAC over the settings that widen access, so an outside write is no consent.
 struct PrivacySettingsSeal {
     enum Verdict: Equatable { case intact, unsealed, tampered }
     /// `.reset` means a loosened value was put back to its default, which the user hears about.
