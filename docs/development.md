@@ -199,7 +199,8 @@ PR.
 
 Two Swift files are emitted by scripts and must never be hand-edited. Each downloads its CLDR or IANA
 source unless given a local copy, then commit the result. `gen-currencies.js` also needs a rates feed
-file as its first argument, since Tachy runs no rate server:
+file as its first argument, and Tachy no longer has one, so the currency table cannot be regenerated
+as things stand ([calculator.md](features/calculator.md#currency)):
 
 ```sh
 node Scripts/gen-currencies.js rates.json   # -> Tachy/Features/Calculator/Model/CurrencyData.generated.swift
