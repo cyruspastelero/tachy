@@ -470,7 +470,8 @@ disk for it, and the row's path points at the original wherever it lies. That is
 `imagePath` stays nil for a `.file` row: `owns()` is the one ownership rule, and a path it never
 sees can never be deleted by `deleteBlob` or a retention cut. `ClipboardTests`'s
 `referencedFilesOutliveTheirRows` is the case that pins it, across `remove`, a retention cut and
-Clear History alike.
+Clear History alike. `owns()` compares standardized path components, not a string prefix, so a
+stored `images/../../x` climbs out and is never deleted (`onlyFilesInsideTheImagesFolderAreOwned`).
 
 **Pasting writes two flavours.** `public.file-url` so Finder, Mail and anything file-taking receive
 the _file_, and `.string` carrying the **path**, deliberately not Finder's own choice of the name,

@@ -945,7 +945,10 @@ final class ClipboardStore {
 
     /// Whether a path is inside our images directory; only those are ours to delete.
     nonisolated static func owns(_ path: String, in imagesDir: URL) -> Bool {
-        path.hasPrefix(imagesDir.path + "/")
+        // Compared as standardized components, so `images/../../x` climbs out rather than passing.
+        let folder = imagesDir.standardizedFileURL.pathComponents
+        let file = URL(fileURLWithPath: path).standardizedFileURL.pathComponents
+        return file.count > folder.count && Array(file.prefix(folder.count)) == folder
     }
 
     private func prune() {
