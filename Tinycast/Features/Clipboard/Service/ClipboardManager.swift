@@ -1,16 +1,10 @@
 import AppKit
+import Carbon.HIToolbox
 
 @MainActor
 final class ClipboardManager {
     /// Marker we attach to the pasteboard when *we* write to it, so polling ignores our own pastes.
     static let internalType = NSPasteboard.PasteboardType("com.tinycast.internal")
-
-    /// Markers put on secret copies by password managers, browsers and the OS.
-    static let sensitiveTypes: Set<NSPasteboard.PasteboardType> = [
-        .init("org.nspasteboard.ConcealedType"),
-        .init("org.nspasteboard.TransientType"),
-        .init("com.apple.is-sensitive")
-    ]
 
     private let store: ClipboardStore
     private let settings: AppSettings
@@ -148,14 +142,17 @@ final class ClipboardManager {
         guard !isCapturePaused, pb.changeCount != lastChangeCount else { return }
         lastChangeCount = pb.changeCount
 
-        if pb.types?.contains(Self.internalType) == true { return }
-
-        // Never record secrets: skip copies tagged sensitive by any of the marker owners.
-        if let types = pb.types, !Set(types).isDisjoint(with: Self.sensitiveTypes) { return }
+        let types = Set((pb.types ?? []).map(\.rawValue))
+        if types.contains(Self.internalType.rawValue) { return }
 
         // The pasteboard carries no source, so attribute it to the frontmost app.
         let sourceBundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-        if let sourceBundleID, settings.clipboardDisabledApps.contains(sourceBundleID) { return }
+        guard
+            ClipboardCapturePolicy.shouldRecord(
+                types: types, sourceBundleID: sourceBundleID,
+                excludedApps: settings.clipboardDisabledApps,
+                secureInputEnabled: IsSecureEventInputEnabled())
+        else { return }
 
         // Ahead of the text branch: Finder puts the file's *name* on `.string` beside its URL.
         let roots = Self.volatileRoots(on: pb, copiedFrom: sourceBundleID)
