@@ -27,9 +27,23 @@ struct SnippetsTests {
         testKeywordLifecycle()
         await testKeywordListenerLifecycle()
         testOwnEditorInjection()
+        testSecureFieldsAreNeverRead()
 
         print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
         exit(failures == 0 ? 0 : 1)
+    }
+
+    private static func testSecureFieldsAreNeverRead() {
+        check(
+            "a password field's selection is never read for a quick action",
+            AccessibilityText.isSecure(subrole: "AXSecureTextField", secureInputEnabled: false))
+        check(
+            "nor anything while secure event input is on",
+            AccessibilityText.isSecure(subrole: "AXTextField", secureInputEnabled: true))
+        check(
+            "an ordinary text field is read",
+            !AccessibilityText.isSecure(subrole: "AXTextField", secureInputEnabled: false)
+                && !AccessibilityText.isSecure(subrole: nil, secureInputEnabled: false))
     }
 
     private static func testIdentityAndRevision() {
@@ -920,6 +934,9 @@ struct SnippetsTests {
                 && pasteboard.pasteboardItems?[0].data(forType: customType) == nil
                 && pasteboard.pasteboardItems?[0].data(forType: secondType) == nil
         )
+        check(
+            "the lent text is marked transient, so other clipboard managers skip it",
+            pasteboard.pasteboardItems?[0].types.contains(ClipboardManager.transientType) == true)
         let restoreResult = lease?.restoreIfOwned()
         let restoredItems = pasteboard.pasteboardItems
         check(
@@ -2129,6 +2146,7 @@ private final class StubPasteboard: PasteboardAccess {
 @MainActor
 final class ClipboardManager {
     static let internalType = NSPasteboard.PasteboardType("com.tinycast.internal")
+    static let transientType = NSPasteboard.PasteboardType("org.nspasteboard.TransientType")
     func prepareForTinycastPasteboardMutation() {}
     private(set) var pauses = 0
     private(set) var syncedWhilePaused = false

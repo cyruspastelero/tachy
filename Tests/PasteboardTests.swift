@@ -26,6 +26,7 @@ struct PasteboardTests {
         fileEntriesWriteBackAsFiles()
         aVanishedFileWritesNothing()
         imageEntriesWriteBackWithTheirFile()
+        pastesAreTransientAndCopiesAreNot()
 
         print("\(passes)/\(passes + failures) passed")
         if failures > 0 { exit(1) }
@@ -380,6 +381,27 @@ struct PasteboardTests {
             expect(
                 pb.types?.contains(ClipboardManager.internalType) == true,
                 "marked, so the poller skips our own write")
+        }
+    }
+
+    /// A paste only borrows the pasteboard, so other clipboard managers are told to skip it.
+    static func pastesAreTransientAndCopiesAreNot() {
+        withScratch { dir in
+            let store = ClipboardStore(directory: dir.appendingPathComponent("store"))
+            store.addText("pasted secret", sourceBundleID: nil)
+            let pasted = board()
+            expect(Paster.write(store.items[0], store: store, to: pasted, transient: true), "a paste writes")
+            expect(
+                pasted.types?.contains(ClipboardManager.transientType) == true,
+                "a paste is marked transient")
+            expect(
+                pasted.types?.contains(ClipboardManager.internalType) == true,
+                "and keeps the internal marker")
+            let copied = board()
+            expect(Paster.write(store.items[0], store: store, to: copied), "a copy writes")
+            expect(
+                copied.types?.contains(ClipboardManager.transientType) != true,
+                "a deliberate copy stays visible to other clipboard managers")
         }
     }
 
