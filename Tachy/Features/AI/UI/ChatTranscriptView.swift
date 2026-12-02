@@ -368,7 +368,7 @@ private struct ChatSourceChip: View {
 
     var body: some View {
         Button {
-            NSWorkspace.shared.open(reference.url)
+            if ChatLinkPolicy.opens(reference.url) { NSWorkspace.shared.open(reference.url) }
         } label: {
             HStack(spacing: metrics.spacing.md) {
                 Text(verbatim: "\(index)")
@@ -393,7 +393,7 @@ private struct ChatSourceChip: View {
             .chatChip(leadsWithBadge: true)
         }
         .buttonStyle(.plain)
-        .help(reference.url.absoluteString)
+        .help(ChatLinkPolicy.destination(of: reference.url))
         .accessibilityLabel("Source \(index): \(reference.title), \(reference.host)")
     }
 }

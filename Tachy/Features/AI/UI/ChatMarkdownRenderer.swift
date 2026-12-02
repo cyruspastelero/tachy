@@ -31,8 +31,6 @@ struct ChatMarkdownRenderer {
     static let codeHeaderHeight: CGFloat = 16
     /// Marks the current match while the string is built; citations inserted later move it.
     private static let currentMatch = NSAttributedString.Key("TachyChatFindCurrent")
-    /// A reply is untrusted text, so a `file:` or app-scheme link must never open on a click.
-    private static let openableSchemes: Set<String> = ["http", "https", "mailto"]
     /// The source a formula's attachment character stands for, which is what copying it gives.
     static let mathSource = NSAttributedString.Key("TachyMathSource")
 
@@ -242,10 +240,9 @@ struct ChatMarkdownRenderer {
                     attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
                 }
             }
-            if let link = run.link, let scheme = link.scheme?.lowercased(),
-                Self.openableSchemes.contains(scheme)
-            {
+            if let link = run.link, ChatLinkPolicy.opens(link) {
                 attributes[.link] = link
+                attributes[.toolTip] = ChatLinkPolicy.destination(of: link)
             }
             attributes[.font] = runFont
             let text = String(parsed[run.range].characters)
@@ -309,7 +306,7 @@ struct ChatMarkdownRenderer {
                 string: "[\(anchor.number)]",
                 attributes: [
                     .font: typography.textNSFont(.caption1), .baselineOffset: spacing.xs,
-                    .link: anchor.url
+                    .link: anchor.url, .toolTip: ChatLinkPolicy.destination(of: anchor.url)
                 ])
             text.insert(marker, at: NSRange(index..<index, in: plain).location)
         }

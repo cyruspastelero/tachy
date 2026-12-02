@@ -1,4 +1,4 @@
-// Fails when a process, AppleScript, network, loader, HTML or URL-opening API leaves its allow-list.
+// Fails when a process, AppleScript, network, loader, HTML or URL-open API leaves its allow-list.
 // Each entry names why that file needs the API; adding one is a security review, not a formality.
 import Foundation
 

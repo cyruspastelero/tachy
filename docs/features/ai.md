@@ -98,6 +98,11 @@ picker. ⌘J hands a Quick AI conversation to the window.
   it is thinking still just shows "Thinking…". An OpenAI-shaped
   route also counts a `<think>…</think>` block that opens its content, and only there, so a
   literal `<think>` later in an answer stays text.
+- **A reply's links say where they go and open only on the web or in Mail.** Model output is
+  untrusted (pasted text, attachments and search results steer it), so `ChatLinkPolicy` keeps a link
+  live only for `http`, `https` and `mailto`, every link and citation carries its real destination as
+  a tooltip (a `mailto` without its prefilled query), and `ChatSelectableTextView.clicked(onLink:)`
+  and the source chips re-check the scheme before `NSWorkspace` opens anything.
 - **A chat is named by its harness.** As soon as a chat's first question is sent (so the title
   lands while the answer streams), again after an answer if that failed, and never over a rename,
   `AIChatCoordinator.nameIfNeeded` asks for a title with one side request to the chat's own model

@@ -101,6 +101,13 @@ final class ChatSelectableTextView: NSTextView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
+    /// Opened here rather than by AppKit, so no scheme `ChatLinkPolicy` refuses can ever open.
+    override func clicked(onLink link: Any, at charIndex: Int) {
+        let url = (link as? URL) ?? (link as? String).flatMap { URL(string: $0) }
+        guard let url, ChatLinkPolicy.opens(url) else { return }
+        NSWorkspace.shared.open(url)
+    }
+
     /// Re-rendered only when its source changed, so a finished reply keeps its selection.
     func show(_ next: ChatMarkdownSource) {
         guard next != source else { return }

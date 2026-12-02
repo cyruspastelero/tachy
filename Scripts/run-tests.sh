@@ -479,6 +479,7 @@ run ChatMarkdownTests      Tachy/Platform/Appearance.swift \
                            Tachy/Features/AI/Model/SyntaxStructuredLexers.swift \
                            Tachy/Features/AI/UI/ChatTextHighlight.swift \
                            Tachy/Features/AI/UI/ChatMarkdownRenderer.swift \
+                           Tachy/Features/AI/Model/ChatLinkPolicy.swift \
                            Tachy/Features/AI/UI/MathAttachmentCell.swift \
                            Tachy/Features/AI/UI/MathBox.swift \
                            Tachy/Features/AI/UI/MathFont.swift \
