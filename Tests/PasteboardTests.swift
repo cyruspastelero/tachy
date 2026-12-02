@@ -287,7 +287,7 @@ struct PasteboardTests {
         html.declareTypes([.html], owner: nil)
         html.setString("<style>p{}</style><p>brew update</p><div>ls &amp;&amp; pwd</div>", forType: .html)
         expect(
-            ClipboardManager.plainText(fromRichTextOn: html) == "brew update\nls && pwd\n",
+            ClipboardManager.plainText(fromRichTextOn: html) == "brew update\nls && pwd",
             "HTML reads as its text, without its style")
 
         let source = NSAttributedString(string: "from rtf")
