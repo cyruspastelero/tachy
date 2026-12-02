@@ -15,8 +15,8 @@ The mechanical bar, in one place so it cannot drift. All five pass before a chan
 | A clean build                                      | `xcodebuild … -configuration Debug CODE_SIGNING_ALLOWED=NO`, zero **new** warnings   |
 | Docs still true                                    | any doc your change made wrong, fixed in the same commit                             |
 
-CI (`.github/workflows/ci.yml`, on the `xcode-27` runner) covers part of it: an unsigned Debug build,
-`run-tests.sh` and the purity grep, on pushes to `main` and on pull requests. It skips
+CI (`.github/workflows/ci.yml`, on the `xcode-27` runner) covers part of it: an ad-hoc signed Debug build,
+a check that `ClipboardTextHelper` is signed sandboxed with the hardened runtime, `run-tests.sh` and the purity grep, on pushes to `main` and on pull requests. It skips
 `ClipboardTextTests` and `FormInputTests` through `TACHY_TEST_SKIP`, because the hosted VM has no
 Vision OCR or window server, and it never runs `lint.sh`. Run those three locally. Each item is
 expanded below; the manual sweep at the end of this file is the sixth, judged by what you touched.
@@ -102,6 +102,7 @@ If a change touches anything in the right column, the harness on the left is man
 | `RelaunchTests`             | The shipped app delegate and relaunch helper: asynchronous cleanup, repeated quit requests, and a responsive replacement process                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `CalcTests`                 | all of `Calculator/Model/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `ClipboardSearchTests`      | Ordinary and OCR result ordering, opt-in lifecycle, cancellation, pins and type filters                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `ClipboardHelperFrameTests` | The sandboxed helper's stdin/stdout frame: oversize input refused, oversize output refused or truncated on a character boundary, malformed or trailing bytes rejected, thumbnails PNG only                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `ClipboardTextTests`        | Apple Vision/PDF extraction, scheduling, retry backoff and recovery                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `PasteSequenceTests`        | `Clipboard/Model/PasteSequence.swift`: the walk's order, its end, and what starts it over                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `ClipboardTests`            | `Clipboard/Model/ClipboardStore.swift`, `ClipboardFilter.swift`, `ClipboardFileKind.swift`, the colour trio                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -248,9 +249,11 @@ helper must sit at `Contents/Helpers` beside the benchmark:
 D=/tmp/ClipboardThumbnailPerformanceTests; mkdir -p $D/Contents/Helpers
 swiftc -O -swift-version 6 -parse-as-library \
     Tachy/Features/Clipboard/Service/{ClipboardTextExtractor,ClipboardTextHelper}.swift \
-    -o $D/Contents/Helpers/ClipboardTextHelper
-swiftc -O -swift-version 6 Tachy/Platform/ProcessExit.swift \
-    Tachy/Platform/Images/{ImageThumbnail,ImageDerivative,ThumbnailCache}.swift \
+    Tachy/Features/Clipboard/Model/{ClipboardHelperFrame,ClipboardPayloadPolicy}.swift \
+    Tachy/Platform/PipeFraming.swift -o $D/Contents/Helpers/ClipboardTextHelper
+swiftc -O -swift-version 6 Tachy/Platform/{ProcessExit,HelperExchange}.swift \
+    Tachy/Features/Clipboard/Model/{ClipboardHelperFrame,ClipboardPayloadPolicy}.swift \
+    Tachy/Platform/Images/{ImageCopier,ImageThumbnail,ImageDerivative,ThumbnailCache}.swift \
     Tests/ClipboardThumbnailPerformanceTests.swift -o $D/ClipboardThumbnailPerformanceTests
 $D/ClipboardThumbnailPerformanceTests /tmp/ctp --fixtures
 $D/ClipboardThumbnailPerformanceTests /tmp/ctp --original

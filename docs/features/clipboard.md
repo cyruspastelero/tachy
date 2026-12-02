@@ -55,7 +55,15 @@
   captured.
 - **No recognition ever runs in the app process.** `ClipboardTextWorker` spawns one bundled
   `ClipboardTextHelper` per item and reaps it, which is the whole reason Vision's and PDFKit's
-  allocations do not accumulate in Tachy. The helper is handed a path and answers with text.
+  allocations do not accumulate in Tachy.
+- **The helper is sandboxed and never opens a path.** It is signed with
+  `com.apple.security.app-sandbox` and nothing else (`Tachy/ClipboardTextHelper.entitlements`), so a
+  parser bug in ImageIO, PDFKit or Vision reaches no file and no network. The app reads the input
+  (`HelperExchange.contents`, capped by `ClipboardPayloadPolicy`) and writes it down the helper's
+  stdin; the helper answers on stdout. `ClipboardHelperFrame` is the only place that states the
+  frame and its limits, and `ClipboardHelperFrameTests` pins them. It carries no
+  `com.apple.security.inherit`: that key is for a child of a _sandboxed_ parent, and a helper
+  carrying it under the unsandboxed app traps at launch.
 
 ## Poll-based capture
 
@@ -142,7 +150,7 @@ Retention defaults to a week (`ClipboardRetention.standard`); a stored choice is
 **Owner-only on disk.** `open()` creates (or tightens) the store directory and `images/` to 0700,
 pre-creates `clipboard.sqlite3` as 0600, and SQLite gives the `-wal` and `-shm` files the database's
 mode. Image blobs are written and then chmodded 0600 inside that folder (`writePrivately`), and the
-helper's thumbnail copies are 0600 in a 0700 `.thumbnails/`.
+thumbnail copies are 0600 in a 0700 `.thumbnails/`, written by the app from the helper's answer.
 
 **Out of backups.** `clipboard.sqlite3`, its `-wal` and `-shm`, and `images/` are marked
 `isExcludedFromBackup` when the store opens, so Time Machine keeps no copy that retention or secure
@@ -166,9 +174,11 @@ and marker. The file URL is what a terminal pastes, as the path, since it ignore
 is deliberately no `.string`, which a rich text field would take over the image.
 
 **Tiles and previews decode a copy, not the blob.** A PNG can't decode partially, so a 64px tile of a
-6K screenshot cost its full bitmap. The first draw of an owned image has `ClipboardTextHelper` write
-the `ImageDerivative` copy it needs, 256px for a row or 1080px for the preview, to
-`images/.thumbnails/` (excluded from backup); later draws decode those. Without a readable copy, from a
+6K screenshot cost its full bitmap. The first draw of an owned image hands its bytes (25 MB at
+most) to `ClipboardTextHelper`, which answers with the `ImageDerivative` copy it needs as a PNG
+(8 MB at most), 256px for a row or 1080px for the preview; the app writes it to
+`images/.thumbnails/` (excluded from backup), and later draws decode those. `ImageThumbnail` knows
+the helper only as an `ImageCopier`, since `Platform/` may not depend on the clipboard feature. Without a readable copy, from a
 failed or timed-out helper or a size past 1080px, the original is decoded in the app as before.
 Copies are made and deleted on one serial `ImageDerivative.queue`, so a copy's delete waits out the
 copy in flight; the blob itself is still deleted at once. The helper's wait runs on that queue, off
@@ -227,7 +237,9 @@ Turning either switch off cancels the run in flight; the indexer is kept and res
 that run winds down, which is why `applyClipboardTextSearch` can be called again at any time.
 
 Recognition runs in a bundled `ClipboardTextHelper`, one item at a time, and Vision's and PDFKit's
-state leaves with it. The parent accepts at most 32 KB from the helper's output pipe, propagates
+state leaves with it. The parent reads the file itself, up to 25 MB for an image or 32 MB for a
+PDF, and sends it as one `ClipboardHelperFrame` request on the helper's stdin. It accepts one
+response frame of at most 32 KB of text from the helper's output pipe, propagates
 cancellation, and terminates and reaps a helper that runs past 60 seconds. `ClipboardTextWorker`
 does its blocking read and wait on its own `DispatchQueue`, never the cooperative pool. No helper
 exists while text search is off or the queue is empty; a Copy Text trigger is the exception: the
@@ -293,8 +305,8 @@ and which reports nothing. A result never overwrites a newer copy: when the past
 changed, text not copied**.
 
 The bounds are the indexer's, stated precisely: the helper truncates its output at 32,000 UTF-8
-bytes, so a text-dense scan can copy _partial_ text under a success HUD, and an input over 32 MB
-extracts as empty and lands in **No text found**. The source row is not promoted: a copy is not a
+bytes, so a text-dense scan can copy _partial_ text under a success HUD, and an image over 25 MB or
+a PDF over 32 MB extracts as empty and lands in **No text found**. The source row is not promoted: a copy is not a
 paste.
 
 ## Edit an entry

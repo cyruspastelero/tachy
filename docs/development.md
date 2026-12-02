@@ -42,6 +42,8 @@ project settings in `project.yml`, run `xcodegen generate` and commit the result
 `Package.swift`, and `Bundle.module` must never be used.
 
 The app target builds and embeds `ClipboardTextHelper` under `Contents/Helpers`, signing it on copy.
+The helper target signs itself with `Tachy/ClipboardTextHelper.entitlements` (App Sandbox only) and
+the hardened runtime in every configuration; CI fails if the built helper lacks either.
 Build the app scheme to include it; copying only the main executable omits OCR support. The helper's
 executable name is pinned, so it stays fixed if the app's product name is overridden.
 
