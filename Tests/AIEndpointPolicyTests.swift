@@ -56,6 +56,63 @@ struct AIEndpointPolicyTests {
         check("isLoopback reads a whole base URL", AIEndpointPolicy.isLoopback("http://[::1]:8080"))
         check("isLoopback refuses a lookalike", !AIEndpointPolicy.isLoopback("http://localhost.evil.com"))
 
+        func origin(_ string: String) -> String? { AIEndpointPolicy.origin(of: string) }
+        check(
+            "an origin is scheme, host and port, lowercased with the default port filled in",
+            origin("HTTPS://API.Example.com/v1") == "https://api.example.com:443"
+                && origin("https://api.example.com:443/other") == "https://api.example.com:443")
+        check("plain http to localhost fills in port 80", origin("http://localhost/v1") == "http://localhost:80")
+        check("a different port is a different origin", origin("https://a.example:8443") != origin("https://a.example"))
+        check("a different scheme is a different origin", origin("http://localhost") != origin("https://localhost"))
+        check("userinfo never changes the origin", origin("https://localhost@evil.com/v1") == "https://evil.com:443")
+        check("only http and https have an origin", origin("ftp://localhost/v1") == nil && origin("x") == nil)
+
+        let sealed = AISecretBinding.seal("sk-secret", for: "https://api.example.com/v1")
+        check("a sealed key does not read as the bare key", sealed != nil && sealed != "sk-secret")
+        check(
+            "a sealed key reads back for the same origin, whatever the path",
+            AISecretBinding.unseal(sealed, for: "https://API.example.com:443/v2") == .value("sk-secret"))
+        check(
+            "a key saved for one host is never released to another",
+            AISecretBinding.unseal(sealed, for: "https://attacker.example/v1") == .unbound)
+        check(
+            "nor to the same host on another port or scheme",
+            AISecretBinding.unseal(sealed, for: "https://api.example.com:4443/v1") == .unbound
+                && AISecretBinding.unseal(sealed, for: "http://api.example.com/v1") == .unbound)
+        check(
+            "a key stored without an origin is unbound, so it must be entered again",
+            AISecretBinding.unseal("sk-legacy", for: "https://api.example.com/v1") == .unbound)
+        check("no stored item reads as missing", AISecretBinding.unseal(nil, for: "https://a.example") == .missing)
+        check(
+            "an invalid base URL releases nothing",
+            AISecretBinding.unseal(sealed, for: "not a url") == .unbound
+                && AISecretBinding.seal("sk", for: "not a url") == nil)
+        check(
+            "the refusal tells the user to re-enter the key in Settings",
+            AISecretBinding.endpointChangedMessage.contains("Settings"))
+
+        func redirect(_ from: String, _ to: String) -> Bool {
+            AIEndpointPolicy.allowsRedirect(from: URL(string: from)!, to: URL(string: to)!)
+        }
+        check(
+            "a redirect within the same origin is followed",
+            redirect("https://api.example.com/v1/chat", "https://api.example.com/v2/chat"))
+        check(
+            "a redirect to another host is not, so the key never follows it",
+            !redirect("https://api.example.com/v1", "https://other.example/v1"))
+        check(
+            "an https endpoint redirected to plain http on a LAN address is not followed",
+            !redirect("https://api.example.com/v1", "http://192.168.1.10/v1"))
+        check(
+            "a local endpoint redirected out to the internet is not followed",
+            !redirect("http://localhost:4000/v1", "https://api.example.com/v1"))
+        check(
+            "a local endpoint redirected to another local port is not followed",
+            !redirect("http://localhost:4000/v1", "http://localhost:5000/v1"))
+        check(
+            "a downgrade to http on the same host is not followed",
+            !redirect("https://api.example.com/v1", "http://api.example.com/v1"))
+
         print(failures == 0 ? "All AIEndpointPolicy tests passed" : "\(failures) failure(s)")
         if failures > 0 { exit(1) }
     }

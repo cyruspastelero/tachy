@@ -124,7 +124,8 @@ run slow -O FuzzTests      $L/SearchRelevance.swift $L/ScriptRomanization.swift 
 run RankingTests           $L/SearchRelevance.swift $L/ScriptRomanization.swift \
                            $L/LauncherMatch.swift $L/LauncherRankingStore.swift
 run ScopesTests            $L/SearchScopes.swift
-run AIEndpointPolicyTests  Tachy/Features/AI/Model/AIEndpointPolicy.swift
+run AIEndpointPolicyTests  Tachy/Features/AI/Model/AIEndpointPolicy.swift \
+                           Tachy/Features/AI/Model/AISecretBinding.swift
 run AppNameTests           Tachy/Platform/AppDisplayName.swift \
                            Tachy/Platform/BundleLocalization.swift \
                            $L/SearchRelevance.swift
