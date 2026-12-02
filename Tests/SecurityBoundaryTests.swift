@@ -2,7 +2,6 @@
 // Each entry names why that file needs the API; adding one is a security review, not a formality.
 import Foundation
 
-@main
 @MainActor
 struct SecurityBoundaryTests {
     static var failures = 0
@@ -91,3 +90,6 @@ struct SecurityBoundaryTests {
         }
     }
 }
+
+// A lone source compiles as main.swift, where `@main` is not allowed.
+try SecurityBoundaryTests.main()
