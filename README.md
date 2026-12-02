@@ -1,62 +1,69 @@
-<h1 align="center">
-  <a href="https://tinycast.dev"><img src="docs/images/icon.png" alt="Tinycast app icon" width="128" height="128"></a><br>
-  Tinycast
-</h1>
-
 <p align="center">
-  A native macOS launcher built for productivity. Fast, lightweight, and open source.
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/banner-dark.png">
+    <img src="docs/brand/banner-light.png" alt="Tachy. A small macOS launcher that keeps to itself." width="100%">
+  </picture>
 </p>
 
 <p align="center">
-  <a href="https://tinycast.dev"><strong>Website</strong></a> ·
-  <a href="#install"><strong>Install</strong></a> ·
-  <a href="https://tinycast.dev/docs/"><strong>Docs</strong></a> ·
-  <a href="https://tinycast.dev/support"><strong>Support</strong></a>
+  <a href="https://github.com/cyruspastelero/tachy/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/cyruspastelero/tachy/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="macOS 26 or later" src="https://img.shields.io/badge/macOS-26%2B-555">
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-555"></a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/abue-ammar/tinycast/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/release/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;label=RELEASE&amp;logo=lu:Tag&amp;valueColor=60A5FA" /><img alt="Latest release" src="https://shieldcn.dev/github/release/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;label=RELEASE&amp;logo=lu:Tag&amp;valueColor=2563EB" /></picture></a>
-  <a href="https://github.com/abue-ammar/tinycast/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/downloads/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;label=DOWNLOADS&amp;logo=lu:CloudDownload&amp;valueColor=A78BFA" /><img alt="Total downloads" src="https://shieldcn.dev/github/downloads/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;label=DOWNLOADS&amp;logo=lu:CloudDownload&amp;valueColor=7C3AED" /></picture></a>
-  <a href="https://github.com/abue-ammar/tinycast/actions/workflows/release.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/ci/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;workflow=release.yml&amp;label=BUILD&amp;logo=lu:Hammer&amp;valueColor=4ADE80" /><img alt="Release build status" src="https://shieldcn.dev/github/ci/abue-ammar/tinycast.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;workflow=release.yml&amp;label=BUILD&amp;logo=lu:Hammer&amp;valueColor=16A34A" /></picture></a>
-  <a href="https://discord.gg/v2Eeb4QQy3"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/DISCORD-JOIN.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=discord&amp;valueColor=A5B4FC" /><img alt="Join the Tinycast Discord" src="https://shieldcn.dev/badge/DISCORD-JOIN.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=discord&amp;valueColor=5865F2" /></picture></a>
-  <br>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/MACOS-26%2B.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=apple" /><img alt="macOS 26 or later" src="https://shieldcn.dev/badge/MACOS-26%2B.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=apple" /></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/SWIFT-6.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=swift&amp;valueColor=FB923C" /><img alt="Swift 6" src="https://shieldcn.dev/badge/SWIFT-6.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=swift&amp;valueColor=EA580C" /></picture>
-  <a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/LICENSE-AGPL--3.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Scale" /><img alt="License: AGPL-3.0" src="https://shieldcn.dev/badge/LICENSE-AGPL--3.0.svg?variant=ghost&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Scale" /></picture></a>
-</p>
+Press a shortcut, type a few letters, and open what you need. Tachy does the everyday launcher jobs
+and leaves out the rest, because every feature a launcher carries is one more thing that can read
+your clipboard, talk to the internet or run someone else's code.
 
-<p align="center">
-  <img src="docs/screenshot.jpg" alt="Tinycast command palette">
-</p>
+> **Status: in progress.** There is no release yet. Tachy is being cut down and hardened in the open.
+> Screenshots come with the first build.
 
-Built with SwiftUI and AppKit. No dependencies, no Electron, no telemetry.
+## What it does
 
-[Explore all features →](https://tinycast.dev/#features)
+- Finds and opens apps and commands with fuzzy search
+- Does maths inline as you type
+- Keeps a clipboard history you can search
+- Expands text snippets
+- Runs system actions such as lock, sleep and empty trash, and asks before the destructive ones
+- Lets you bind your own global shortcuts
+- Optional AI chat and quick actions through your own endpoint: any OpenAI-compatible server, such as
+  a LiteLLM proxy or a local Ollama, with your own key
 
-For anything private, feel free to email [hello@tinycast.dev](mailto:hello@tinycast.dev).
+## What it leaves out
 
-## Install
+Extensions, plugins and MCP servers, AI tools that run programs on your Mac, dictation, iCloud sync,
+calendar, camera, window management, file search, notes, quicklinks, the emoji picker and the
+auto-updater. All of it is gone, not just switched off.
 
-On an Apple silicon Mac with macOS 26 or newer:
+## Security
+
+This is the reason Tachy exists, so it comes before features.
+
+- **No network unless you ask for it.** The only connection Tachy makes is to the AI endpoint you add
+  yourself. It must be HTTPS, or a server on your own Mac, and your key stays in the Keychain. Removing
+  every other network call is the work in progress right now.
+- **No third-party code.** No extension runtime and no JavaScript engine, so nothing you install can
+  run inside Tachy.
+- **Fewer permissions.** No camera, microphone, calendar or iCloud access.
+- **Clipboard care.** Copies that password managers mark as secret are never saved. Encrypting
+  history and making it opt-in are next on the list.
+
+Found a problem? Please report it privately. See [SECURITY.md](SECURITY.md).
+
+## Build
+
+You need macOS 26 and Xcode 27.
 
 ```sh
-brew install --cask tinycast
-brew install --cask tinycast@beta
+xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug CODE_SIGNING_ALLOWED=NO build
+./Scripts/run-tests.sh
 ```
 
-- **DMG:** notarized, download from [Releases](https://github.com/abue-ammar/tinycast/releases). Drag `Tinycast.app` to `/Applications`.
-- **Intel Mac:** install from [Homebrew tap](https://github.com/abue-ammar/homebrew-tinycast).
-
-## Support
-
-Tinycast is free and stays free. If it earns a place on your Mac, consider supporting its
-development. Thank you!
-
-<p align="center">
-  <a href="https://tinycast.dev/support"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/SUPPORT-CARD.svg?variant=outline&amp;size=lg&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:CircleDollarSign&amp;logoColor=A78BFA&amp;valueColor=A78BFA" /><img alt="Support by card payment" src="https://shieldcn.dev/badge/SUPPORT-CARD.svg?variant=outline&amp;size=lg&amp;font=geist-mono&amp;mode=light&amp;logo=lu:CircleDollarSign&amp;logoColor=7C3AED&amp;valueColor=7C3AED" /></picture></a>
-  <a href="https://tinycast.dev/support?method=crypto"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/SUPPORT-CRYPTO.svg?variant=outline&amp;size=lg&amp;font=geist-mono&amp;mode=dark&amp;logo=lu:Bitcoin&amp;logoColor=FBBF24&amp;valueColor=FBBF24" /><img alt="Support with crypto" src="https://shieldcn.dev/badge/SUPPORT-CRYPTO.svg?variant=outline&amp;size=lg&amp;font=geist-mono&amp;mode=light&amp;logo=lu:Bitcoin&amp;logoColor=B45309&amp;valueColor=B45309" /></picture></a>
-</p>
+The project and scheme still carry their old names until the rename lands. Every push is built and
+tested on GitHub's macOS 26 runner.
 
 ## License
 
-Tinycast is licensed under the [AGPL-3.0 license](LICENSE).
+AGPL-3.0. Tachy is a fork of [Tinycast](https://github.com/abue-ammar/tinycast) by Abue Ammar,
+whose copyright notice is kept in [LICENSE](LICENSE) and third-party credits in
+[NOTICE.md](NOTICE.md). Tachy is a separate project and isn't affiliated with or endorsed by Tinycast.

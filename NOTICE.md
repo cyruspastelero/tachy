@@ -1,4 +1,13 @@
-# Third-party notices
+# Notices
+
+## Copyright
+
+Tachy is Copyright (C) 2026 Cyrus David Pastelero.
+
+It is based on Tinycast, Copyright (C) 2026 Abue Ammar (<https://github.com/abue-ammar/tinycast>).
+Both are licensed under the GNU Affero General Public License v3; see [LICENSE](LICENSE).
+
+## Third-party notices
 
 Tinycast is licensed under the GNU Affero General Public License v3 (see [LICENSE](LICENSE)). It
 also redistributes the third-party material recorded below, under the terms stated for each.
