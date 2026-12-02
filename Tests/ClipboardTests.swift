@@ -48,6 +48,7 @@ struct ClipboardTests {
         try await capturedImagesArePrivateToTheUser()
         clearedTextLeavesNoTraceOnDisk()
         removedTextLeavesNoTraceOnDisk()
+        historyIsExcludedFromBackups()
         try await imageHistoryStaysWithinItsBudget()
 
         print("\(passes)/\(passes + failures) passed")
@@ -1032,6 +1033,19 @@ struct ClipboardTests {
             expect(
                 store.search("kept", filter: .all).map(\.text) == ["kept pin"],
                 "and the pin it spared is still searchable")
+        }
+    }
+
+    static func historyIsExcludedFromBackups() {
+        withStore { store, _ in
+            store.addText("kept out of Time Machine", sourceBundleID: nil)
+            let wal = URL(fileURLWithPath: store.dbURL.path + "-wal")
+            for url in [store.dbURL, store.imagesDir, wal]
+            where FileManager.default.fileExists(atPath: url.path) {
+                let excluded = (try? url.resourceValues(forKeys: [.isExcludedFromBackupKey]))?
+                    .isExcludedFromBackup
+                expect(excluded == true, "\(url.lastPathComponent) is excluded from backups")
+            }
         }
     }
 

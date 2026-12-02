@@ -37,6 +37,10 @@ struct AIChatTests {
         segmentsClampSearchOffsets()
         leavingAConversationDropsItsStagedImages()
         retentionPrunesByAgeAndCascades()
+        chatHistoryFilesArePrivateToTheUser()
+        chatHistoryIsExcludedFromBackups()
+        removedChatLeavesNoTraceOnDisk()
+        clearedChatsLeaveNoTraceOnDisk()
         segmentsInterleaveSearchesAndTools()
         consecutiveToolCallsMerge()
         searchesSeparateToolRuns()
@@ -628,6 +632,84 @@ struct AIChatTests {
         expect(
             AIRetention.forever.cutoff(from: now) == nil,
             "Forever names no cutoff, so nothing is ever pruned")
+    }
+
+    static func chatScratch() -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tachy-ai-private-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(
+            at: directory, withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o755])
+        return directory
+    }
+
+    static func saveChat(_ text: String, in store: ChatHistoryStore) -> UUID {
+        var session = ChatSession()
+        session.append(ChatMessage(role: .user, text: text))
+        session.append(ChatMessage(role: .assistant, text: "noted"))
+        store.save(session)
+        return session.id
+    }
+
+    static func chatFiles(in directory: URL) -> [URL] {
+        ["", "-wal", "-shm"].map { directory.appendingPathComponent("ai-chats.sqlite3" + $0) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    static func permissions(of url: URL) -> Int? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.posixPermissions] as? Int
+    }
+
+    static func chatDiskHolds(_ text: String, in directory: URL) -> Bool {
+        chatFiles(in: directory).contains { url in
+            FileManager.default.contents(atPath: url.path)?.range(of: Data(text.utf8)) != nil
+        }
+    }
+
+    static func chatHistoryFilesArePrivateToTheUser() {
+        let directory = chatScratch()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ChatHistoryStore(directory: directory)
+        _ = saveChat("written so the WAL exists", in: store)
+        expect(permissions(of: directory) == 0o700, "the chat history directory is owner-only")
+        let files = chatFiles(in: directory)
+        expect(!files.isEmpty, "the chat database was created")
+        for file in files {
+            expect(permissions(of: file) == 0o600, "\(file.lastPathComponent) is owner-only")
+        }
+    }
+
+    static func chatHistoryIsExcludedFromBackups() {
+        let directory = chatScratch()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ChatHistoryStore(directory: directory)
+        _ = saveChat("kept out of Time Machine", in: store)
+        for file in chatFiles(in: directory) {
+            let excluded = (try? file.resourceValues(forKeys: [.isExcludedFromBackupKey]))?
+                .isExcludedFromBackup
+            expect(excluded == true, "\(file.lastPathComponent) is excluded from backups")
+        }
+    }
+
+    static func removedChatLeavesNoTraceOnDisk() {
+        let directory = chatScratch()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ChatHistoryStore(directory: directory)
+        let secret = "removed-chat-secret-\(UUID().uuidString)"
+        let id = saveChat(secret, in: store)
+        _ = saveChat("neighbour", in: store)
+        store.remove(id: id)
+        expect(!chatDiskHolds(secret, in: directory), "deleting a chat erases its text from every file")
+    }
+
+    static func clearedChatsLeaveNoTraceOnDisk() {
+        let directory = chatScratch()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ChatHistoryStore(directory: directory)
+        let secret = "cleared-chat-secret-\(UUID().uuidString)"
+        _ = saveChat(secret, in: store)
+        store.clearAll()
+        expect(!chatDiskHolds(secret, in: directory), "Delete All Chats erases the text from every file")
     }
 
     static func count(_ database: URL, _ sql: String) -> Int {
