@@ -97,14 +97,16 @@ feature's doc, under its own `## Invariants`.
   the one exception: a stock titled window, its panes ask with SwiftUI's `confirmationDialog` or
   `alert`, which present as a sheet on it.
 - **AI chat is the only networked feature.** It talks only to the endpoint the user configured, which
-  `AIEndpointPolicy` holds to https, or plain http to localhost; the key lives in Keychain. It fetches
+  `AIEndpointPolicy` holds to https, or plain http to localhost; the key lives in Keychain, sealed to
+  the endpoint origin it was saved for, and a redirect never leaves that origin. It fetches
   on a private `.ephemeral`, `urlCache = nil` session, never `URLSession.shared`, so nothing is cached
   on disk. `HTTPAIProvider` is the reference: copy it rather than inventing a second shape. A flag that grants a capability is never
   carried by `settings.json`: `snippetsEnabled` has no key there, so an import cannot grant keystroke
   listening. A privacy key the file does carry can only tighten from it (`SettingsFilePrivacyPolicy`).
-- **Process, AppleScript and network APIs stay on an allow-list.** `SecurityBoundaryTests` fails when
-  `NSAppleScript`, `Process(`, `URLSession` or `NWConnection` appears in a file it does not name, each
-  with its reason. Adding an entry is a security review.
+- **Process, AppleScript, network, loader and URL-opening APIs stay on an allow-list.**
+  `SecurityBoundaryTests` fails when `NSAppleScript`, `Process(`, `URLSession`, `NWConnection`,
+  `dlopen(`, `NSAttributedString(html:`, `WKWebView` or `NSWorkspace.shared.open(` appears in a file
+  it does not name, each with its reason. Adding an entry is a security review.
 - **`AppEntry.Kind` is the only thing that says what an entry is.** One case per launcher section and
   per `VisibilityStore` category; never re-derive a category by sniffing an entry ID. Which _pane_
   lists a command is a separate fact, and `SettingsTab.ownedCommands` is the only place that states it.
