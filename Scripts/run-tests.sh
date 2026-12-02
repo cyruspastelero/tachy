@@ -202,6 +202,7 @@ run ClipboardThumbnailTests Tachy/Features/Clipboard/Model/ClipboardStore.swift 
 run ClipboardSearchTests   Tachy/Features/Clipboard/Model/*.swift Tachy/Platform/Images/ImageDerivative.swift
 run PasteSequenceTests     Tachy/Features/Clipboard/Model/*.swift Tachy/Platform/Images/ImageDerivative.swift
 run ClipboardPolicyTests   Tachy/Features/Clipboard/Model/ClipboardCapturePolicy.swift \
+                           Tachy/Features/Clipboard/Model/ClipOpenPolicy.swift \
                            Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift \
                            Tachy/Features/Clipboard/Model/HTMLPlainText.swift
 run ClipboardHelperFrameTests Tachy/Features/Clipboard/Model/ClipboardHelperFrame.swift \
