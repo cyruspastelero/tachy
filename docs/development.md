@@ -43,7 +43,9 @@ project settings in `project.yml`, run `xcodegen generate` and commit the result
 
 The app target builds and embeds `ClipboardTextHelper` under `Contents/Helpers`, signing it on copy.
 The helper target signs itself with `Tachy/ClipboardTextHelper.entitlements` (App Sandbox only) and
-the hardened runtime in every configuration; CI fails if the built helper lacks either.
+the hardened runtime in every configuration. CI fails if the built helper is not sandboxed or the
+setting is off; Xcode drops the runtime flag from an ad-hoc signature, so `verify-signature.sh`
+checks the flag itself on a Developer ID build.
 Build the app scheme to include it; copying only the main executable omits OCR support. The helper's
 executable name is pinned, so it stays fixed if the app's product name is overridden.
 

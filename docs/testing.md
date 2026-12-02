@@ -16,7 +16,7 @@ The mechanical bar, in one place so it cannot drift. All five pass before a chan
 | Docs still true                                    | any doc your change made wrong, fixed in the same commit                             |
 
 CI (`.github/workflows/ci.yml`, on the `xcode-27` runner) covers part of it: an ad-hoc signed Debug build,
-a check that `ClipboardTextHelper` is signed sandboxed with the hardened runtime, `run-tests.sh` and the purity grep, on pushes to `main` and on pull requests. It skips
+a check that `ClipboardTextHelper` is signed sandboxed and enables the hardened runtime, `run-tests.sh` and the purity grep, on pushes to `main` and on pull requests. It skips
 `ClipboardTextTests` and `FormInputTests` through `TACHY_TEST_SKIP`, because the hosted VM has no
 Vision OCR or window server, and it never runs `lint.sh`. Run those three locally. Each item is
 expanded below; the manual sweep at the end of this file is the sixth, judged by what you touched.
