@@ -36,6 +36,7 @@ enum AIModelDiscovery {
     enum DiscoveryError: LocalizedError, Equatable {
         case malformedResponse
         case rejectedKey
+        case redirected
         case unavailable
         case unsupported
 
@@ -48,6 +49,11 @@ enum AIModelDiscovery {
                         """)
             case .rejectedKey:
                 return String(localized: "The API key was rejected. Check it and try again.")
+            case .redirected:
+                return String(
+                    localized: """
+                        The provider redirected the request to another address, which Tachy does not follow.
+                        """)
             case .unavailable:
                 return String(
                     localized: """

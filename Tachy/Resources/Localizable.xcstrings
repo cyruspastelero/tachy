@@ -128547,6 +128547,58 @@
         }
       }
     },
+    "The provider redirected the request to another address, which Tachy does not follow." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Anbieter hat die Anfrage an eine andere Adresse umgeleitet. Tachy folgt solchen Umleitungen nicht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El proveedor redirigió la solicitud a otra dirección, y Tachy no sigue esas redirecciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fournisseur a redirigé la requête vers une autre adresse, ce que Tachy ne suit pas."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロバイダがリクエストを別のアドレスにリダイレクトしました。Tachyはこのリダイレクトに従いません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제공업체가 요청을 다른 주소로 리디렉션했습니다. Tachy는 이 리디렉션을 따르지 않습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O provedor redirecionou a solicitação para outro endereço, e o Tachy não segue esse redirecionamento."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Провайдер перенаправил запрос на другой адрес. Tachy не следует таким перенаправлениям."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提供商将请求重定向到了另一个地址，Tachy 不会跟随此类重定向。"
+          }
+        }
+      }
+    },
     "The provider rejected the model or request (HTTP %lld)." : {
       "localizations" : {
         "de" : {

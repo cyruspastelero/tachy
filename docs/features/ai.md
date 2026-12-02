@@ -164,6 +164,12 @@ picker. ⌘J hands a Quick AI conversation to the window.
   not create a second credential or response cache on disk. `HTTPAIProvider` makes one per reply and
   invalidates it when the reply ends; `AIModelDiscoveryService` keeps one per process, with no cookie
   store either. Neither ever touches `URLSession.shared`.
+- **A redirect never leaves the endpoint's origin.** Both sessions take `AIRedirectGuard` as their
+  delegate, which follows a redirect only when `AIEndpointPolicy.allowsRedirect` passes: the target
+  is allowed by `AIEndpointPolicy.allows` and has the original request's exact origin. Anything else
+  (another host, a downgrade to http, a LAN address ATS would not cover, a local gateway sending the
+  request out) is not followed, so the key, headers and conversation never go with it; the chat and
+  model discovery report the 3xx as "redirected, which Tachy does not follow".
 - **A refusal shows what the provider said.** `HTTPAIProvider` reads a non-200 body before the turn
   fails, up to `AIProviderFailure.bodyLimit` (8,000 bytes) and for at most five seconds, and the
   failed reply is the status's own line with the provider's message under it.

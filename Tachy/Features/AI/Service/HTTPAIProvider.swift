@@ -23,6 +23,9 @@ struct HTTPAIProvider: AIProvider {
                         throw AIProviderError.responseFailed(
                             String(localized: "The provider returned an invalid HTTP response."))
                     }
+                    if AIRedirectGuard.isRefusedRedirect(response.statusCode) {
+                        throw AIProviderError.responseFailed(AIRedirectGuard.refusedMessage)
+                    }
                     guard response.statusCode == 200 else {
                         let body = await Self.body(of: bytes)
                         try Task.checkCancellation()
@@ -111,7 +114,7 @@ struct HTTPAIProvider: AIProvider {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.urlCache = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
-        return URLSession(configuration: configuration)
+        return URLSession(configuration: configuration, delegate: AIRedirectGuard(), delegateQueue: nil)
     }
 
     /// A refusal's body comes with its headers; the status is never held longer than this for one.

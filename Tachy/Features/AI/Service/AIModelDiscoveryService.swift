@@ -7,7 +7,7 @@ final class AIModelDiscoveryService: Sendable {
         configuration.urlCache = nil
         configuration.httpCookieStorage = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
-        return URLSession(configuration: configuration)
+        return URLSession(configuration: configuration, delegate: AIRedirectGuard(), delegateQueue: nil)
     }()
 
     func models(
@@ -25,6 +25,8 @@ final class AIModelDiscoveryService: Sendable {
             throw AIModelDiscovery.DiscoveryError.unavailable
         }
         switch response.statusCode {
+        case let status where AIRedirectGuard.isRefusedRedirect(status):
+            throw AIModelDiscovery.DiscoveryError.redirected
         case 200:
             do {
                 return try AIModelDiscovery.decode(data, shape: query.responseShape)
