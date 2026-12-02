@@ -10,6 +10,9 @@ final class AIModelDiscoveryService: Sendable {
         return URLSession(configuration: configuration, delegate: AIRedirectGuard(), delegateQueue: nil)
     }()
 
+    /// A model list, even OpenRouter's, is a few hundred KB; more is read as unreadable.
+    static let bodyLimit = 2 * 1_048_576
+
     func models(
         provider: AIProviderKind, baseURL: URL, apiKey: String, headers: [String: String]
     ) async throws -> [AIModelDiscovery.Model] {
@@ -19,7 +22,14 @@ final class AIModelDiscoveryService: Sendable {
         guard let url = query.request.url, AIEndpointPolicy.allows(url) else {
             throw AIEndpointPolicy.ValidationError.insecureRemoteURL
         }
-        let (data, response) = try await Self.session.data(for: query.request)
+        let (bytes, response) = try await Self.session.bytes(for: query.request)
+        var data = Data()
+        for try await byte in bytes {
+            data.append(byte)
+            guard data.count <= Self.bodyLimit else {
+                throw AIModelDiscovery.DiscoveryError.malformedResponse
+            }
+        }
         try Task.checkCancellation()
         guard let response = response as? HTTPURLResponse else {
             throw AIModelDiscovery.DiscoveryError.unavailable

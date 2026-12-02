@@ -129171,6 +129171,58 @@
         }
       }
     },
+    "The response was too large, so Tachy stopped reading it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Antwort war zu groß, daher hat Tachy das Lesen abgebrochen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La respuesta era demasiado grande, así que Tachy dejó de leerla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La réponse était trop volumineuse, Tachy a donc cessé de la lire."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "応答が大きすぎるため、Tachyは読み込みを中止しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "응답이 너무 커서 Tachy가 읽기를 중단했습니다."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A resposta era grande demais, por isso o Tachy parou de lê-la."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ответ оказался слишком большим, поэтому Tachy прекратил его чтение."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "响应过大，因此 Tachy 已停止读取。"
+          }
+        }
+      }
+    },
     "The saved key could not be read from Keychain." : {
       "localizations" : {
         "de" : {

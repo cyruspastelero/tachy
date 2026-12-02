@@ -38,9 +38,15 @@ struct HTTPAIProvider: AIProvider {
                     var decoder = AIStreamDecoder(shape: configuration.shape, secrets: secrets)
                     var chunk = Data()
                     chunk.reserveCapacity(2_048)
+                    var received = 0
                     // Per line, not per 2 KB: a short reply must show before the stream closes.
                     for try await byte in bytes {
                         try Task.checkCancellation()
+                        received += 1
+                        guard received <= Self.streamLimit else {
+                            throw AIProviderError.responseFailed(
+                                String(localized: "The response was too large, so Tachy stopped reading it."))
+                        }
                         chunk.append(byte)
                         if byte == 0x0A {
                             for event in try decoder.feed(chunk) { continuation.yield(event) }
@@ -116,6 +122,9 @@ struct HTTPAIProvider: AIProvider {
         configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
         return URLSession(configuration: configuration, delegate: AIRedirectGuard(), delegateQueue: nil)
     }
+
+    /// Far past any real reply; a hostile or broken endpoint cannot grow memory without end.
+    static let streamLimit = 8 * 1_048_576
 
     /// A refusal's body comes with its headers; the status is never held longer than this for one.
     private static let bodyWait: Duration = .seconds(5)

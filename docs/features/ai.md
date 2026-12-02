@@ -169,6 +169,9 @@ picker. ⌘J hands a Quick AI conversation to the window.
   not create a second credential or response cache on disk. `HTTPAIProvider` makes one per reply and
   invalidates it when the reply ends; `AIModelDiscoveryService` keeps one per process, with no cookie
   store either. Neither ever touches `URLSession.shared`.
+- **A response is bounded.** A streamed reply stops with an error past `HTTPAIProvider.streamLimit`
+  (8 MB) and a model list past `AIModelDiscoveryService.bodyLimit` (2 MB, reported as unreadable),
+  so a hostile or broken endpoint cannot grow memory without end.
 - **A redirect never leaves the endpoint's origin.** Both sessions take `AIRedirectGuard` as their
   delegate, which follows a redirect only when `AIEndpointPolicy.allowsRedirect` passes: the target
   is allowed by `AIEndpointPolicy.allows` and has the original request's exact origin. Anything else
