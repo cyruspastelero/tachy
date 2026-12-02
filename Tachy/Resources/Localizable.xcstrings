@@ -126883,6 +126883,58 @@
         }
       }
     },
+    "The endpoint changed since its key was saved. Re-enter the API key in Settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Endpunkt hat sich geändert, seit sein Schlüssel gespeichert wurde. Gib den API-Schlüssel in den Einstellungen erneut ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El endpoint cambió desde que se guardó su clave. Vuelve a introducir la clave de API en Ajustes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le point de terminaison a changé depuis l’enregistrement de sa clé. Saisissez à nouveau la clé API dans les Réglages."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーを保存した後にエンドポイントが変更されました。設定でAPIキーを再入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키를 저장한 이후 엔드포인트가 변경되었습니다. 설정에서 API 키를 다시 입력하십시오."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O endpoint mudou desde que a chave foi salva. Digite a chave de API novamente nos Ajustes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Адрес подключения изменился после сохранения ключа. Введите ключ API заново в настройках."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存密钥后端点已更改。请在“设置”中重新输入 API 密钥。"
+          }
+        }
+      }
+    },
     "The event will be added to your default calendar." : {
       "localizations" : {
         "de" : {

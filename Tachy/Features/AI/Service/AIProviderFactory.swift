@@ -35,15 +35,23 @@ enum AIProviderFactory {
                 throw AIProviderError.unavailable(error.localizedDescription)
             }
             let key: String
+            let headers: [String: String]
             do {
-                key = try keyStore.secret(for: connection.id) ?? ""
+                key = try released(
+                    keyStore.secret(for: connection.id, boundTo: connection.baseURL), or: "")
+            } catch let error as AIProviderError {
+                throw error
             } catch {
                 throw AIProviderError.unavailable(
                     String(localized: "The API key could not be read from Keychain."))
             }
-            let headers: [String: String]
             do {
-                headers = try KeychainSecretStore.aiRequestHeaders.values(for: connection.id)
+                headers = try released(
+                    KeychainSecretStore.aiRequestHeaders.values(
+                        for: connection.id, boundTo: connection.baseURL),
+                    or: [:])
+            } catch let error as AIProviderError {
+                throw error
             } catch {
                 throw AIProviderError.unavailable(
                     String(localized: "The request headers could not be read from Keychain."))
@@ -60,6 +68,17 @@ enum AIProviderFactory {
                         && connection.takesThinkingField,
                     maxOutputTokens: connection.outputLimits?[model], headers: headers),
                 apiKey: key)
+        }
+    }
+
+    /// A secret saved for another origin is refused, never sent: the base URL changed under it.
+    private static func released<Value: Equatable & Sendable>(
+        _ read: AISecretBinding.Read<Value>, or missing: Value
+    ) throws -> Value {
+        switch read {
+        case .missing: return missing
+        case .unbound: throw AIProviderError.unavailable(AISecretBinding.endpointChangedMessage)
+        case .value(let value): return value
         }
     }
 }

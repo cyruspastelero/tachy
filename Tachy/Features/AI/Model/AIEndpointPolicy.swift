@@ -39,6 +39,25 @@ enum AIEndpointPolicy {
         return url
     }
 
+    /// Scheme, host and port, with the default port filled in, so one endpoint has one spelling.
+    static func origin(of url: URL) -> String? {
+        guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
+            var host = url.host()?.lowercased(), !host.isEmpty
+        else { return nil }
+        if host.hasSuffix(".") { host.removeLast() }
+        return "\(scheme)://\(host):\(url.port ?? (scheme == "https" ? 443 : 80))"
+    }
+
+    static func origin(of value: String) -> String? {
+        URL(string: value.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap(origin(of:))
+    }
+
+    /// Never off the origin the request started at, so a key or header cannot follow a redirect.
+    static func allowsRedirect(from original: URL, to target: URL) -> Bool {
+        guard allows(target), let start = origin(of: original) else { return false }
+        return origin(of: target) == start
+    }
+
     static func isLoopback(_ value: String) -> Bool {
         guard let host = URL(string: value)?.host() else { return false }
         return isLoopback(host: host)

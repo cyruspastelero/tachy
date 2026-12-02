@@ -542,7 +542,7 @@ struct AIProvidersPanel: View {
             editor = AIConnectionEditorTarget(
                 connection: connection,
                 hasStoredKey: keyStatuses[connection.id] == true,
-                headers: try headerStore.values(for: connection.id),
+                headers: try boundHeaders(of: connection),
                 isNew: false)
         } catch {
             // An editor opened without the saved headers would erase them on Save.
@@ -558,12 +558,13 @@ struct AIProvidersPanel: View {
             hasStoredKey: keyStatuses[connection.id] == true, hasHeaders: !headers.isEmpty)
         do {
             switch outcome {
-            case .store(let key): try keyStore.setSecret(key, for: connection.id)
+            case .store(let key):
+                try keyStore.setSecret(key, for: connection.id, boundTo: connection.baseURL)
             case .removeStored: try keyStore.removeSecret(for: connection.id)
             case .keep: break
             case .reject(let message): return message
             }
-            try headerStore.setValues(headers, for: connection.id)
+            try headerStore.setValues(headers, for: connection.id, boundTo: connection.baseURL)
             settings.save(connection)
             editor = nil
             selection = .api(connection.id)
@@ -589,13 +590,21 @@ struct AIProvidersPanel: View {
         }
     }
 
+    /// Headers saved for another origin are not offered for editing: they must be entered again.
+    private func boundHeaders(of connection: AIConnection) throws -> [String: String] {
+        let read = try headerStore.values(for: connection.id, boundTo: connection.baseURL)
+        if case .value(let headers) = read { return headers }
+        return [:]
+    }
+
     private func loadKeyStatuses() {
         var statuses: [UUID: Bool] = [:]
         var withHeaders: Set<UUID> = []
         do {
             for connection in settings.connections {
-                statuses[connection.id] = try keyStore.hasSecret(for: connection.id)
-                if try headerStore.hasSecret(for: connection.id) { withHeaders.insert(connection.id) }
+                let key = try keyStore.secret(for: connection.id, boundTo: connection.baseURL)
+                statuses[connection.id] = if case .value = key { true } else { false }
+                if try !boundHeaders(of: connection).isEmpty { withHeaders.insert(connection.id) }
             }
             keyError = false
         } catch {

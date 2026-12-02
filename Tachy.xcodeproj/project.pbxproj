@@ -296,6 +296,7 @@
 		9A9690D96435883A426EB5F4 /* IconStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17126A56CA602D0D4BC034C9 /* IconStyle.swift */; };
 		9ADE11A391850BCB7ED622A3 /* AppLauncher.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE48F24F0B5BBF7C0989C298 /* AppLauncher.swift */; };
 		9ADEB97A694885651CD7C0A9 /* DoubleTapDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BBD509939611BB081ED535C /* DoubleTapDetector.swift */; };
+		9B511F609146B14AC2AFD243 /* AISecretBinding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 088079691C131CC2E1064B56 /* AISecretBinding.swift */; };
 		9C1A49E5A93A9D28FBF8FA91 /* MessageHUDView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B2A7A7E21C5E77F5A3847F3 /* MessageHUDView.swift */; };
 		9CCE5A15FD133031BB1F5018 /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58F8EB1F2A5DAE4D86C0058 /* Motion.swift */; };
 		9CF1C7158D70BAA54C981085 /* PanelTransition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55ABD2E639B2459C9B738B0C /* PanelTransition.swift */; };
@@ -521,6 +522,7 @@
 		06D2EE2F798E68E3E7C55141 /* SettingsFileBinding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsFileBinding.swift; sourceTree = "<group>"; };
 		0732B99D66CBA3D83CDB20F1 /* HIDEventSystem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HIDEventSystem.swift; sourceTree = "<group>"; };
 		07AEED3543E51C085218B2CB /* ClipboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardView.swift; sourceTree = "<group>"; };
+		088079691C131CC2E1064B56 /* AISecretBinding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AISecretBinding.swift; sourceTree = "<group>"; };
 		08C95E18E5CA209B1FBA2BE1 /* SystemActionsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemActionsSettingsView.swift; sourceTree = "<group>"; };
 		0ACE7113149F09B4ECA97ABB /* CompactBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompactBar.swift; sourceTree = "<group>"; };
 		0B0F04EBDC545B00FFB07B96 /* InterfaceSize.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterfaceSize.swift; sourceTree = "<group>"; };
@@ -1045,6 +1047,7 @@
 				670AC36D0FD742F54D7EB959 /* AIRequestHeaders.swift */,
 				2C5D28CC9EF802B4895FD2FD /* AIResponsesDecoder.swift */,
 				00D32D236534F2D01B30BE9D /* AIRetention.swift */,
+				088079691C131CC2E1064B56 /* AISecretBinding.swift */,
 				5C82E52D3DE2B68AB6B63E87 /* AIStreamDecoder.swift */,
 				DCA675A9DC84965E0F56A4CD /* AIThinkTagDecoder.swift */,
 				2EB313DEE8A021AD078C98DE /* AppleIntelligence.swift */,
@@ -2079,6 +2082,7 @@
 				A48398B71C4B2EBE83D08C1B /* AIResponsesDecoder.swift in Sources */,
 				2DB5ECDFD6BA9F9845056259 /* AIRetention.swift in Sources */,
 				4CA5E157CEAD48E0717B6CCB /* AIScreen.swift in Sources */,
+				9B511F609146B14AC2AFD243 /* AISecretBinding.swift in Sources */,
 				229A2CE30EDDA1BD4B96A7D1 /* AISettingsStore.swift in Sources */,
 				094F95EA44CF54D5AD630AF4 /* AISettingsView.swift in Sources */,
 				E30B3D9468FC8EEEA990C2C4 /* AIStreamDecoder.swift in Sources */,

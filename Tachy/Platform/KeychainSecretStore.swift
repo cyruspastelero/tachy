@@ -17,7 +17,47 @@ struct KeychainSecretStore: Sendable {
         service = "\(bundleIdentifier ?? "ph.pastelero.tachy").\(scope)"
     }
 
-    func secret(for account: UUID) throws -> String? {
+    /// Released only to its saved origin, so a base URL edited outside Settings gets nothing.
+    func secret(for account: UUID, boundTo baseURL: String) throws -> AISecretBinding.Read<String> {
+        AISecretBinding.unseal(try storedSecret(for: account), for: baseURL)
+    }
+
+    func setSecret(_ secret: String, for account: UUID, boundTo baseURL: String) throws {
+        guard let sealed = AISecretBinding.seal(secret, for: baseURL) else {
+            throw StoreError.invalidEncoding
+        }
+        try store(sealed, for: account)
+    }
+
+    func removeSecret(for account: UUID) throws {
+        let status = SecItemDelete(query(for: account, returningData: false) as CFDictionary)
+        guard status == errSecSuccess || status == errSecItemNotFound else {
+            throw StoreError.keychain(status)
+        }
+    }
+
+    /// One JSON item per account; a failed read throws, a garbled item reads as none.
+    func values(
+        for account: UUID, boundTo baseURL: String
+    ) throws -> AISecretBinding.Read<[String: String]> {
+        switch try secret(for: account, boundTo: baseURL) {
+        case .missing: return .missing
+        case .unbound: return .unbound
+        case .value(let stored):
+            let values = try? JSONDecoder().decode([String: String].self, from: Data(stored.utf8))
+            return values.map { .value($0) } ?? .missing
+        }
+    }
+
+    func setValues(_ values: [String: String], for account: UUID, boundTo baseURL: String) throws {
+        guard !values.isEmpty else { return try removeSecret(for: account) }
+        guard let encoded = String(bytes: try JSONEncoder().encode(values), encoding: .utf8) else {
+            throw StoreError.invalidEncoding
+        }
+        try setSecret(encoded, for: account, boundTo: baseURL)
+    }
+
+    private func storedSecret(for account: UUID) throws -> String? {
         var result: CFTypeRef?
         let status = SecItemCopyMatching(
             query(for: account, returningData: true) as CFDictionary, &result)
@@ -29,56 +69,23 @@ struct KeychainSecretStore: Sendable {
         return secret
     }
 
-    /// Presence check without `kSecReturn*`, so no secret bytes are materialized.
-    func hasSecret(for account: UUID) throws -> Bool {
-        let status = SecItemCopyMatching(
-            query(for: account, returningData: false) as CFDictionary, nil)
-        if status == errSecItemNotFound { return false }
-        guard status == errSecSuccess else { throw StoreError.keychain(status) }
-        return true
-    }
-
-    func setSecret(_ secret: String, for account: UUID) throws {
+    /// Delete then add, so an item saved with older attributes is re-saved with today's.
+    private func store(_ secret: String, for account: UUID) throws {
         guard let data = secret.data(using: .utf8) else { throw StoreError.invalidEncoding }
-        let lookup = query(for: account, returningData: false)
-        let update = [kSecValueData as String: data]
-        let status = SecItemUpdate(lookup as CFDictionary, update as CFDictionary)
-        if status == errSecItemNotFound {
-            var addition = lookup
-            addition[kSecValueData as String] = data
-            let addStatus = SecItemAdd(addition as CFDictionary, nil)
-            guard addStatus == errSecSuccess else { throw StoreError.keychain(addStatus) }
-        } else if status != errSecSuccess {
-            throw StoreError.keychain(status)
-        }
-    }
-
-    func removeSecret(for account: UUID) throws {
-        let status = SecItemDelete(query(for: account, returningData: false) as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else {
-            throw StoreError.keychain(status)
-        }
-    }
-
-    /// One JSON item per account; a failed read throws, a garbled item reads as none.
-    func values(for account: UUID) throws -> [String: String] {
-        guard let stored = try secret(for: account) else { return [:] }
-        return (try? JSONDecoder().decode([String: String].self, from: Data(stored.utf8))) ?? [:]
-    }
-
-    func setValues(_ values: [String: String], for account: UUID) throws {
-        guard !values.isEmpty else { return try removeSecret(for: account) }
-        guard let encoded = String(bytes: try JSONEncoder().encode(values), encoding: .utf8) else {
-            throw StoreError.invalidEncoding
-        }
-        try setSecret(encoded, for: account)
+        try removeSecret(for: account)
+        var addition = query(for: account, returningData: false)
+        addition[kSecValueData as String] = data
+        addition[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        let status = SecItemAdd(addition as CFDictionary, nil)
+        guard status == errSecSuccess else { throw StoreError.keychain(status) }
     }
 
     private func query(for account: UUID, returningData: Bool) -> [String: Any] {
         var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
-            kSecAttrAccount as String: account.uuidString
+            kSecAttrAccount as String: account.uuidString,
+            kSecAttrSynchronizable as String: false
         ]
         if returningData {
             query[kSecReturnData as String] = true

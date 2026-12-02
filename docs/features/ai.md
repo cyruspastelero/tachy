@@ -57,6 +57,15 @@ picker. ⌘J hands a Quick AI conversation to the window.
   headers are one JSON item per connection in `KeychainSecretStore.aiRequestHeaders`. They are visible
   rows in the editor rather than a hidden saved value, so they are saved with whatever endpoint the
   connection is saved with, and removing a connection deletes them with its key.
+- **A saved key and headers are bound to their endpoint's origin, at request time too.** Both items
+  are sealed with the origin (scheme, host, port, default port filled in) of the base URL they were
+  saved for (`AISecretBinding`, `AIEndpointPolicy.origin`). `KeychainSecretStore` releases them only
+  for that origin, so `AIProviderFactory`, model discovery and the editor refuse a connection whose
+  base URL was changed outside Settings (say by `defaults write`) and tell the user to re-enter the
+  key in Settings. An item with no origin (saved before binding) reads as unbound and is never sent.
+  Saving in Settings re-seals to the URL saved. Items are written with
+  `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` and `kSecAttrSynchronizable = false`, deleting any
+  older item first so every write re-saves with today's attributes.
 - **Remote endpoints require HTTPS.** Plain HTTP is accepted only for `localhost`, `127.0.0.1` and
   `::1`, where a key is optional, and any other scheme is rejected outright; a loopback host does
   not excuse `ftp://`, and `localhost.example.com` is not loopback. `AIEndpointPolicy.allows` is the

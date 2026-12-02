@@ -433,7 +433,13 @@ struct AIConnectionEditorPanel: View {
             apiKey = enteredKey
         } else if storedKeyMatchesTarget {
             do {
-                apiKey = try KeychainSecretStore.aiAPIKeys.secret(for: connection.id) ?? ""
+                let read = try KeychainSecretStore.aiAPIKeys.secret(
+                    for: connection.id, boundTo: connection.baseURL)
+                guard case .value(let stored) = read else {
+                    discovery = .failed(AISecretBinding.endpointChangedMessage, allowsManualEntry: true)
+                    return
+                }
+                apiKey = stored
             } catch {
                 discovery = .failed(
                     String(localized: "The saved key could not be read from Keychain."),
