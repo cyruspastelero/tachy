@@ -48,7 +48,7 @@ record plus creation of a new one. Saving always updates the existing path; crea
 the same name uses distinct filename suffixes.
 
 The first load creates the folder and nothing else: a new channel starts with an empty library, and
-snippets only ever arrive from the editor or a link. Malformed Markdown is reported per file
+snippets only ever arrive from the editor. Malformed Markdown is reported per file
 while valid files stay available.
 
 The store runs only while the feature is enabled: launch starts it for an enabled feature, and a
@@ -100,8 +100,6 @@ receives one captured expansion context: clipboard
 history, selected text, clock, calendar, locale, time zone, and a UUID source. Everything the engine
 needs is injected, so the whole placeholder surface is covered by the standalone harness. If arguments
 require a prompt, the same context is reused afterward, so nothing can drift while the prompt is open.
-
-The token set covers what an imported snippet uses, so it keeps working.
 
 | Token                                      | Result                                                                                                                                                                                                                        |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -249,7 +247,7 @@ screen has no rows: an empty library would otherwise open a browser with nothing
 `SnippetCoordinator` owns a `SnippetEditorSession`, presented by `SnippetEditorScreen` in
 `PaletteMode.snippetEditor`. **Create Snippet**, **Edit Snippet** (⌘E) in the browser or root search,
 and the settings library's **New Snippet** and **Edit** buttons open this same editor; Settings has no
-second editor. The **Create Snippet** command alone (from the launcher, a hotkey or a link) starts
+second editor. The **Create Snippet** command alone (from the launcher or a hotkey) starts
 from the text selected in the app in front, read through `AccessibilityText.selection(in:)` and never
 by sending ⌘C; the browser's ⌘N and Settings start empty. The fields stay inside `Features/Snippets/UI/`, not in the palette shell.
 

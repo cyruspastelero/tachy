@@ -60,9 +60,12 @@ picker. ⌘J hands a Quick AI conversation to the window.
 - **Remote endpoints require HTTPS.** Plain HTTP is accepted only for `localhost`, `127.0.0.1` and
   `::1`, where a key is optional, and any other scheme is rejected outright; a loopback host does
   not excuse `ftp://`, and `localhost.example.com` is not loopback. `AIEndpointPolicy.allows` is the
-  one place that decides this, and it is asked twice: when the editor saves a connection, and again
-  right before `HTTPAIProvider` or model discovery sends a request, so a base URL stored some other
-  way still cannot be used. A refused one fails with "Remote AI providers require an HTTPS base URL."
+  one place that decides this (`validate` parses a typed base URL and asks it), and it is asked twice:
+  when the editor saves a connection (`validate`), and again right before `HTTPAIProvider` or model
+  discovery sends a request (`AIProviderFactory` also calls `validate`), so a base URL stored some
+  other way still cannot be used. Plain HTTP to a remote host fails with "Remote AI providers require
+  an HTTPS base URL."; a URL with no host or a scheme other than `http` and `https` fails with "Enter
+  a valid provider base URL."
 - **The chat model is the routing decision.** It names the on-device model or one saved API
   connection and model, with its reasoning effort when the model offers one. A removed route falls
   forward to the on-device model when this Mac has one, then to another usable API model, then to no
@@ -249,14 +252,12 @@ picker. ⌘J hands a Quick AI conversation to the window.
 `AIModelSelection` has two cases: `.appleIntelligence` and `.api`. The first needs no connection at
 all. `.api` points at one `AIConnection`; `AIProviderKind` lists the custom OpenAI-compatible route
 first, as the default for a new connection (a LiteLLM or Ollama proxy, say, with its own base URL and
-key), then four named presets that share the same HTTP code path. A stored selection of a route an
-older build had (an installed command) no longer decodes, so it falls forward like a removed one; a
-preset keeps itself and loses only that model.
+key), then four named presets that share the same HTTP code path.
 
 | Setting            | Transport                                          | Default base URL                                          |
 | ------------------ | -------------------------------------------------- | --------------------------------------------------------- |
 | Apple Intelligence | Foundation Models, on device                       | none                                                      |
-| OpenAI Compatible  | OpenAI-compatible                                  | user-editable                                             |
+| OpenAI Compatible  | OpenAI-compatible                                  | `https://api.openai.com/v1`, editable                     |
 | OpenAI API         | OpenAI Responses                                   | `https://api.openai.com/v1`                               |
 | Anthropic Claude   | Anthropic Messages                                 | `https://api.anthropic.com`                               |
 | Google Gemini      | Gemini's OpenAI-compatible API                     | `https://generativelanguage.googleapis.com/v1beta/openai` |
@@ -557,8 +558,8 @@ the menu, as a native menu's click-away does.
 Four more `@MainActor @Observable` types join the shared state: `AISettingsStore`, `ChatPresetStore`,
 `ChatHistoryStore` and `AIChatSurfacesState` (which
 owns every live `AIChatState`). `AIChatCoordinator` (the
-window, and every chat action either surface sends) is the nineteenth feature coordinator and
-`QuickAICoordinator` the twentieth.
+window, and every chat action either surface sends) and `QuickAICoordinator` are the two feature
+coordinators for chat.
 
 ### Manual sweep
 

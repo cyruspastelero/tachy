@@ -176,9 +176,9 @@ the panel. System Settings has no anchor for the sheet itself, so the last click
 
 ## The panel
 
-`QuickActionPanel` is Tachy's **fourth borderless surface**, beside the dialog, the palette
-and the join preview. It takes the same recipe (`panelScrim`, then `GlassEffectView`, then the
-clip) and sits at `.floating` like the join preview, so a failure report still lands on top of it.
+`QuickActionPanel` is Tachy's **third borderless surface**, beside the dialog and the
+palette. It takes the same recipe (`panelScrim`, then `GlassEffectView`, then the
+clip) and sits at `.floating`, so a failure report still lands on top of it.
 Its footer speaks the same button language as a dialog's (`ModalActionButtonStyle`, with Replace
 as the `.primary` role), so every borderless surface answers in one voice rather than dropping Aqua
 controls onto vibrancy.
@@ -197,8 +197,7 @@ arriving is held back.
 
 The body is a `ScrollView` with its height **set** rather than capped: a scroll view has no ideal
 height, so `NSHostingView.fittingSize` measures it as nothing and the body collapses to a slot. The
-content's ideal height is measured with `fixedSize` + `onGeometryChange`, the way the Support and
-Updates windows size themselves.
+content's ideal height is measured with `fixedSize` + `onGeometryChange`.
 
 The scroll view owns the **whole** panel and the bars are overlays on top, so a result dissolves
 beneath them rather than stopping at a line. The mask is clear for each bar's height, ramps over

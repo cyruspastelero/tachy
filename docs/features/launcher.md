@@ -63,8 +63,8 @@ bundle, stored tilde-abbreviated so the UI reads cleanly.
 
 Enumeration descends **one subfolder deep**: a scope's own `.app` children, plus any inside an
 immediate subfolder, are indexed. That catches vendor-folder installs like
-`/Applications/Blackmagic Design/DaVinci Resolve.app` without the folder needing its own scope
-(#256). The walk stays bounded rather than fully recursive: an `.app` bundle is a leaf except for
+`/Applications/Blackmagic Design/DaVinci Resolve.app` without the folder needing its own scope.
+The walk stays bounded rather than fully recursive: an `.app` bundle is a leaf except for
 its `Contents/Applications` and `Contents/Developer/Applications` folders, where Xcode ships
 Instruments, Icon Composer and Simulator, and a subfolder nested deeper than one level still needs
 its own scope.
@@ -77,7 +77,7 @@ Within one folder, bundles are listed newest `CFBundleShortVersionString` first,
 so `26.6` outranks `9.4`. A tie or an unreadable version falls back to Finder's name order. Because
 the first copy represents its bundle ID, the newest Xcode in `/Applications` represents the app in
 Settings and Favorites, and the embedded apps follow their parent. Scope order still comes first:
-listing an older copy as its own earlier scope pins it (#1288). Search retains every copy.
+listing an older copy as its own earlier scope pins it. Search retains every copy.
 
 The defaults cover `/Applications` and `/System/Applications` plus their `Utilities` folders,
 `/System/Library/CoreServices/Applications`, the cryptex apps under
@@ -293,7 +293,7 @@ category browsing cannot teach every system action the same search term.
 ### Contextual commands
 
 A **contextual** command is one the query itself supplies the target for, so it exists only while a
-query resolves and never sits in the index. `CommandCatalog.contextual` names them, `all` filters
+query resolves and never sits in the index. `CommandID.isQueryDriven` names them, `CommandCatalog.all` filters
 them out, and `LauncherScreen` offers the row per keystroke, ahead of the ranked matches, because
 nothing the index holds answers a typed address better. There is one today: typing a web address or
 a bare host puts **Open in Browser** on top, and activating it hands the URL to the system's default
@@ -365,7 +365,7 @@ hands `AliasField` the key itself, and it
 dims the field when the entry is hidden from launcher search, whose entry the ranker never sees.
 
 Aliases are stored in `launcherAliases`, and deleting what an alias points at
-(uninstalling an app) removes it
+(a custom Quick Action) removes it
 with the entry's other per-entry preferences.
 
 ### Alternate names
@@ -464,8 +464,8 @@ permission-aware failures. With the palette closed it targets the frontmost app,
 Quit All act on the same window a palette launch would have.
 
 System actions occupy their own launcher section and their own Settings pane. The empty-query publication
-order is applications, System Settings, snippets, system actions, custom
-commands, then built-in commands; the sectioned view filters in that same order so the visible rows remain
+order is applications, System Settings, snippets, system actions, Quick Actions,
+then commands; the sectioned view filters in that same order so the visible rows remain
 identical to the flat selection index.
 Search, favorites, visibility and learned ranking work through the normal `AppEntry` path, and every
 action is bindable to a global shortcut from Settings › System Actions
@@ -638,7 +638,7 @@ chord's own tap never outlives its keystroke while a deliberate hold still light
 pressed under ⌘ calls `noteCommandChord`, which cancels the reveal and hides any shown numbering until
 ⌘ is released: a chord whose work outlasts the delay, such as ⌘, starting Settings, would otherwise
 light the rows before the palette leaves. **`SlotChordReveal` observes that flag itself**, in the
-launcher, file and clipboard rows alike: reading it any higher would attach it to `RootPaletteView`'s
+launcher and clipboard rows alike: reading it any higher would attach it to `RootPaletteView`'s
 body and rebuild the whole palette on every ⌘ press, where this read re-runs only the trailing label
 of each numbered row the `LazyVStack` has realized. Each chord slides in from the trailing edge as the
 label under it fades, over `SlotChordMotion.reveal`; Reduce Motion keeps only the fade. Clearing is
@@ -672,7 +672,7 @@ no such menu item.
 
 ## Reveal in Finder
 
-Application and System Settings results expose **Show in Finder** in their ⌘K Actions menu and on
+Application, System Settings and Snippet results expose **Show in Finder** in their ⌘K Actions menu and on
 **⌘↵**. Synthetic command results have no filesystem location, so neither the menu row nor the
 shortcut is available for them. `AppEntry.canRevealInFinder` is the one rule both the menu row and
 the key handler read, so the advertised chord can't drift from the behavior.
@@ -729,8 +729,8 @@ reading the list there left the dot on until some later launch or quit:
 - **Quit All Applications** a system action. `AppLauncher.quitAllTargets()` is the
   policy (every `.regular` app except Finder (`terminate()` only relaunches it) and Tachy,
   excluded by PID because About/Settings temporarily flips it to `.regular`). `SystemActionCoordinator.quitAllApps()`
-  resolves that list **once**, confirms it with an `NSAlert`, then terminates exactly what was
-  confirmed. The palette hides before the alert: it is a floating panel and would sit above it.
+  resolves that list **once**, confirms it through `DialogController`, then terminates exactly what was
+  confirmed. The palette hides before the dialog: it is a floating panel and would sit above it.
 
 Every quit but Force Quit is a graceful `NSRunningApplication.terminate()`, so an app with unsaved
 work still puts up its own save sheet.

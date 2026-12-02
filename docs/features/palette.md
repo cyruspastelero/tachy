@@ -53,7 +53,7 @@ Everything resolved "once per summon" is resolved there deliberately, not per re
 only the closure wiring; the behaviour is `PaletteCoordinator`'s.
 
 Opening the app summons the launcher too: a Dock click or a second open through `handleReopen`, and a
-cold launch from Finder, Spotlight or a relaunch through `start(launchedByUser:)`. A login-item or URL
+cold launch from Finder, Spotlight or a relaunch through `start(launchedByUser:)`. A login-item
 launch shows nothing, and the very first launch shows onboarding instead.
 
 ## Screens
@@ -61,7 +61,6 @@ launch shows nothing, and the very first launch shows onboarding instead.
 `PaletteState` (mode / query / selection / `focusToken`) is the bridge between the panel and the app.
 Preparing a screen resets state and bumps `focusToken` (a UUID). `PaletteWindowController.show()`
 also bumps it before presenting the panel, so a preserved screen re-focuses its search field too.
-Window activation does not request another search refocus after a shortcut's argument handoff.
 Closing a palette menu explicitly restores search focus after its panel returns key status.
 `prepare` is one of four motions over the screen; see [Navigation](#navigation).
 
@@ -91,13 +90,15 @@ every screen but one: the clipboard lands past its pins
 | ---------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `.launcher`            | `LauncherScreen`            | `LauncherList`                                                                                           |
 | `.clipboard`           | `ClipboardScreen`           | `ClipboardList` + preview                                                                                |
+| `.ai`                  | `AIScreen`                  | the chat transcript and composer                                                                         |
+| `.aiHistory`           | `ChatHistoryScreen`         | the saved conversations                                                                                  |
 | `.calculatorHistory`   | `CalculatorHistoryScreen`   | `CalculatorHistoryList`                                                                                  |
 | `.snippets`            | `SnippetsScreen`            | `SnippetsList` + preview (see [snippets.md](snippets.md#search-snippets))                                |
 | `.snippetEditor`       | `SnippetEditorScreen`       | `SnippetEditorView` (see [snippets.md](snippets.md#launcher-editor))                                     |
 
 **Tab rings the three surfaces a reader opens directly: launcher → AI chat → clipboard → launcher**,
 unless the screen claims it through `tab(at:backwards:)` (native editors walk
-their own fields), or the selected row declares arguments, in which case it walks those fields first (see
+their own fields), or the screen's header accessory declares fields, in which case it walks those first (see
 below); every other mode stays off the ring, and is reached by a command or a global hotkey. Chat is skipped whole when
 `aiEnabled` is off, which leaves the launcher ↔ clipboard flip the ring replaced.
 
@@ -137,7 +138,7 @@ Scrolling a native form dismisses its menu before the control's anchor moves.
 
 **Escape clears a non-empty query before it leaves the screen**, so one press clears and the next
 leaves: a
-pushed screen pops, and a root hides the palette. A focused inline argument field is a rung above the
+pushed screen pops, and a root hides the palette. A focused header-accessory field is a rung above the
 query, so Escape hands focus back to the search field first; the query that found the command is
 still there to be cleared by the next press. A bare backspace in an empty field takes the same step
 **but never closes**: on a root screen summoned by its own hotkey it falls to the root search, which
@@ -174,10 +175,11 @@ takes two presses to unwind, and the back chevron's tooltip stops promising a st
 The launcher is the ring's root, so the hop that closes the ring resets the stack instead of stacking
 a third screen; ringing round forever therefore never grows the stack past two.
 
-### Inline row arguments
+### Header accessories
 
-A selected row can declare arguments, and they are typed **in the header, beside the search field**,
-not on a screen of their own. The palette knows nothing of it: `PaletteScreen.headerAccessory(at:focus:)` hands back a `PaletteHeaderAccessory`:
+A screen can put a strip **in the header, beside the search field**, and optionally focusable fields
+in it. The palette knows nothing of it. Only `AIScreen` supplies one today (the pending-attachments
+chip, with no fields), so the field rules below describe machinery no screen currently exercises: `PaletteScreen.headerAccessory(at:focus:)` hands back a `PaletteHeaderAccessory`:
 a width, the field names in Tab order, the first field still owed a value, a menu for a field that is
 chosen rather than typed, and an opaque view. That costs the header its one simple rule, so it holds
 these invariants:
@@ -204,14 +206,10 @@ these invariants:
   from one local value.
 - Returning focus this way leaves the query selected, because AppKit selects the whole string as the
   field editor comes back; here that is the wanted reset rather than the hazard it is under ↵.
-- A field declaring `options=` is **chosen, not typed**: it hands back a `PopoverMenuContent` and the
+- A field with an options menu is **chosen, not typed**: it hands back a `PopoverMenuContent` and the
   palette opens it as `OpenMenu.argumentOptions`, the same window every other menu uses. There is no
   second dropdown control to keep in step, which is the whole reason the accessory vends a menu rather
   than a view of its own.
-
-The typed values live on `PaletteState.commandArguments`, keyed by
-`PaletteState.argumentKey(entryID, field)` (the argument's name) and are cleared with the rest of
-the screen.
 
 The flat `selection` index is the single source of truth for highlight / activation and **must always
 match the visible row order**, including the card at index 0 when present: the calculator's (see
@@ -360,7 +358,7 @@ setting (`AppSettings.openOnCursorScreen`, on by default):
 **Neither case may use `NSScreen.main`**, which is documented as the screen of the window with keyboard
 focus (the frontmost app's, wherever the user last clicked). It therefore follows the user across
 displays, which is the wrong answer for both settings and made the off case do exactly what turning it
-off was meant to stop ([#270](https://github.com/cyruspastelero/tachy/issues/270)). The menu-bar display
+off was meant to stop. The menu-bar display
 is the one whose `frame.origin` is `.zero`, which is what `primary` looks for.
 
 The cursor hit test is `NSMouseInRect(mouse, screen.frame, false)`, **not** `CGRect.contains`. A mouse
@@ -458,9 +456,8 @@ The textarea routes undo/redo to its own manager.
 `RootPaletteView` holds a single `OpenMenu?` rather than a flag per menu, so "at most one is open" is
 structural instead of a pair of `onChange` handlers pushing each other closed. The ⌘K Actions menu
 hangs `.bottomTrailing`, the app menu `.bottomLeading`, and everything drawn as a header control
-(the clipboard type filter, the AI model and effort menus, an `options=`
-argument field's choices and
-a running command's `searchBarAccessory` dropdown) hangs `.belowHeaderTrailing`, under its own
+(the clipboard type filter, the AI model and effort menus and a header
+accessory field's choices) hangs `.belowHeaderTrailing`, under its own
 button. Native editor inputs supply their own choices and control frame through `openInputOptions`;
 `.belowControl` aligns the menu with either edge of that field and allows it beyond the palette's bounds.
 It stays within the display's usable frame and opens above the field if there is no room below.
@@ -558,7 +555,7 @@ Plain ↵ is claimed by `RootPaletteView`'s own `onKeyPress` whenever the search
 `activateSelection` runs from there; the field carries no `onSubmit`. Letting the field submit ends
 editing, and AppKit tears the field editor down and selects the whole string when focus returns, so a
 screen opened with a carried query (the Quick AI fallback) came up with that query selected. An
-IME's composition and any other focused field (the inline argument fields) are
+IME's composition and any other focused field (a header accessory's fields) are
 left alone: the handler returns `.ignored` for them, and their own `onSubmit` still commits.
 
 ## The query is one line
