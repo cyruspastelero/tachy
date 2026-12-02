@@ -203,6 +203,8 @@ run PasteSequenceTests     Tachy/Features/Clipboard/Model/*.swift Tachy/Platform
 run ClipboardPolicyTests   Tachy/Features/Clipboard/Model/ClipboardCapturePolicy.swift \
                            Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift \
                            Tachy/Features/Clipboard/Model/HTMLPlainText.swift
+run ClipboardHelperFrameTests Tachy/Features/Clipboard/Model/ClipboardHelperFrame.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift
 run ClipboardTextTests     Tachy/Features/Clipboard/Model/*.swift Tachy/Platform/Images/ImageDerivative.swift \
                            Tachy/Features/Clipboard/Service/ClipboardTextExtractor.swift \
                            Tachy/Features/Clipboard/Service/ClipboardTextIndexer.swift \
