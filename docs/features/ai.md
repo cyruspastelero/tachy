@@ -538,6 +538,13 @@ streaming gets.
 It uses the system SQLite already linked by Tachy, stores no provider credentials, and repairs a
 reply left streaming by a prior process into an interrupted failure when loaded.
 
+It is hardened like the clipboard store. The folder is created (or tightened) to 0700, the database
+is pre-created 0600 (SQLite gives `-wal` and `-shm` the same mode, re-chmodded on open), and all three
+are excluded from Time Machine (`isExcludedFromBackup`). Attachments are BLOBs inside the database,
+so they share all of this. The connection runs `PRAGMA secure_delete=ON`; deleting a chat checkpoints
+the WAL with `TRUNCATE`, and Delete All Chats and a retention prune also run `VACUUM`. `AIChatTests`
+reads the raw files to check a deleted chat's text is gone from all three.
+
 ## Palette integration
 
 Two palette modes carry Quick AI, and neither changes the shell's rules:

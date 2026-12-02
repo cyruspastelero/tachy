@@ -320,6 +320,7 @@ final class ChatHistoryStore {
         defer { sqlite3_finalize(statement) }
         bind(id.uuidString, to: statement, at: 1)
         guard sqlite3_step(statement) == SQLITE_DONE else { return }
+        truncateLog(database)
         conversations.removeAll { $0.id == id }
     }
 
@@ -330,7 +331,14 @@ final class ChatHistoryStore {
                 database, "DELETE FROM conversations WHERE id NOT IN (\(Self.pinnedIDs))", nil,
                 nil, nil) == SQLITE_OK
         else { return }
+        sqlite3_exec(database, "VACUUM", nil, nil, nil)
+        truncateLog(database)
         conversations.removeAll { !$0.isPinned }
+    }
+
+    /// A deleted row survives in the WAL until a checkpoint copies the zeroed page over it.
+    private func truncateLog(_ database: OpaquePointer) {
+        sqlite3_exec(database, "PRAGMA wal_checkpoint(TRUNCATE)", nil, nil, nil)
     }
 
     private static let pinnedIDs =
@@ -347,7 +355,10 @@ final class ChatHistoryStore {
         var removed = 0
         defer {
             sqlite3_finalize(statement)
-            if removed > 0 { sqlite3_exec(database, "VACUUM", nil, nil, nil) }
+            if removed > 0 {
+                sqlite3_exec(database, "VACUUM", nil, nil, nil)
+                truncateLog(database)
+            }
         }
         sqlite3_bind_double(statement, 1, cutoff.timeIntervalSince1970)
         guard sqlite3_step(statement) == SQLITE_DONE else { return 0 }
@@ -359,19 +370,25 @@ final class ChatHistoryStore {
 
     private func ensureDatabase() -> Bool {
         if database != nil { return true }
+        let directory = databaseURL.deletingLastPathComponent()
+        let private700: [FileAttributeKey: Any] = [.posixPermissions: 0o700]
         do {
             try FileManager.default.createDirectory(
-                at: databaseURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+                at: directory, withIntermediateDirectories: true, attributes: private700)
+            try FileManager.default.setAttributes(private700, ofItemAtPath: directory.path)
         } catch {
             isAvailable = false
             return false
         }
+        // SQLite gives the -wal and -shm files the database's own mode, so this covers all three.
+        Self.makePrivateFile(databaseURL)
         guard
             sqlite3_open_v2(
                 databaseURL.path, &database,
                 SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK,
-            sqlite3_exec(database, "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;", nil, nil, nil)
-                == SQLITE_OK,
+            sqlite3_exec(
+                database, "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA secure_delete=ON;",
+                nil, nil, nil) == SQLITE_OK,
             sqlite3_exec(database, Self.schema, nil, nil, nil) == SQLITE_OK
         else {
             sqlite3_close(database)
@@ -379,8 +396,25 @@ final class ChatHistoryStore {
             isAvailable = false
             return false
         }
+        for suffix in ["-wal", "-shm"] {
+            Self.makePrivateFile(URL(fileURLWithPath: databaseURL.path + suffix), creating: false)
+        }
         isAvailable = true
         return true
+    }
+
+    /// Owner-only and kept out of backups, so an erased chat has no copy in Time Machine.
+    private static func makePrivateFile(_ url: URL, creating: Bool = true) {
+        let private600: [FileAttributeKey: Any] = [.posixPermissions: 0o600]
+        if creating, !FileManager.default.fileExists(atPath: url.path) {
+            FileManager.default.createFile(atPath: url.path, contents: nil, attributes: private600)
+        }
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        try? FileManager.default.setAttributes(private600, ofItemAtPath: url.path)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var excluded = url
+        try? excluded.setResourceValues(values)
     }
 
     private func saveConversation(_ session: ChatSession, in database: OpaquePointer) -> Bool {
