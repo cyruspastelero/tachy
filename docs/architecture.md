@@ -290,7 +290,7 @@ Tachy/
   Palette/          the palette shell: PalettePanel, PaletteWindowController, RootPaletteView,
                     the PaletteScreen protocol, PaletteCoordinator, PaletteState, PaletteMode
   Windows/          the non-palette AppKit surfaces: AppWindowController, Dialog/, HUD/, About/
-  Assets.xcassets/  the app icon and the bundled image sets some catalog symbols resolve to
+  Assets.xcassets/  the bundled image sets some catalog symbols resolve to (the app icon is tachy.icon)
   Migrations/       one-shot repairs, each deleted after one stable release (migrations.md); absent
                     while none is live
   Features/
