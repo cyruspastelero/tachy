@@ -16,6 +16,7 @@
 		02E1C41C6423FDD36387E58E /* SharedStateMirror.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE67C011B8D5815F4B684D98 /* SharedStateMirror.swift */; };
 		03B86FCD9500AE58823D1901 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CD3E9F36F35E198A63A76F2 /* AboutView.swift */; };
 		03F71CB37E2E21602179BF41 /* SettingsRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 738A11266DCEC21FF894A602 /* SettingsRootView.swift */; };
+		049486F5C5DF0F779EABA554 /* HTMLPlainText.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD554E698A25AFD77B18B240 /* HTMLPlainText.swift */; };
 		04AE4CD1C4F6DD1866CBB038 /* AppIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12FCEDDB7FAF4AF815EE158C /* AppIconView.swift */; };
 		04CC35C3F00001FB1AE1B318 /* SymbolImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = C709A9BE8EB46884F1638675 /* SymbolImage.swift */; };
 		0561C7026424BBFA7E751771 /* TextInjector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B1532FE2198A5A8946C1EA6 /* TextInjector.swift */; };
@@ -965,6 +966,7 @@
 		FBF091BD3D9B3C48A6E17C1F /* MathFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MathFont.swift; sourceTree = "<group>"; };
 		FD2AF57246D5271784DE2778 /* AppCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCore.swift; sourceTree = "<group>"; };
 		FD54775809628ACB9CBC6894 /* ModifierKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModifierKey.swift; sourceTree = "<group>"; };
+		FD554E698A25AFD77B18B240 /* HTMLPlainText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLPlainText.swift; sourceTree = "<group>"; };
 		FE41F0383A4C27005F3DF4D8 /* PaletteEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaletteEnvironment.swift; sourceTree = "<group>"; };
 		FE48F24F0B5BBF7C0989C298 /* AppLauncher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLauncher.swift; sourceTree = "<group>"; };
 		FEB679FC46F99483835F7D78 /* SystemActionCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemActionCoordinator.swift; sourceTree = "<group>"; };
@@ -1094,6 +1096,7 @@
 				D7384BF60268A54E5B9939E2 /* ColorFormat.swift */,
 				4345984C057982E87B3EEA02 /* ColorSpaces.swift */,
 				5E0A475496CDED163E923CCE /* ColorValue.swift */,
+				FD554E698A25AFD77B18B240 /* HTMLPlainText.swift */,
 				9F574451413C17FABAF89C76 /* LinkDestination.swift */,
 				2A157F0D6A1F73FCC9B27898 /* PasteSequence.swift */,
 			);
@@ -2264,6 +2267,7 @@
 				AB049B1F45864A5791EA0B89 /* GlassEffectView.swift in Sources */,
 				8C2894155B7438CAB7C566D6 /* HIDEventSystem.swift in Sources */,
 				C6801088F2AAED99E4012F6E /* HIDKeyMapping.swift in Sources */,
+				049486F5C5DF0F779EABA554 /* HTMLPlainText.swift in Sources */,
 				C30F972B744205C404B7A287 /* HTTPAIProvider.swift in Sources */,
 				A05BC0E18A8686A8B62F63EB /* HUDPanel.swift in Sources */,
 				7D807C0FBD5E43B6F66A206E /* HUDPresenter.swift in Sources */,

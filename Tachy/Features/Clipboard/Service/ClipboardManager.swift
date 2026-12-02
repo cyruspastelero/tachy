@@ -222,6 +222,6 @@ final class ClipboardManager {
         }
         guard let html = pasteboard.data(forType: .html), html.count <= maxImportedHTMLBytes
         else { return nil }
-        return NSAttributedString(html: html, documentAttributes: nil)?.string
+        return HTMLPlainText.text(from: html)
     }
 }

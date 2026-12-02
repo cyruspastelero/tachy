@@ -76,11 +76,14 @@ source: a manager's menu-bar helper copying while another app is in front is cau
 not by the list.
 
 **Rich text is the last resort.** A copy with no file URL, plain text or image, such as a web page's
-HTML-only Clipboard API write, is converted through `NSAttributedString`, RTF before HTML, and
-recorded as a plain text entry. It sits after the image branch because a browser's image copy
-carries an `<img>` fragment beside the pixels. The HTML importer runs WebKit on the main actor, so
-fragments over 256 KB are skipped to bound the stall, and RTF over 2 MB is skipped too
-(`ClipboardPayloadPolicy.acceptsRichText`).
+HTML-only Clipboard API write, is recorded as a plain text entry, RTF before HTML. It sits after the
+image branch because a browser's image copy carries an `<img>` fragment beside the pixels. RTF goes
+through `NSAttributedString(rtf:)`; HTML never goes near `NSAttributedString(html:)`, whose importer
+is WebKit and can fetch an `<img>` or stylesheet (a tracking pixel from a copy, with AI off).
+`HTMLPlainText` is a pure Foundation function instead: it drops tags, comments and the contents of
+`script`, `style`, `template` and `noscript`, decodes common entities, turns block tags into lines
+and collapses whitespace, so nothing can be fetched. Fragments over 256 KB are still skipped, and RTF
+over 2 MB is skipped too (`ClipboardPayloadPolicy.acceptsRichText`).
 
 **Images are sized before they are decoded.** Pasteboard pixels are parsed in this process, the one
 holding Accessibility, so `ClipboardManager.acceptsImage` refuses data over 25 MB or a header
