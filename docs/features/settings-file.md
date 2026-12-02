@@ -15,6 +15,16 @@ in `Features/Settings/` (`Model/`, `Service/`, `SettingsFileSchema.swift`), and 
   or an import must never switch on something that reads a file.
 - **A capability grant never has a key.** Snippets, Quick Actions and clipboard text recognition are switched on only in the app, which
   asks first. `SettingsFileTests` checks those paths stay absent.
+- **The file can tighten privacy but never loosen it.** Any process running as the user can write it,
+  so `SettingsFilePrivacyPolicy` refuses, on import and on a live edit alike, turning
+  `clipboard.enabled` on, lengthening `clipboard.retentionDays`, removing an entry from
+  `clipboard.disabledApps`, and moving `snippets.folder` anywhere but back to the default. The
+  current value stays and the HUD reports `needsSettingsWindow`: the user makes that change in
+  Settings, where it is a deliberate act. The keys stay in the file, rather than being dropped, so
+  it still documents every setting and can still turn history off or shorten it.
+- **Owner-only and bounded.** A folder the repository creates is 0700 and every save leaves the file
+  0600. A file over 1 MB (`maxFileBytes`) is sized before it is read, never loaded, and reported as
+  `tooLarge`.
 - **Removing a key ships a migration that strips it.** The import reports a key it no longer knows on
   every launch, until a change made in the app rewrites the file. See [migrations.md](../migrations.md).
 - **`SettingsFileSchema`'s switch is exhaustive.** A new `SettingsFileKey` case fails to build until it
@@ -46,6 +56,7 @@ value. `[]` removes every shortcut, and omitting the key leaves the current sele
 | `Settings/Model/SettingsFileBinding.swift`                    | One key bound to wherever its value lives                                   |
 | `Settings/Model/SettingsFileFormat.swift`                     | The printer and the parser                                                  |
 | `Settings/Model/SettingsFileIssue.swift`                      | Every problem the file can have, and the HUD's line for them                |
+| `Settings/Model/SettingsFilePrivacyPolicy.swift`              | Which privacy changes the file may make on its own                          |
 | `Settings/Model/SettingsFileIdentity.swift`                   | A stable UUID from a string, for records written without an `id`            |
 | `Settings/Service/SettingsFileRepository.swift`               | The sync: import or replace, save, reload                                   |
 | `Settings/Service/SettingsFileMonitor.swift`                  | Watches the folder and the file, a save-by-rename included                  |

@@ -26,7 +26,7 @@ enum ClipboardCapturePolicy {
         "com.markmcguill.strongbox.mac"
     ]
 
-    /// Secure input means a password field has the keyboard, so whatever was just copied may be one.
+    /// Secure input means a password field has the keyboard, so the copy may be a password.
     static func shouldRecord(
         types: Set<String>, sourceBundleID: String?, excludedApps: some Collection<String>,
         secureInputEnabled: Bool

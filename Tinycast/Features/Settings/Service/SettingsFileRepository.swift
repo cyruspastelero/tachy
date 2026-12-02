@@ -18,6 +18,8 @@ final class SettingsFileRepository {
     private var saveTask: Task<Void, Never>?
 
     private static let saveDelay = Duration.milliseconds(300)
+    /// Far above any real file, so only a planted or runaway one is refused.
+    static let maxFileBytes = 1024 * 1024
 
     init(
         fileURL: URL, bindings: [SettingsFileBinding],
@@ -36,9 +38,14 @@ final class SettingsFileRepository {
     /// Follows both sides from here on; `importing` applies the file first, else it is replaced.
     func start(importing: Bool) {
         if importing, FileManager.default.fileExists(atPath: fileURL.path) {
-            let data = try? Data(contentsOf: fileURL)
-            lastSeen = data
-            let issues = data.map { apply($0) } ?? [.unreadable]
+            let issues: [SettingsFileIssue]
+            switch read() {
+            case .success(let data):
+                lastSeen = data
+                issues = apply(data)
+            case .failure(let issue):
+                issues = [issue]
+            }
             baseline = renderObserved()
             report(issues)
         } else {
@@ -58,12 +65,29 @@ final class SettingsFileRepository {
     // MARK: - Reading
 
     private func reload() {
+        let issues: [SettingsFileIssue]
+        switch read() {
+        case .success(let data):
+            guard data != lastSeen else { return }
+            lastSeen = data
+            issues = apply(data)
         // Missing mid-save is normal: the rename that completes it fires an event of its own.
-        guard let data = try? Data(contentsOf: fileURL), data != lastSeen else { return }
-        lastSeen = data
-        let issues = apply(data)
+        case .failure(.unreadable):
+            return
+        case .failure(let issue):
+            issues = [issue]
+        }
         baseline = render()
         report(issues)
+    }
+
+    /// Sized before it is read, so a huge file is never loaded at all.
+    private func read() -> Result<Data, SettingsFileIssue> {
+        let size = (try? FileManager.default.attributesOfItem(atPath: fileURL.path))?[.size]
+        guard let bytes = (size as? NSNumber)?.intValue else { return .failure(.unreadable) }
+        guard bytes <= Self.maxFileBytes else { return .failure(.tooLarge) }
+        guard let data = try? Data(contentsOf: fileURL) else { return .failure(.unreadable) }
+        return data.count <= Self.maxFileBytes ? .success(data) : .failure(.tooLarge)
     }
 
     private func apply(_ data: Data) -> [SettingsFileIssue] {
@@ -120,10 +144,16 @@ final class SettingsFileRepository {
     /// Atomic, and into a symlink's target, so a link into a dotfiles repository stays a link.
     private func write(_ data: Data) -> Bool {
         let target = fileURL.resolvingSymlinksInPath()
+        let folder = target.deletingLastPathComponent()
+        let fileManager = FileManager.default
         do {
-            try FileManager.default.createDirectory(
-                at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if !fileManager.fileExists(atPath: folder.path) {
+                try fileManager.createDirectory(
+                    at: folder, withIntermediateDirectories: true,
+                    attributes: [.posixPermissions: 0o700])
+            }
             try data.write(to: target, options: .atomic)
+            try fileManager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: target.path)
         } catch {
             return false
         }

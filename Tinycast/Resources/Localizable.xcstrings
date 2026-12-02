@@ -148767,6 +148767,58 @@
         }
       }
     },
+    "is over 1 MB, so it was not read" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ist größer als 1 MB und wurde nicht gelesen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "supera 1 MB, así que no se leyó"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "dépasse 1 Mo, il n’a donc pas été lu"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 MBを超えているため読み込まれませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1MB를 넘어 읽지 않았습니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tem mais de 1 MB, por isso não foi lido"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "больше 1 МБ, поэтому не прочитан"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超过 1 MB，因此未读取"
+          }
+        }
+      }
+    },
     "layout %lld needs a “name”" : {
       "localizations" : {
         "de" : {
@@ -151255,6 +151307,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@”失败"
+          }
+        }
+      }
+    },
+    "“%@” can only be loosened in Tinycast's settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ lässt sich nur in den Einstellungen von Tinycast lockern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” solo se puede relajar en los ajustes de Tinycast"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » ne peut être assoupli que dans les réglages de Tinycast"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を緩めるにはTinycastの設定で変更してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%@’은(는) Tinycast 설정에서만 완화할 수 있습니다"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” só pode ser flexibilizado nos ajustes do Tinycast"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» можно ослабить только в настройках Tinycast"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”只能在 Tinycast 设置中放宽"
           }
         }
       }

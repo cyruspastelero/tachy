@@ -21,10 +21,12 @@ enum SettingsFileSchema {
     ) -> SettingsFileBinding {
         func bind<Root: AnyObject, Value: SettingsFileValue>(
             _ root: Root, _ path: ReferenceWritableKeyPath<Root, Value>,
-            accept: @escaping (Value) -> Value? = { $0 }
+            accept: @escaping (Value) -> Value? = { $0 },
+            allows: @escaping (Value, Value) -> Bool = { _, _ in true }
         ) -> SettingsFileBinding {
-            SettingsFileBinding(key, root, path, accept: accept)
+            SettingsFileBinding(key, root, path, accept: accept, allows: allows)
         }
+        typealias Privacy = SettingsFilePrivacyPolicy
 
         switch key {
         case .launcherShortcut:
@@ -76,13 +78,20 @@ enum SettingsFileSchema {
         case .quickActionLanguage: return bind(quickActions, \.settings.targetLanguage)
         case .quickActionCommands: return launcher.commandsBinding(for: key, owner: .quickActions)
         case .snippetsShowInLauncher: return bind(settings, \.snippetsShowInLauncher)
-        case .snippetsFolder: return bind(settings, \.snippetsFolder, accept: folder)
+        case .snippetsFolder:
+            return bind(
+                settings, \.snippetsFolder, accept: folder, allows: Privacy.allowsSnippetsFolder)
         case .snippetDefaultAction: return bind(settings, \.snippetDefaultAction)
         case .snippetsCommands: return launcher.commandsBinding(for: key, owner: .snippets)
-        case .clipboardEnabled: return bind(settings, \.clipboardEnabled)
-        case .clipboardRetention: return bind(settings, \.clipboardRetention)
+        case .clipboardEnabled:
+            return bind(settings, \.clipboardEnabled, allows: Privacy.allowsClipboardEnabled)
+        case .clipboardRetention:
+            return bind(settings, \.clipboardRetention, allows: {
+                Privacy.allowsRetentionDays($0.rawValue, $1.rawValue)
+            })
         case .clipboardDefaultAction: return bind(settings, \.clipboardDefaultAction)
-        case .clipboardDisabledApps: return bind(settings, \.clipboardDisabledApps)
+        case .clipboardDisabledApps:
+            return bind(settings, \.clipboardDisabledApps, allows: Privacy.allowsExcludedApps)
         case .clipboardCommands: return launcher.commandsBinding(for: key, owner: .clipboard)
         }
     }

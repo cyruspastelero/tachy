@@ -11,6 +11,9 @@ enum SettingsFileIssue: Error, Equatable, Sendable {
     case invalidEntry(SettingsFileKey, String)
     case unreadable
     case unwritable
+    case tooLarge
+    /// A privacy-loosening change, which the file may not make on its own.
+    case needsSettingsWindow(SettingsFileKey)
 
     var message: String {
         switch self {
@@ -22,6 +25,9 @@ enum SettingsFileIssue: Error, Equatable, Sendable {
         case .invalidEntry(let key, let detail): "“\(key.rawValue)”: \(detail)"
         case .unreadable: String(localized: "couldn't be read")
         case .unwritable: String(localized: "couldn't be saved")
+        case .tooLarge: String(localized: "is over 1 MB, so it was not read")
+        case .needsSettingsWindow(let key):
+            String(localized: "“\(key.rawValue)” can only be loosened in Tinycast's settings")
         }
     }
 

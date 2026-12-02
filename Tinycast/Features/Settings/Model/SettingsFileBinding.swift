@@ -17,10 +17,11 @@ struct SettingsFileBinding {
         self.write = write
     }
 
-    /// `accept` narrows or normalizes a value the type alone allows, returning nil to reject it.
+    /// `accept` narrows or rejects a value; `allows` gates a change only Settings may make.
     init<Root: AnyObject, Value: SettingsFileValue>(
         _ key: SettingsFileKey, _ root: Root, _ path: ReferenceWritableKeyPath<Root, Value>,
-        accept: @escaping (Value) -> Value? = { $0 }
+        accept: @escaping (Value) -> Value? = { $0 },
+        allows: @escaping (_ current: Value, _ proposed: Value) -> Bool = { _, _ in true }
     ) {
         self.init(
             key,
@@ -29,8 +30,11 @@ struct SettingsFileBinding {
                 guard let value = Value(settingsJSON: json).flatMap(accept) else {
                     return [.invalidValue(key)]
                 }
+                let current = root[keyPath: path]
                 // Assigning an equal value would still notify every observer of the property.
-                if root[keyPath: path] != value { root[keyPath: path] = value }
+                guard current != value else { return [] }
+                guard allows(current, value) else { return [.needsSettingsWindow(key)] }
+                root[keyPath: path] = value
                 return []
             })
     }
