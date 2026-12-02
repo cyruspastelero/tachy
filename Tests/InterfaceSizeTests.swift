@@ -54,9 +54,6 @@ struct InterfaceSizeTests {
             "spacing.sectionHeaderBottom")
         expect(m.spacing.sectionSpacing, Theme.Spacing.sectionSpacing, "spacing.sectionSpacing")
         expect(
-            m.spacing.emojiSectionSpacing, Theme.Spacing.emojiSectionSpacing,
-            "spacing.emojiSectionSpacing")
-        expect(
             m.spacing.chatTranscriptBottom, Theme.Spacing.chatTranscriptBottom,
             "spacing.chatTranscriptBottom")
         expect(
@@ -67,7 +64,6 @@ struct InterfaceSizeTests {
         expect(m.radius.panel, Theme.Radius.panel, "radius.panel")
         expect(m.radius.row, Theme.Radius.row, "radius.row")
         expect(m.radius.formField, Theme.Radius.formField, "radius.formField")
-        expect(m.radius.emojiCell, Theme.Radius.emojiCell, "radius.emojiCell")
         expect(m.radius.menu, Theme.Radius.menu, "radius.menu")
         expect(m.radius.menuRow, Theme.Radius.menuRow, "radius.menuRow")
         expect(m.radius.barControl, Theme.Radius.barControl, "radius.barControl")
@@ -95,13 +91,10 @@ struct InterfaceSizeTests {
         expect(m.size.rowIcon, Theme.Size.rowIcon, "size.rowIcon")
         expect(m.size.resultRowIcon, Theme.Size.resultRowIcon, "size.resultRowIcon")
         expect(m.size.colorDot, Theme.Size.colorDot, "size.colorDot")
-        expect(m.size.calendarBarWidth, Theme.Size.calendarBarWidth, "size.calendarBarWidth")
-        expect(m.size.calendarBarHeight, Theme.Size.calendarBarHeight, "size.calendarBarHeight")
         expect(m.size.keyCap, Theme.Size.keyCap, "size.keyCap")
         expect(m.size.compactKeyCap, Theme.Size.compactKeyCap, "size.compactKeyCap")
         expect(m.size.heroKeyCap, Theme.Size.heroKeyCap, "size.heroKeyCap")
         expect(m.size.menuButton, Theme.Size.menuButton, "size.menuButton")
-        expect(m.size.checkbox, Theme.Size.checkbox, "size.checkbox")
         expect(m.size.menuWidth, Theme.Size.menuWidth, "size.menuWidth")
         expect(m.size.formMenuMinimumWidth, Theme.Size.formMenuMinimumWidth, "size.formMenuMinimumWidth")
         expect(
@@ -111,12 +104,6 @@ struct InterfaceSizeTests {
         expect(
             m.size.clipboardFilterMenuWidth, Theme.Size.clipboardFilterMenuWidth,
             "size.clipboardFilterMenuWidth")
-        expect(
-            m.size.fileSearchFilterMenuWidth, Theme.Size.fileSearchFilterMenuWidth,
-            "size.fileSearchFilterMenuWidth")
-        expect(
-            m.size.emojiCategoryMenuWidth, Theme.Size.emojiCategoryMenuWidth,
-            "size.emojiCategoryMenuWidth")
         expect(m.size.menuIcon, Theme.Size.menuIcon, "size.menuIcon")
         expect(m.size.menuBrandIcon, Theme.Size.menuBrandIcon, "size.menuBrandIcon")
         expect(m.size.barBrandIcon, Theme.Size.barBrandIcon, "size.barBrandIcon")
@@ -130,8 +117,6 @@ struct InterfaceSizeTests {
         expect(
             m.size.clipboardPreviewPixel, Theme.Size.clipboardPreviewPixel,
             "size.clipboardPreviewPixel")
-        expect(m.size.emojiCell, Theme.Size.emojiCell, "size.emojiCell")
-        expect(m.size.emojiGridInset, Theme.Size.emojiGridInset, "size.emojiGridInset")
         expect(m.size.markdownListMarker, Theme.Size.markdownListMarker, "size.markdownListMarker")
         expect(m.size.markdownQuoteBar, Theme.Size.markdownQuoteBar, "size.markdownQuoteBar")
         expect(m.size.chatMessageAction, Theme.Size.chatMessageAction, "size.chatMessageAction")
@@ -175,22 +160,6 @@ struct InterfaceSizeTests {
         expect(
             m.typography.chipNSFont == Theme.Typography.chipNSFont,
             "typography.chipNSFont is the Theme font itself")
-
-        // Extensions duplicates the mechanism rather than importing it, so it is checked here too.
-        expect(ExtensionFormMetrics.base.scale, 1, "the form metrics base is unscaled")
-        for size in InterfaceSize.allCases {
-            let metrics = size.metrics
-            let form = ExtensionFormMetrics(scale: metrics.scale)
-            let labelWidth = (metrics.size.panelWidth * 0.16).rounded()
-            expect(
-                form.controlWidth,
-                metrics.size.panelWidth - labelWidth * 2 - metrics.spacing.xxxl * 4
-                    - metrics.spacing.xxl * 2,
-                "extension controls match native form width at \(size)")
-            expect(form.controlHeight, metrics.size.dialogButtonHeight, "matching field height at \(size)")
-            expect(form.textInset, metrics.spacing.xl, "matching horizontal text inset at \(size)")
-            expect(form.verticalInset, metrics.spacing.md, "matching vertical text inset at \(size)")
-        }
     }
 
     // MARK: - Fonts
@@ -265,13 +234,6 @@ struct InterfaceSizeTests {
             expect(
                 m.size.dialogButtonHeight, m.size.menuButton - dialogButtonReduction,
                 "a dialog button stays the scaled reduction below a menu button at \(size.rawValue)")
-
-            let form = ExtensionFormMetrics(scale: size.scale)
-            expect(
-                form.popoverRowsMaxHeight
-                    == (form.popoverVisibleRows * (form.popoverRowHeight + form.popoverRowSpacing))
-                    .rounded(),
-                "a form popover still caps on a whole row at \(size.rawValue)")
         }
     }
 
@@ -293,13 +255,12 @@ struct InterfaceSizeTests {
             ("spacing.xxl", m.spacing.xxl), ("spacing.xxxl", m.spacing.xxxl),
             ("spacing.sectionHeaderBottom", m.spacing.sectionHeaderBottom),
             ("spacing.sectionSpacing", m.spacing.sectionSpacing),
-            ("spacing.emojiSectionSpacing", m.spacing.emojiSectionSpacing),
             ("spacing.chatTranscriptBottom", m.spacing.chatTranscriptBottom),
             ("spacing.chatFollowTailSlack", m.spacing.chatFollowTailSlack),
             ("spacing.chatLine", m.spacing.chatLine),
             ("radius.panel", m.radius.panel), ("radius.row", m.radius.row),
             ("radius.formField", m.radius.formField),
-            ("radius.emojiCell", m.radius.emojiCell), ("radius.menu", m.radius.menu),
+            ("radius.menu", m.radius.menu),
             ("radius.menuRow", m.radius.menuRow),
             ("radius.barControl", m.radius.barControl), ("radius.menuPanel", m.radius.menuPanel),
             ("radius.dialogSymbol", m.radius.dialogSymbol),
@@ -318,17 +279,13 @@ struct InterfaceSizeTests {
             ("size.barButtonHeight", m.size.barButtonHeight), ("size.rowIcon", m.size.rowIcon),
             ("size.resultRowIcon", m.size.resultRowIcon),
             ("size.colorDot", m.size.colorDot),
-            ("size.calendarBarWidth", m.size.calendarBarWidth),
-            ("size.calendarBarHeight", m.size.calendarBarHeight),
             ("size.keyCap", m.size.keyCap), ("size.compactKeyCap", m.size.compactKeyCap),
             ("size.heroKeyCap", m.size.heroKeyCap), ("size.menuButton", m.size.menuButton),
-            ("size.checkbox", m.size.checkbox), ("size.menuWidth", m.size.menuWidth),
+            ("size.menuWidth", m.size.menuWidth),
             ("size.formMenuMinimumWidth", m.size.formMenuMinimumWidth),
             ("size.formMenuExtraRowsHeight", m.size.formMenuExtraRowsHeight),
             ("size.formFieldFocusStroke", m.size.formFieldFocusStroke),
             ("size.clipboardFilterMenuWidth", m.size.clipboardFilterMenuWidth),
-            ("size.fileSearchFilterMenuWidth", m.size.fileSearchFilterMenuWidth),
-            ("size.emojiCategoryMenuWidth", m.size.emojiCategoryMenuWidth),
             ("size.menuIcon", m.size.menuIcon), ("size.menuBrandIcon", m.size.menuBrandIcon),
             ("size.barBrandIcon", m.size.barBrandIcon),
             ("size.menuSectionHeader", m.size.menuSectionHeader),
@@ -336,8 +293,6 @@ struct InterfaceSizeTests {
             ("size.menuRowsMaxHeight", m.size.menuRowsMaxHeight),
             ("size.clipboardListWidth", m.size.clipboardListWidth),
             ("size.clipboardMediaHeight", m.size.clipboardMediaHeight),
-            ("size.emojiGridInset", m.size.emojiGridInset),
-            ("size.emojiCell", m.size.emojiCell),
             ("size.markdownListMarker", m.size.markdownListMarker),
             ("size.markdownQuoteBar", m.size.markdownQuoteBar),
             ("size.chatMessageAction", m.size.chatMessageAction),

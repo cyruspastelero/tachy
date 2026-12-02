@@ -1,0 +1,87 @@
+import SwiftUI
+
+@MainActor
+enum AppActionsMenu {
+    static func content(
+        app: AppEntry, searchQuery: String, core: AppCore, running: Bool,
+        favorites: FavoriteActions, onResetRanking: @escaping () -> Void,
+        onHideFromSearch: @escaping () -> Void
+    ) -> PopoverMenuContent {
+        var items = leadingItems(app: app, searchQuery: searchQuery, core: core)
+        // A query-driven row lives only for its query, so no preference could outlive it.
+        let isPersistent = !CommandCatalog.isQueryDriven(app)
+        if isPersistent { items.append(contentsOf: favorites.items) }
+        if core.launcherRanking.hasRanking(for: app.preferenceKey) {
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Reset Ranking"), systemImage: "arrow.counterclockwise"
+                ) {
+                    onResetRanking()
+                })
+        }
+        if isPersistent, app.canHideFromSearch {
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Hide from Search"), systemImage: "eye.slash",
+                    shortcut: "⇧⌘H", action: onHideFromSearch))
+        }
+        if running, app.kind == .application {
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Restart Application"), systemImage: "arrow.clockwise",
+                    startsSection: true, shortcut: "⌘R"
+                ) {
+                    core.launcherCoordinator.restart(app)
+                })
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Quit Application"), systemImage: "power", shortcut: "⌃⇧Q"
+                ) {
+                    core.launcherCoordinator.quit(app)
+                })
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Force Quit Application"), systemImage: "xmark.circle",
+                    shortcut: "⌃⌥⇧Q"
+                ) {
+                    core.launcherCoordinator.quit(app, force: true)
+                })
+        }
+        return PopoverMenuContent(header: app.name, items: items)
+    }
+
+    private static func leadingItems(
+        app: AppEntry, searchQuery: String, core: AppCore
+    ) -> [PopoverMenuItem] {
+        let primarySymbol =
+            switch app.kind {
+            case .application, .command: "list.dash.header.rectangle"
+            default: "list.bullet.rectangle"
+            }
+        var items = [
+            PopoverMenuItem(
+                title: app.kind.descriptor.openVerb.resolved(), systemImage: primarySymbol,
+                shortcut: "↵"
+            ) { core.launcherCoordinator.launch(app, searchQuery: searchQuery) }
+        ]
+        if app.kind == .snippet, let id = StoredSnippet.id(fromEntryID: app.id),
+            let record = core.snippetsStore.record(id: id)
+        {
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Edit Snippet"), systemImage: "pencil", shortcut: "⌘E"
+                ) {
+                    core.snippetCoordinator.editSnippet(record)
+                })
+        }
+        if app.canRevealInFinder {
+            items.append(
+                PopoverMenuItem(
+                    title: String(localized: "Show in Finder"), systemImage: "folder", shortcut: "⌘↵"
+                ) {
+                    core.launcherCoordinator.showInFinder(app)
+                })
+        }
+        return items
+    }
+}

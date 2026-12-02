@@ -9,10 +9,8 @@ another app.
 - **Snippets are channel-isolated and path-identified.** They persist under
   `~/Library/Application Support/<bundle-id>/Snippets/` unless the user chooses a folder;
   `StoredSnippet.ID` is the standardized source path, and an external rename is a delete plus a create.
-  Across Macs, [iCloud Sync](icloud-sync.md) knows a snippet by its file name alone, since each Mac's
-  folder differs; one deleted on another Mac goes to the Trash.
 - **The feature ships off, and its enable switch doubles as keyword-expansion consent.**
-  `snippetsEnabled` is excluded from settings backups, and Accessibility (the only permission it needs,
+  Accessibility (the only permission it needs,
   since the listen-only tap needs nothing more) may be requested **only** from that explicit Settings
   gesture, never from startup, callbacks, watchers or health checks.
 - **All of `Model/` and `Service/` compiles into `SnippetsTests`** (it globs both), so the model, Markdown
@@ -38,20 +36,21 @@ Each app channel owns a separate library:
 **Snippets Folder** in the Snippets pane, or `snippets.folder` in the [settings file](settings-file.md),
 points the library at another folder, absolute or under `~/`, as it is: nothing moves out of the old one.
 `AppPaths.contentFolder` resolves it once, so a folder that is a symlink lists like any other, and
-`SnippetsStore.relocate` stops, swaps and reloads. The folder is excluded from backups, since it names
-a place on this Mac.
+`SnippetsStore.relocate` stops, swaps and reloads. Each `.md` is sized (through a symlink) before it
+is read, and one over 1 MB (`SnippetRepository.maxFileBytes`) is not read but listed as an issue, so a
+huge file dropped in a shared folder cannot be loaded whole at every launch.
 
-Debug (`com.abueammar.tinycast.dev`), beta, and stable therefore never share snippet files. The storage
+Debug (`ph.pastelero.tachy.dev`), beta, and stable therefore never share snippet files. The storage
 root and bundle identifier are injectable in the standalone harness so tests cannot touch a real
 library.
 
 A stored snippet's identity is the standardized path of its Markdown file. Changing `name` or other
-frontmatter keeps the same identity. Renaming a file outside Tinycast appears as deletion of the old
+frontmatter keeps the same identity. Renaming a file outside Tachy appears as deletion of the old
 record plus creation of a new one. Saving always updates the existing path; creating snippets with
 the same name uses distinct filename suffixes.
 
 The first load creates the folder and nothing else: a new channel starts with an empty library, and
-snippets only ever arrive from the editor or a Raycast import. Malformed Markdown is reported per file
+snippets only ever arrive from the editor. Malformed Markdown is reported per file
 while valid files stay available.
 
 The store runs only while the feature is enabled: launch starts it for an enabled feature, and a
@@ -64,22 +63,7 @@ requests Accessibility, and it ships off. Switching it off is a full teardown (t
 the store and its watchers stop, and the launcher section disappears) while the files and the toggle
 states survive for re-enabling. "Show in launcher" takes the section and the two Snippet commands out
 of the launcher together; keyword expansion and the browser's shortcut keep working.
-`snippetsShowInLauncher` travels in settings backups; `snippetsEnabled` deliberately does not, so an
-import can never enable keystroke listening, which is why either importer's summary says the switch is
-still off when snippets land, so a dormant keyword doesn't read as a broken one. `AppCore`'s settings
-sinks re-project on every change.
-
-## Importing from Raycast
-
-The encrypted `.rayconfig` flow in **Settings → Backup** can import Raycast's built-in snippets as
-an independently selectable category. Tinycast reads `title`, `text` and the optional `keyword` from
-the export's `snippets.snippets` collection. Invalid entries are skipped; valid entries are added in
-source order without overwriting the existing library. Duplicate names receive the same filename
-suffixes as snippets created in Tinycast, and duplicate keywords are preserved.
-
-Imported snippets are enabled and launcher-visible, with their confirmation off. Importing
-never enables automatic keyword expansion. A failure writing the snippet files is reported in the
-import summary without aborting the settings and clipboard categories the user also selected.
+`AppCore`'s settings sinks re-project on every change.
 
 ## Markdown format
 
@@ -106,21 +90,18 @@ written, last, only when `true`, so an unpinned snippet serializes exactly as be
 String values must use double quotes. The codec escapes and decodes `\\`, `\"`, `\n`, `\r`, and
 `\t`; unsupported escapes, unquoted strings, duplicate or unknown keys, non-exact delimiters, and
 booleans other than lowercase `true` or `false` are rejected. Keys are matched case-insensitively;
-there are no aliases, so a key Tinycast does not know names itself in the error.
+there are no aliases, so a key Tachy does not know names itself in the error.
 
 Everything after the closing delimiter's line terminator is the body. Leading and trailing blank
 lines, CR/LF choices, Unicode, and later lines containing `---` are preserved exactly when parsing.
 
 ## Template tokens
 
-The template engine is **shared with [Quicklinks](quicklinks.md#placeholders)**, which expands a bare
-string rather than a snippet record and asks for automatic percent-encoding. It is Foundation-only and
+The template engine is Foundation-only and
 receives one captured expansion context: clipboard
 history, selected text, clock, calendar, locale, time zone, and a UUID source. Everything the engine
 needs is injected, so the whole placeholder surface is covered by the standalone harness. If arguments
 require a prompt, the same context is reused afterward, so nothing can drift while the prompt is open.
-
-The token set covers what an imported snippet uses, so it keeps working.
 
 | Token                                      | Result                                                                                                                                                                                                                        |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -149,11 +130,10 @@ Any value-producing token accepts a modifier pipeline, applied left to right:
 `{clipboard | trim | uppercase}`. The modifiers are `uppercase`, `lowercase`, `trim`,
 `percent-encode` (escapes everything outside RFC 3986's unreserved set), `json-stringify` (escapes for
 use _inside_ a JSON string, without adding the quotes), and `raw`, which opts a value out of any
-automatic formatting the _result_ asks for. A snippet asks for none, so `raw` is a no-op there; a
-quicklink expanding into a URL percent-encodes every value, and `raw` is how a template opts one out.
+automatic formatting the _result_ asks for. A snippet asks for none, so `raw` is a no-op there.
 `{cursor}` and snippet references are structural, so they take no modifiers.
 
-A token Tinycast cannot parse (an unknown name, an unknown modifier, a duplicated or unsupported
+A token Tachy cannot parse (an unknown name, an unknown modifier, a duplicated or unsupported
 parameter, an unterminated quote) is left in the text exactly as written rather than silently
 dropped. `{browser-tab}` and `{calculator}` are not supported: the first needs a browser extension,
 and the second has no defined input inside a snippet.
@@ -190,8 +170,7 @@ The browser stays reachable by its global shortcut, and the editor from the pane
 
 Automatic keyword expansion comes with the feature switch: enabling snippets in
 **Settings → Snippets** first shows an explanation, then stores the flag and requests Accessibility if
-it is missing. The flag is intentionally excluded from settings backups, so importing a backup cannot
-enable keystroke listening.
+it is missing.
 
 **Accessibility is the only permission snippets need.** The keyword listener installs a listen-only
 `CGEventTap`, which the Accessibility grant already authorizes, the same grant `HyperKeyTap` uses for
@@ -211,7 +190,7 @@ installs or repairs the tap when they become available, and tears it down after 
 disabling the setting. `stop()` is authoritative and clears the buffer. The buffer also resets on app
 or session changes, Secure Event Input, navigation and modifier shortcuts, and 15 seconds of
 inactivity. It is capped at 256 characters. Keywords are matched case-insensitively by longest suffix;
-duplicates resolve by file identity. Tinycast-tagged synthetic events are ignored.
+duplicates resolve by file identity. Tachy-tagged synthetic events are ignored.
 
 A match is delivered on a later main-actor turn, never inside the tap callback, so the triggering
 keystroke reaches the target before the argument dialog can take focus. The target is still
@@ -225,14 +204,13 @@ gates on consent and the generation alone: there is nothing to grant, activate o
 ## Search Snippets
 
 `PaletteMode.snippets` is a dedicated browser, reached by the `Search Snippets` command or by the
-global shortcut recorded in **Settings → Snippets**. Like Search Quicklinks it stays out of the Tab
+global shortcut recorded in **Settings → Snippets**. It stays out of the Tab
 cycle and exits with Escape or a bare backspace, and like the clipboard it splits into a list and a
 preview.
 
 The list is `SnippetsStore.browserRows(matching:)`: every **enabled** snippet (a disabled one is
 absent here exactly as it is absent from the launcher), filtered by name _or_ keyword, pinned ones
-first, each block in the store's name order under a **Pinned** or **Snippets** header, as Quicklinks
-does. Substring matching, not the launcher's fuzzy scorer: this is a library being browsed rather
+first, each block in the store's name order under a **Pinned** or **Snippets** header. Substring matching, not the launcher's fuzzy scorer: this is a library being browsed rather
 than a query racing apps and commands for a rank. Launcher search ignores pins.
 
 A pin is the `pinned` frontmatter key, so it lives in the file and follows it across a folder change.
@@ -271,9 +249,9 @@ screen has no rows: an empty library would otherwise open a browser with nothing
 `SnippetCoordinator` owns a `SnippetEditorSession`, presented by `SnippetEditorScreen` in
 `PaletteMode.snippetEditor`. **Create Snippet**, **Edit Snippet** (⌘E) in the browser or root search,
 and the settings library's **New Snippet** and **Edit** buttons open this same editor; Settings has no
-second editor. The **Create Snippet** command alone (from the launcher, a hotkey or a link) starts
+second editor. The **Create Snippet** command alone (from the launcher or a hotkey) starts
 from the text selected in the app in front, read through `AccessibilityText.selection(in:)` and never
-by sending ⌘C; the browser's ⌘N and Settings start empty. The fields stay inside `Features/Snippets/UI/`, not in the palette shell or the extension form.
+by sending ⌘C; the browser's ⌘N and Settings start empty. The fields stay inside `Features/Snippets/UI/`, not in the palette shell.
 
 The template is on the left, with its own **Insert Placeholder** placeholder menu, separate from Actions.
 It uses the palette's searchable popup, keeping its existing placeholder groups.
@@ -305,28 +283,26 @@ deleted files are in [hotkeys.md](hotkeys.md#persistence).
 ## Confirmation HUD
 
 The confirmation is per snippet and off by default: the only gate is `show_confirmation: true`, set
-from the launcher editor. Nothing about it reaches settings backups.
-The feature switch, which carries keyword-monitoring consent, is likewise excluded from backups.
+from the launcher editor.
 
 `MessageHUDController` is shared rather than snippet-specific. It takes a message and a `DialogTone`
-(defaulting to `.success`), the same tone vocabulary `DialogController`'s dialogs use, so a
-custom command confirms a run through the same panel and the same tint rules; system actions'
+(defaulting to `.success`), the same tone vocabulary `DialogController`'s dialogs use; system actions'
 success/info feedback uses it too (see [launcher.md](launcher.md#system-actions)). Its leading
 trailing glyph, after the message, carries the tint. Its capsule uses `Theme.frosted(in:)`, the same
 whitish-tinted glass as the rest of the app's floating controls (see [ui.md](../ui.md#liquid-glass)).
 
-After either launcher or keyword delivery is confirmed, Tinycast may show a brief non-activating,
+After either launcher or keyword delivery is confirmed, Tachy may show a brief non-activating,
 click-through overlay with the snippet name. The AppCore-owned controller replaces and restarts a
 visible HUD on repeated deliveries, follows the existing cursor-screen preference, and never prompts
-for permissions or activates Tinycast. Failed, cancelled, rejected, or prompt-cancelled expansions do
+for permissions or activates Tachy. Failed, cancelled, rejected, or prompt-cancelled expansions do
 not report completion and therefore cannot show it.
 
 ## Text delivery and pasteboard safety
 
 There are two delivery tiers, and the target picks which one runs.
 
-`InjectionTarget.ownEditor` is one of our own views: `NoteTextView` and AI Chat's
-`ComposerTextView`, which opt in by adopting `InjectableTextView`. It is written in process with
+`InjectionTarget.ownEditor` is one of our own views: AI Chat's
+`ComposerTextView`, which opts in by adopting `InjectableTextView`. It is written in process with
 `insertText(_:replacementRange:)`:
 undoable in the editor's own `UndoManager`, and needing no Accessibility grant, no pasteboard lease,
 no app activation and no event posting. Rules 1, 3 and 4 below do not apply; our own storage is
@@ -380,15 +356,15 @@ splits the text into four-unit keystrokes on scalar boundaries, because a lone s
 text and a scalar never exceeds four units on its own. The chunks post through the same spaced,
 re-gated loop the deletions use, so a target that goes away mid-word stops the rest.
 
-Longer or multiline fallback text uses a temporary paste. Tinycast snapshots every item, type and data
+Longer or multiline fallback text uses a temporary paste. Tachy snapshots every item, type and data
 payload, then **lends a board holding nothing but the expansion** (one item carrying the plain text
-and Tinycast's own marker type) and restores by rewriting the snapshot whole.
+and Tachy's own marker type) and restores by rewriting the snapshot whole.
 
 **The loan carries no other flavour of the old clipboard.** Keeping the original item's shape and
 swapping only its `.string` would leave `public.html`, `public.rtf` and the rest describing the
 _previous_ copy, and a rich-text editor prefers those: ChatGPT's ProseMirror composer takes Chromium's
 `text/html` over its `text/plain`, so a snippet pasted over an HTML-bearing clipboard inserted the
-previous copy instead. A representation Tinycast cannot rewrite to mean the expansion is one it must
+previous copy instead. A representation Tachy cannot rewrite to mean the expansion is one it must
 not lend, and the whitelist of text-bearing UTIs it _could_ rewrite would never be complete. Rewriting
 the snapshot therefore clears before a fallible write (the risk a same-shape loan bought off), which
 is the trade a correct paste is worth, and the items are built from the in-memory snapshot before the
@@ -397,7 +373,7 @@ clear so the write has nothing left to fail on.
 An empty or image-only clipboard lends the same single item; declining the loan there would have sent
 a long multiline expansion down the keystroke path a character at a time. The pasteboard change count
 is checked before restoration, so a newer copy is never overwritten, and the clipboard poller
-synchronizes to Tinycast's ownership changes so temporary or restored text is not added as new history.
+synchronizes to Tachy's ownership changes so temporary or restored text is not added as new history.
 Because the marker type lives only on the lent item, a restored clipboard carries none of it, and the
 poller keeps seeing the user's own copy.
 
@@ -408,11 +384,11 @@ that confirmation or delay and after pasteboard restoration. Delivery completion
 once only after the Accessibility replacement or event fallback (including requested cursor movement)
 finishes successfully. Disabling automatic expansion or
 terminating the app cancels pending delivery and deferred cursor movement; termination also completes
-any pasteboard restoration still owned by Tinycast.
+any pasteboard restoration still owned by Tachy.
 
 **Rule 5, and the keystroke that outruns it.** An automatic expansion is speculative, so the reader's
 next real keystroke or click cancels whatever is still in flight: the listener reports every
-non-ignored input to `cancelAutomaticExpansion`, and Tinycast's own tagged synthetic events classify
+non-ignored input to `cancelAutomaticExpansion`, and Tachy's own tagged synthetic events classify
 as `.ignored`, so a fallback never cancels itself. The argument prompt is the one exception: while
 `isPromptingForArguments` is set, the listener neither matches nor reports activity, because typing
 into the prompt and clicking **Expand** is the reader finishing the expansion, not abandoning it.
@@ -433,7 +409,7 @@ for one channel share a serialized owner, and each mutation uses `NSFileCoordina
 revalidating the path and source revision immediately beside the atomic write or removal. Cooperative
 writers therefore produce a conflict instead of being overwritten. macOS path-based APIs cannot
 provide a true compare-and-swap against an uncooperative process that writes in the final interval
-between revalidation and mutation, so Tinycast does not claim that impossible guarantee.
+between revalidation and mutation, so Tachy does not claim that impossible guarantee.
 
 An editor open over a file that changed underneath it does not reconcile silently: the save is
 rejected with the conflict above, and reopening the snippet shows what is now on disk.

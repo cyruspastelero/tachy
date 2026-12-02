@@ -1,0 +1,29 @@
+import Foundation
+
+enum HotKeyAction: Codable, Hashable, Sendable {
+    /// The fixed action with no command row of its own.
+    case togglePalette
+    /// Parameterised over the catalog, so a new built-in command is bindable with no case here.
+    case command(CommandID)
+    case app(bundleID: String)
+    case settingsPane(bundleID: String)
+    case systemAction(id: SystemAction.ID)
+    case quickAction(id: UUID)
+    case snippet(id: StoredSnippet.ID)
+
+    /// The UserDefaults key, and the `HotKeyCenter` registration id: one per action.
+    var defaultsKey: String {
+        switch self {
+        case .togglePalette: "hotkey.togglePalette"
+        case .command(let id): "hotkey." + id.rawValue
+        case .app(let bundleID): "hotkey.app." + bundleID
+        case .settingsPane(let bundleID): "hotkey.pane." + bundleID
+        case .systemAction(let id): "hotkey.systemAction." + id.rawValue
+        case .quickAction(let id): "hotkey.quickAction." + id.uuidString.lowercased()
+        case .snippet(let id): "hotkey.snippet." + id
+        }
+    }
+
+    static let builtInActions: [HotKeyAction] =
+        [.togglePalette] + CommandID.allCases.compactMap(\.hotKeyAction)
+}

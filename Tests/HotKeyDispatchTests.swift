@@ -22,7 +22,7 @@ struct HotKeyDispatchTests {
     }
 
     static func externalConflicts() {
-        let domain = "tinycast.hotkey-dispatch-test.\(UUID())"
+        let domain = "tachy.hotkey-dispatch-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let manager = HotKeyManager(defaults: defaults)
@@ -36,12 +36,12 @@ struct HotKeyDispatchTests {
         check(
             "existing recorders retain their local conflict policy",
             manager.conflictOwner(of: binding, excluding: .togglePalette) == nil)
-        manager.setBinding(binding, for: .dictation)
+        manager.setBinding(binding, for: .command(.sample))
         check(
-            "a known Tinycast owner takes precedence",
+            "a known Tachy owner takes precedence",
             manager.conflictOwner(of: binding, excluding: .togglePalette, includingExternal: true)
-                == manager.displayName(of: .dictation))
-        manager.setBinding(nil, for: .dictation)
+                == manager.displayName(of: .command(.sample)))
+        manager.setBinding(nil, for: .command(.sample))
         center.reservedShortcuts.remove(shortcut)
         check(
             "onboarding can offer the combination again when it is cleared",
@@ -53,46 +53,41 @@ struct HotKeyDispatchTests {
     }
 
     static func dispatch(includesShift: Bool) {
-        let domain = "tinycast.hotkey-dispatch-test.\(UUID())"
+        let domain = "tachy.hotkey-dispatch-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let manager = HotKeyManager(defaults: defaults)
         let center = HotKeyCenter.current!
         manager.activate()
         var presses = 0
-        var releases = 0
-        var cancellations = 0
         var palette = 0
-        manager.onDictationPressed = { presses += 1 }
-        manager.onDictationReleased = { releases += 1 }
-        manager.onDictationCancelled = { cancellations += 1 }
+        manager.onRunCommand = { _ in presses += 1 }
         manager.onTogglePalette = { palette += 1 }
-        manager.dictationEnabled = true
-        manager.dictationHoldToTalk = true
+        let command = HotKeyAction.command(.sample)
         let chord = KeyShortcut.hyperChord(includesShift: includesShift)
         let hyper = KeyShortcut(
             carbonKeyCode: kVK_ANSI_G, carbonModifiers: KeyShortcut.carbonModifiers(from: chord))
         let control = KeyShortcut(carbonKeyCode: kVK_ANSI_G, carbonModifiers: controlKey)
-        manager.setBinding(.combo(hyper), for: .dictation)
-        let normal = center.entries[HotKeyAction.dictation.defaultsKey]!
+        manager.setBinding(.combo(hyper), for: command)
+        let normal = center.entries[command.defaultsKey]!
         normal.onKeyDown(0)
         normal.onKeyUp?()
-        check("normal dictation has both callbacks", presses == 1 && releases == 1)
+        check("a normal combination dispatches", presses == 1)
         manager.setSecureInputEquivalents(includesShift: includesShift)
-        let id = "secureInputEquivalent." + HotKeyAction.dictation.defaultsKey
+        let id = "secureInputEquivalent." + command.defaultsKey
         let secure = center.entries[id]!
         secure.onKeyDown(CGEventFlags.maskControl.rawValue | 1)
         secure.onKeyUp?()
-        check("Left Control cannot invoke Hyper", presses == 1 && releases == 1)
+        check("Left Control cannot invoke Hyper", presses == 1)
         secure.onKeyDown(CGEventFlags.maskControl.rawValue)
         secure.onKeyUp?()
         check("missing side identity cannot invoke Hyper", presses == 1)
         secure.onKeyDown(CGEventFlags.maskControl.rawValue | 0x2000)
         secure.onKeyUp?()
-        check("Right Control dispatches Hyper and release", presses == 2 && releases == 2)
+        check("Right Control dispatches Hyper", presses == 2)
         secure.onKeyDown(CGEventFlags.maskControl.rawValue | 0x2001)
         secure.onKeyUp?()
-        check("both Controls keep the reserved Right Control route", presses == 3 && releases == 3)
+        check("both Controls keep the reserved Right Control route", presses == 3)
         manager.setBinding(.combo(control), for: .togglePalette)
         check(
             "shared Control combination has one registration",
@@ -100,14 +95,10 @@ struct HotKeyDispatchTests {
         let shared = center.entries[id]!
         shared.onKeyDown(CGEventFlags.maskControl.rawValue | 1)
         shared.onKeyUp?()
-        check(
-            "Left Control retains its ordinary Tinycast binding",
-            palette == 1 && presses == 3 && releases == 3)
+        check("Left Control retains its ordinary Tachy binding", palette == 1 && presses == 3)
         shared.onKeyDown(CGEventFlags.maskControl.rawValue | 0x2000)
         shared.onKeyUp?()
-        check(
-            "Right Control selects Hyper rather than ordinary binding",
-            palette == 1 && presses == 4 && releases == 4)
+        check("Right Control selects Hyper rather than ordinary binding", palette == 1 && presses == 4)
         shared.onKeyDown(CGEventFlags.maskControl.rawValue | 0x2000)
         manager.recordingAction = .togglePalette
         manager.recordingAction = nil
@@ -116,39 +107,35 @@ struct HotKeyDispatchTests {
         resumed.onKeyDown(CGEventFlags.maskControl.rawValue | 1)
         resumed.onKeyUp?()
         check("recording clears the previous Hyper press route", presses == beforeResume && palette == 2)
-        let beforeCancellation = cancellations
-        resumed.onKeyDown(CGEventFlags.maskControl.rawValue | 0x2000)
         manager.setSecureInputEquivalents(includesShift: nil)
-        check("leaving Secure Input cancels an active hold", cancellations == beforeCancellation + 1)
         check("leaving Secure Input removes equivalent", center.entries[id] == nil)
         check(
             "leaving Secure Input restores ordinary registration",
             center.entries[HotKeyAction.togglePalette.defaultsKey]?.shortcut == control)
         manager.setSecureInputEquivalents(includesShift: includesShift)
-        manager.setBinding(nil, for: .dictation)
+        manager.setBinding(nil, for: command)
         check("unbinding removes equivalent", center.entries[id] == nil)
         check(
             "unbinding preserves ordinary Control registration",
             center.entries[HotKeyAction.togglePalette.defaultsKey]?.shortcut == control)
-        manager.setBinding(.combo(hyper), for: .dictation)
+        manager.setBinding(.combo(hyper), for: command)
         manager.setBinding(nil, for: .togglePalette)
         check(
             "deleting ordinary binding preserves Hyper equivalent",
             center.entries[id]?.shortcut == control
                 && center.entries[HotKeyAction.togglePalette.defaultsKey] == nil)
         manager.setSecureInputEquivalents(includesShift: nil)
-        manager.setBinding(.combo(control), for: .dictation)
+        manager.setBinding(.combo(control), for: command)
         manager.setBinding(.combo(hyper), for: .togglePalette)
         manager.setSecureInputEquivalents(includesShift: includesShift)
         let swappedID = "secureInputEquivalent." + HotKeyAction.togglePalette.defaultsKey
         let swapped = center.entries[swappedID]!
         let beforePress = presses
-        let beforeRelease = releases
         swapped.onKeyDown(CGEventFlags.maskControl.rawValue | 1)
         swapped.onKeyUp?()
         check(
-            "ordinary Control dictation still releases through a shared registration",
-            presses == beforePress + 1 && releases == beforeRelease + 1)
+            "an ordinary Control binding still runs through a shared registration",
+            presses == beforePress + 1)
         swapped.onKeyDown(CGEventFlags.maskControl.rawValue | 0x2000)
         swapped.onKeyUp?()
         check(
@@ -157,7 +144,7 @@ struct HotKeyDispatchTests {
     }
 
     static func allowance() {
-        let domain = "tinycast.hotkey-allowance-test.\(UUID())"
+        let domain = "tachy.hotkey-allowance-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let manager = HotKeyManager(defaults: defaults)
@@ -166,10 +153,8 @@ struct HotKeyDispatchTests {
         manager.allowsAction = { !refused.contains($0) }
         manager.activate()
         let actions: [HotKeyAction] = [
-            .command(.sample), .customCommand(id: UUID()), .windowCommand(id: .sample),
-            .windowLayout(id: UUID()), .windowRoom(id: UUID()), .customWindowSize(id: UUID()),
-            .quicklink(id: UUID()), .quickAction(id: UUID()), .appleShortcut(id: UUID()),
-            .snippet(id: "sample"), .extensionCommand(entryID: "sample"), .dictation
+            .command(.sample), .systemAction(id: .sample), .quickAction(id: UUID()),
+            .snippet(id: "sample")
         ]
         for (offset, action) in actions.enumerated() {
             let shortcut = KeyShortcut(carbonKeyCode: kVK_F1 + offset, carbonModifiers: cmdKey)
@@ -180,7 +165,7 @@ struct HotKeyDispatchTests {
         refused = Set(actions)
         manager.applyAllowance()
         check("refused actions unregister", !actions.contains(where: registered))
-        let late = HotKeyAction.quicklink(id: UUID())
+        let late = HotKeyAction.quickAction(id: UUID())
         refused.insert(late)
         manager.setBinding(.combo(KeyShortcut(carbonKeyCode: kVK_ANSI_Q, carbonModifiers: cmdKey)), for: late)
         check("binding a refused action leaves it unregistered", !registered(late))
@@ -191,10 +176,10 @@ struct HotKeyDispatchTests {
         let chord = KeyShortcut.hyperChord(includesShift: false)
         let hyper = KeyShortcut(
             carbonKeyCode: kVK_ANSI_H, carbonModifiers: KeyShortcut.carbonModifiers(from: chord))
-        let windowCommand = HotKeyAction.windowCommand(id: .sample)
-        let equivalentID = "secureInputEquivalent." + windowCommand.defaultsKey
-        manager.setBinding(.combo(hyper), for: windowCommand)
-        refused = [windowCommand]
+        let systemAction = HotKeyAction.systemAction(id: .sample)
+        let equivalentID = "secureInputEquivalent." + systemAction.defaultsKey
+        manager.setBinding(.combo(hyper), for: systemAction)
+        refused = [systemAction]
         manager.applyAllowance()
         manager.setSecureInputEquivalents(includesShift: false)
         check("refused action gets no Secure Input equivalent", center.entries[equivalentID] == nil)
@@ -207,9 +192,7 @@ struct HotKeyDispatchTests {
         let relaunchedCenter = HotKeyCenter.current!
         var snippetsLoaded = false
         relaunched.allowsAction = { $0 != snippet || snippetsLoaded }
-        relaunched.load(
-            customCommandIDs: [], quicklinkIDs: [], windowLayoutIDs: [], windowRoomIDs: [],
-            customWindowSizeIDs: [], quickActionIDs: [])
+        relaunched.load(quickActionIDs: [])
         check("a loaded manager registers nothing", relaunchedCenter.entries.isEmpty)
         relaunched.activate()
         check("snippet waits at launch", relaunchedCenter.entries[snippet.defaultsKey] == nil)
@@ -219,13 +202,13 @@ struct HotKeyDispatchTests {
     }
     /// Settings edits bindings in another process; the main app adopts them and pauses for it.
     static func crossProcess() {
-        let domain = "tinycast.hotkey-cross-process-test.\(UUID())"
+        let domain = "tachy.hotkey-cross-process-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let editor = HotKeyManager(defaults: defaults)
         let editorCenter = HotKeyCenter.current!
         let combo = KeyShortcut(carbonKeyCode: kVK_ANSI_K, carbonModifiers: cmdKey | optionKey)
-        let action = HotKeyAction.customCommand(id: UUID())
+        let action = HotKeyAction.quickAction(id: UUID())
         editor.setBinding(.combo(combo), for: action)
         check("an editing role never registers", editorCenter.entries.isEmpty)
 
@@ -243,7 +226,7 @@ struct HotKeyDispatchTests {
         check("a binding removed elsewhere unregisters", center.entries[action.defaultsKey] == nil)
 
         let anotherID = UUID()
-        let anotherAction = HotKeyAction.customCommand(id: anotherID)
+        let anotherAction = HotKeyAction.quickAction(id: anotherID)
         var requestedEdit: (HotKeyAction, HotKeyBinding?)?
         editor.onBindingEdit = { requestedEdit = ($0, $1) }
         editor.setBinding(.combo(combo), for: action)
@@ -258,7 +241,7 @@ struct HotKeyDispatchTests {
         if let (action, binding) = requestedEdit { mainApp.setBinding(binding, for: action) }
         check(
             "removing one binding through its owner preserves the other item index",
-            mainApp.binding(for: action) == nil && mainApp.boundCustomCommandIDs == [anotherID])
+            mainApp.binding(for: action) == nil && mainApp.boundQuickActionIDs == [anotherID])
 
         mainApp.isRecordingInSettings = true
         check("recording in Settings pauses the engines", center.isPaused)

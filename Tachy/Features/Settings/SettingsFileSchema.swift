@@ -1,0 +1,167 @@
+import Foundation
+
+/// Where each settings.json key lives; exhaustive, so a new key fails to build until it is bound.
+@MainActor
+enum SettingsFileSchema {
+    static func bindings(
+        settings: AppSettings, ai: AISettingsStore, quickActions: QuickActionSettingsStore,
+        shortcuts: HotKeySettingsFile, launcher: LauncherSettingsFile
+    ) -> [SettingsFileBinding] {
+        SettingsFileKey.allCases.map { key in
+            binding(
+                for: key, settings: settings, ai: ai, quickActions: quickActions,
+                shortcuts: shortcuts, launcher: launcher)
+        }
+    }
+
+    private static func binding(
+        for key: SettingsFileKey, settings: AppSettings, ai: AISettingsStore,
+        quickActions: QuickActionSettingsStore, shortcuts: HotKeySettingsFile,
+        launcher: LauncherSettingsFile
+    ) -> SettingsFileBinding {
+        func bind<Root: AnyObject, Value: SettingsFileValue>(
+            _ root: Root, _ path: ReferenceWritableKeyPath<Root, Value>,
+            accept: @escaping (Value) -> Value? = { $0 },
+            allows: @escaping (Value, Value) -> Bool = { _, _ in true }
+        ) -> SettingsFileBinding {
+            SettingsFileBinding(key, root, path, accept: accept, allows: allows)
+        }
+        typealias Privacy = SettingsFilePrivacyPolicy
+
+        switch key {
+        case .launcherShortcut:
+            return shortcuts.binding(
+                for: key, action: .togglePalette, name: String(localized: "App Launcher"))
+        case .showInMenuBar: return bind(settings, \.showInMenuBar)
+        case .popToRootTimeout: return bind(settings, \.popToRootTimeout)
+        case .escapeKeyBehavior: return bind(settings, \.escapeKeyBehavior)
+        case .autoSwitchInputSource: return bind(settings, \.autoSwitchInputSourceID)
+        case .language: return bind(settings, \.language)
+        case .appearance: return bind(settings, \.appearance)
+        case .animationsEnabled: return bind(settings, \.animationsEnabled)
+        case .iconStyle: return bind(settings, \.iconStyle)
+        case .interfaceSize: return bind(settings, \.interfaceSize)
+        case .compactMode: return bind(settings, \.compactMode)
+        case .compactBarCommands:
+            return bind(settings, \.compactBarCommands) {
+                CommandID.validCompactBarCommands($0) ? $0 : nil
+            }
+        case .openOnCursorScreen: return bind(settings, \.openOnCursorScreen)
+        case .paletteDraggable: return bind(settings, \.paletteDraggable)
+        case .hyperKey: return bind(settings, \.hyperKey)
+        case .hyperKeyIncludesShift: return bind(settings, \.hyperKeyIncludesShift)
+        case .hyperKeyQuickPress: return bind(settings, \.hyperKeyQuickPress)
+        case .hyperKeySecureInputCompatibility:
+            return bind(settings, \.hyperKeySecureInputCompatibility)
+        case .calcNumberStyle: return bind(settings, \.calcNumberStyle)
+        case .launcherShowsSuggestions: return bind(settings, \.launcherShowsSuggestions)
+        case .rootSearchSensitivity: return bind(settings, \.rootSearchSensitivity)
+        case .applicationsEnabled: return launcher.kindBinding(for: key, kind: .application)
+        case .searchScopes: return bind(settings, \.searchScopes) { SearchScopes.normalize($0) }
+        case .applications: return launcher.appsBinding(for: key)
+        case .systemSettingsEnabled: return launcher.kindBinding(for: key, kind: .systemSettings)
+        case .systemSettings: return launcher.panesBinding(for: key)
+        case .systemActionsEnabled: return launcher.kindBinding(for: key, kind: .systemAction)
+        case .systemActions: return launcher.systemActionsBinding(for: key)
+        case .builtInCommandsEnabled: return launcher.kindBinding(for: key, kind: .command)
+        case .builtInCommands: return launcher.commandsBinding(for: key, owner: nil)
+        case .aiEnabled: return bind(settings, \.aiEnabled)
+        case .aiWebSearch: return bind(ai, \.webSearchEnabled, allows: Privacy.allowsWebSearch)
+        case .aiChoices: return bind(ai, \.choicesEnabled)
+        case .aiExpandsReasoning: return bind(ai, \.expandsReasoning)
+        case .aiSystemPrompt: return bind(ai, \.systemPrompt, allows: Privacy.allowsSystemPrompt)
+        case .aiSystemPromptEnabled: return bind(ai, \.systemPromptEnabled)
+        case .aiRetention:
+            return bind(ai, \.retention, allows: {
+                Privacy.allowsRetentionDays($0.rawValue, $1.rawValue)
+            })
+        case .aiOpensTo: return bind(ai, \.opensTo)
+        case .aiNewChatAfter: return bind(ai, \.newChatAfter)
+        case .aiCommands: return launcher.commandsBinding(for: key, owner: .ai)
+        case .quickActionLanguage: return bind(quickActions, \.settings.targetLanguage)
+        case .quickActionCommands: return launcher.commandsBinding(for: key, owner: .quickActions)
+        case .snippetsShowInLauncher: return bind(settings, \.snippetsShowInLauncher)
+        case .snippetsFolder:
+            return bind(
+                settings, \.snippetsFolder, accept: folder, allows: Privacy.allowsSnippetsFolder)
+        case .snippetDefaultAction: return bind(settings, \.snippetDefaultAction)
+        case .snippetsCommands: return launcher.commandsBinding(for: key, owner: .snippets)
+        case .clipboardEnabled:
+            return bind(settings, \.clipboardEnabled, allows: Privacy.allowsClipboardEnabled)
+        case .clipboardRetention:
+            return bind(settings, \.clipboardRetention, allows: {
+                Privacy.allowsRetentionDays($0.rawValue, $1.rawValue)
+            })
+        case .clipboardDefaultAction: return bind(settings, \.clipboardDefaultAction)
+        case .clipboardDisabledApps:
+            return bind(settings, \.clipboardDisabledApps, allows: Privacy.allowsExcludedApps)
+        case .clipboardCommands: return launcher.commandsBinding(for: key, owner: .clipboard)
+        }
+    }
+
+    /// A folder is absolute or under `~/`; null puts it back in Application Support.
+    private static func folder(_ path: String?) -> String?? {
+        guard let path else { return .some(nil) }
+        return AppPaths.isFolderPath(path) ? path : nil
+    }
+}
+
+extension PopToRootTimeout: SettingsFileRawValue {}
+extension EscapeKeyBehavior: SettingsFileRawValue {}
+extension CommandID: SettingsFileRawValue {}
+extension AppAppearance: SettingsFileRawValue {}
+extension IconStyle: SettingsFileRawValue {}
+extension AppLanguage: SettingsFileRawValue {}
+extension InterfaceSize: SettingsFileRawValue {}
+extension HyperKeyPhysicalKey: SettingsFileRawValue {}
+extension HyperKeyQuickPress: SettingsFileRawValue {}
+extension CalcNumberStyle: SettingsFileRawValue {}
+extension SearchSensitivity: SettingsFileRawValue {}
+extension ClipboardDefaultAction: SettingsFileRawValue {}
+extension SnippetDefaultAction: SettingsFileRawValue {}
+
+extension ClipboardRetention: SettingsFileToken {
+    var settingsToken: SettingsFileJSON {
+        switch self {
+        case .day: 1
+        case .week: 7
+        case .month: 30
+        case .threeMonths: 90
+        case .sixMonths: 180
+        case .year: 365
+        case .forever: "forever"
+        }
+    }
+}
+
+extension AIRetention: SettingsFileToken {
+    var settingsToken: SettingsFileJSON {
+        switch self {
+        case .week: 7
+        case .month: 30
+        case .threeMonths: 90
+        case .forever: "forever"
+        }
+    }
+}
+
+extension AIOpensTo: SettingsFileToken {
+    var settingsToken: SettingsFileJSON {
+        switch self {
+        case .recent: "recent"
+        case .newConversation: "newConversation"
+        }
+    }
+}
+
+extension AINewChatAfter: SettingsFileToken {
+    var settingsToken: SettingsFileJSON {
+        switch self {
+        case .twoMinutes: 2
+        case .fiveMinutes: 5
+        case .tenMinutes: 10
+        case .thirtyMinutes: 30
+        case .never: "never"
+        }
+    }
+}

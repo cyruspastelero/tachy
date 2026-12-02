@@ -18,23 +18,19 @@ selectable Markdown renderer with AI Chat.
   is the flag and `QuickActionCoordinator` refuses every run while it is off: no selection is read,
   no provider is built, no panel opens. The four commands leave the launcher's Quick Actions slice
   through `AppIndex.setCommandsVisible`, and the custom ones leave it through
-  `AppIndex.setCustomQuickActions`, the way Notes and AI Chat drop theirs.
+  `AppIndex.setCustomQuickActions`, the way AI Chat drops its own.
   `AppCore.allowsHotKeyAction` also reads the flag, so their shortcuts leave Carbon while it is off
-  and return when it is on. The flag grants keystroke delivery into other apps, so like
-  `snippetsEnabled` it is excluded from settings backups; an import must never arm it.
+  and return when it is on.
 - **One funnel, whichever way an action started.** A shortcut and a launcher row both land on
-  `QuickActionCoordinator.run(_:)`, which captures the target **before** hiding the palette. An
-  external app remains the usual target; a selected passage in the Notes editor is captured directly
-  from its text view. Hiding there rather than at each caller keeps the two paths identical.
+  `QuickActionCoordinator.run(_:)`, which captures the target **before** hiding the palette. The
+  target is always an external app. Hiding there rather than at each caller keeps the two paths identical.
 - **Enabling is consent, and it is the only place Accessibility is requested.** The toggle confirms
   through `DialogController` first and then calls `Permissions.ensureAccessibility()`, the pattern
   `SnippetCoordinator.setSnippetsEnabled` established. Everything else (a shortcut press, a
   delivery) uses `isAccessibilityTrusted()` and degrades to a HUD.
-- **Tinycast is never an event target.** `QuickActionRunner.selection(in:using:)` refuses our own
+- **Tachy is never an event target.** `QuickActionRunner.selection(in:using:)` refuses our own
   bundle identifier, and `TextInjector.targetAcceptsInjection` refuses it again before every event post,
-  along with anything raised while Secure Event Input is up. Notes is the narrow in-process exception:
-  its own editor supplies and replaces a selected passage without Accessibility, clipboard or events.
-  A shortcut pressed with Settings frontmost, or in a password field, does nothing and says so.
+  along with anything raised while Secure Event Input is up. A shortcut pressed with Settings frontmost, or in a password field, does nothing and says so.
 - **One run at a time.** Two overlapping runs would race for one selection, and the second would
   replace text the first had already changed. `QuickActionCoordinator` holds a single task and
   refuses a second while it lives; a generation token stops a task that finishes after being
@@ -49,15 +45,14 @@ selectable Markdown renderer with AI Chat.
   `QuickActionSettingsStore.model(for:)`. An absent entry follows `quickActionModel`, so nothing
   changes until the reader picks a model in the action's sheet. Translate never takes one.
 - **A dead override is dropped, never rerouted.** Repair walks every override beside the shared
-  route: a vanished catalog model moves to its command's first model, like the shared route, but a
-  removed connection or an unavailable command deletes the entry instead of borrowing chat's model.
-  The action then follows the route its pane names, not one the reader never chose for it.
-- **Installed providers are ordinary routes.** The model picker reads the same live Codex, Claude, Grok,
-  OpenCode and Cursor catalogs as AI Settings. Execution still goes through `AIProviderFactory`, so Quick Actions
-  inherit the same installed login, tool restrictions and process cleanup without owning CLI logic.
+  route: a removed connection deletes the entry instead of borrowing chat's model. The action then
+  follows the route its pane names, not one the reader never chose for it.
+- **Routes are the AI pane's.** Quick Actions run on Apple Intelligence or a saved API connection,
+  through `AIProviderFactory` and `HTTPAIProvider`, so they take the same Keychain key, HTTPS-or-localhost
+  endpoint rule and private ephemeral session as chat. Nothing is sent until an action runs.
 - **The model picker is the AI picker.** Both panes render `AIModelOption.groupedCatalog`, with the
-  same provider sections, model labels and provider-supported reasoning levels. An installed-model
-  selection stores its effort in `quickActionModel`, independently of chat's effort. The sheets use the
+  same provider sections, model labels and provider-supported reasoning levels. A selection stores
+  its effort in `quickActionModel`, independently of chat's effort. The sheets use the
   same `AIModelSelectionRows`, with **Same as Quick Actions** as the `nil` choice.
 - **The reader's own text gets permissive guardrails.** `AppCore.quickActionProvider()` asks for
   `SystemLanguageModel.Guardrails.permissiveContentTransformations`. The default filter is tuned for
@@ -74,11 +69,6 @@ selectable Markdown renderer with AI Chat.
   Summarize opens a sheet prefilled with the exact built-in prompt and the action's model. Saving
   replaces both for only that action; Use Default restores the prompt. Translate has no editor because no model handles translation. The same
   pencil on a custom action opens its editor, which owns the name and glyph too.
-- **A custom action never travels in a backup.** Neither the record, its shortcut nor its route, for
-  the reason `quickActionInstructions` already doesn't: an import must never change what a shortcut
-  does to somebody's documents. Its JSON sits outside `UserDefaults`, so no settings key can sweep it
-  up, and `quickActionModelOverrides` is excluded like `quickActionModel`. Only the user's own
-  [iCloud Sync](icloud-sync.md) carries the record to their other Macs; its route stays behind.
 
 ## The actions
 
@@ -100,12 +90,9 @@ started.
 | Summarize       | provider          | panel, always     | no   |
 | a custom action | provider          | panel             | no   |
 
-A custom action previews by default, switchable to Replace per row: Tinycast cannot know whether an
+A custom action previews by default, switchable to Replace per row: Tachy cannot know whether an
 arbitrary prompt transforms the text or answers a question about it, and only the second destroys what
 it replaces. No diff, for the same reason.
-
-Custom instructions stay on this Mac and are excluded from settings backups, like chat's system
-prompt, because importing them would change results without the reader seeing them first.
 
 ## Custom actions
 
@@ -122,7 +109,7 @@ takes the choice with it.
 `VisibilityStore.allowsHotKey` because `quickActionsEnabled` is the master switch. The four keep their
 `CommandID`s, so no shortcut or preference key moved. A custom action binds
 `HotKeyAction.quickAction(id:)` under `hotkey.quickAction.<uuid>`, indexed in `boundQuickActionIDs` so
-`HotKeyManager.load` can prune a binding whose action was deleted while Tinycast was off.
+`HotKeyManager.load` can prune a binding whose action was deleted while Tachy was off.
 
 **The pane draws its own `AliasField`.** The four are named in `SettingsTab.ownedCommands`, so
 Settings → Commands no longer draws theirs. Without it, `deleteCustomQuickAction` would be clearing an
@@ -131,10 +118,10 @@ alias no surface could set.
 **Nothing is saved until it is on disk.** `commit` persists before it moves `actions`, and a write
 that cannot land throws `.storageUnavailable` where the reader sees it. An absent file is a fresh
 install; one that exists but will not decode sets `isAvailable` false and makes every mutation refuse.
-`QuicklinkStore`'s rule: authored data is reported on, never written over.
+Authored data is reported on, never written over.
 
 **Deleting unwinds only once the record is gone.** Confirm, remove, _then_ drop the binding, the
-route override, the favorite, the alias, the visibility key and the ranking. `WindowLayoutCoordinator`'s order: a failed
+route override, the favorite, the alias, the visibility key and the ranking: a failed
 delete must never leave a kept record stripped of its shortcut.
 
 Only Fix Grammar applies unseen: it changes what was wrong, where a rewrite changes the voice.
@@ -155,7 +142,7 @@ source language, because `TranslationSession(installedSource:target:)` needs a c
 **The reader's own languages weigh twenty times more.** The recognizer misreads single words:
 `reproducible` scores 0.92 Spanish and `conundrum` reads as Portuguese, so a Mac with only English and
 the target downloaded was told to download a language the text was never in. Every hypothesis in a
-language from macOS's preferred list (`SystemLanguages`, not Tinycast's own interface language) is
+language from macOS's preferred list (`SystemLanguages`, not Tachy's own interface language) is
 multiplied by `readerLanguageOdds` before the likeliest wins. A foreign sentence keeps its language,
 because it leaves the reader's languages near zero.
 
@@ -189,9 +176,9 @@ the panel. System Settings has no anchor for the sheet itself, so the last click
 
 ## The panel
 
-`QuickActionPanel` is Tinycast's **fourth borderless surface**, beside the dialog, the notes panel
-and the join preview. It takes the same recipe (`panelScrim`, then `GlassEffectView`, then the
-clip) and sits at `.floating` like the join preview, so a failure report still lands on top of it.
+`QuickActionPanel` is Tachy's **third borderless surface**, beside the dialog and the
+palette. It takes the same recipe (`panelScrim`, then `GlassEffectView`, then the
+clip) and sits at `.floating`, so a failure report still lands on top of it.
 Its footer speaks the same button language as a dialog's (`ModalActionButtonStyle`, with Replace
 as the `.primary` role), so every borderless surface answers in one voice rather than dropping Aqua
 controls onto vibrancy.
@@ -210,8 +197,7 @@ arriving is held back.
 
 The body is a `ScrollView` with its height **set** rather than capped: a scroll view has no ideal
 height, so `NSHostingView.fittingSize` measures it as nothing and the body collapses to a slot. The
-content's ideal height is measured with `fixedSize` + `onGeometryChange`, the way the Support and
-Updates windows size themselves.
+content's ideal height is measured with `fixedSize` + `onGeometryChange`.
 
 The scroll view owns the **whole** panel and the bars are overlays on top, so a result dissolves
 beneath them rather than stopping at a line. The mask is clear for each bar's height, ramps over
@@ -233,13 +219,15 @@ re-checked during traceback), so the cap costs about 2 MB where a full score mat
 
 ## Reading the selection
 
-When the target is the Notes editor, the coordinator captures its selected source text before any
-window changes focus. Empty and oversized selections use the same limits as external text.
-
 Two tiers, in order. `AccessibilityText.read` asks for `kAXSelectedTextAttribute`, then the
 text-marker range browsers use instead. `AXManualAccessibility` is set on the application element
 first, because Chromium builds its accessibility tree only once something asks and Chrome, Electron
 apps and VS Code otherwise answer every attribute with nothing.
+
+**A password field is never read.** When the focused element's subrole is `AXSecureTextField`, or
+any app holds secure event input, `read` answers `.secure` without asking for the text, and
+`QuickActionRunner` stops with "nothing selected" rather than falling back to the borrowed ⌘C,
+which would hand the field's contents to the provider.
 
 When Accessibility yields nothing, `TextInjector.copySelection` borrows a ⌘C: snapshot the
 pasteboard, pause clipboard history, synthesise the chord, wait for `changeCount` to **move**, read,
@@ -258,17 +246,13 @@ Copying is the fallback and never the first try: it synthesises a keystroke into
 When both tiers come back empty, only an Accessibility result of `.empty` justifies "nothing is
 selected"; otherwise the app told us nothing either way and says so.
 
-Quicklinks and snippets read `{selection}` through the same two tiers, with one rule of their own:
+Snippets read `{selection}` through the same two tiers, with one rule of their own:
 the ⌘C is sent only when the expanded template reads the selection. A snippet's keyword expansion
 never sends one, since a typed keyword leaves nothing selected.
 
 ## Delivery
 
-Notes replaces the captured range through its own TextKit edit path, with undo and autosave. If the
-note, source or selection changed while the result was generated, delivery declines and copies the
-result instead of replacing another passage.
-
-For external apps, `TextInjector` (shared with Snippets and Quicklinks, and owned by `AppCore`) does
+`TextInjector` (shared with Snippets, and owned by `AppCore`) does
 the replacement.
 `replaceSelection(with:in:)` takes the interactive path: no keyword to match, no generation to
 cancel, because a shortcut is an explicit gesture rather than an expansion the app decided to
@@ -278,7 +262,7 @@ The Accessibility tier replaces the live selection atomically, under the five-ru
 in [snippets.md](snippets.md#text-delivery-and-pasteboard-safety). Quick Actions simply enter it with
 no keyword, so rule 2 never applies. The event tiers behind it type or paste over the selection, which
 every app treats as replacing it, but that is the target app's behaviour rather than something
-Tinycast asserts, so it is the part worth checking by hand.
+Tachy asserts, so it is the part worth checking by hand.
 
 **A replacement that never lands says so, and keeps the reply.** Every tier can decline, and a shortcut
 that quietly did nothing is indistinguishable from a shortcut that is not bound. `DeliveryCompletion`
@@ -290,14 +274,12 @@ failure handler, so automatic expansion stays silent as before.
 
 - Select text in Safari, Chrome, Brave, Slack, Mail, Notes, VS Code and Terminal, press Fix Grammar,
   and confirm the selection is **replaced** rather than appended to.
-- Select text in a Tinycast floating note and run Fix Grammar by shortcut and launcher row. Confirm
-  replacement, Undo, and that changing the note before pressing Replace copies instead.
 - In a Chromium target, run one on a **short** selection whose result stays under 100 characters on
   one line: the whole result lands, not its first four characters.
 - Replace mode, with a slow route selected: the message pill says `Fixing Grammar…` with a blue
   spinner while the model works, and the result message takes its place.
 - Run one from the launcher (⌘Space → "Fix Grammar") with text selected behind it: the palette
-  closes and the selection in the displaced app is what gets acted on, not Tinycast's own field.
+  closes and the selection in the displaced app is what gets acted on, not Tachy's own field.
 - Uncheck an action's launcher checkbox: the row leaves ⌘Space, and its shortcut still works.
 - Add a custom action, bind a shortcut, run it from the shortcut and from ⌘Space, then rename it and
   confirm the shortcut, the Replace choice and the checkbox all survived.
@@ -305,7 +287,7 @@ failure handler, so automatic expansion stays silent as before.
   and ⌘Space, and the chord is free for something else to take.
 - Type "quick actions" in ⌘Space: the section lists the shipped four beside the custom ones.
 - Give Fix Grammar and a custom action an alias in the pane, then type each alias in ⌘Space.
-- Press a shortcut with Tinycast's own Settings window frontmost: refused, with a HUD.
+- Press a shortcut with Tachy's own Settings window frontmost: refused, with a HUD.
 - Press one in a password field: refused.
 - Summarize a long selection: the panel streams, grows without the title drifting, and scrolls past
   `quickActionPanelBody`.

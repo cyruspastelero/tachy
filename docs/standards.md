@@ -1,6 +1,6 @@
 # Engineering standards
 
-How code in Tinycast is written. This is **guidance**: it describes what the codebase already looks
+How code in Tachy is written. This is **guidance**: it describes what the codebase already looks
 like so that new code reads like it was there all along, and a good reason to depart from it is a good
 reason. What is actually checked is the bar in
 [testing.md](testing.md#definition-of-done); the rules that may not be broken at all are the
@@ -10,7 +10,7 @@ When this document and the code disagree, the code is probably right and this fi
 
 ## Posture
 
-Tinycast supports macOS 26 and later, with macOS 27 strongly preferred. Swift 6+ with complete strict
+Tachy supports macOS 26 and later, with macOS 27 strongly preferred. Swift 6+ with complete strict
 concurrency is required. Prefer the latest Swift patterns and modern Apple APIs, following
 [`AGENTS.md`](../AGENTS.md#posture-modern-first-always).
 
@@ -46,13 +46,13 @@ setting runs only when the user asks and can be reversed: Bluetooth power, the H
 
 Full detail in [architecture.md](architecture.md); the rules a new feature has to satisfy:
 
-- **One folder per feature** under `Tinycast/Features/<Name>/`, holding everything that feature owns:
+- **One folder per feature** under `Tachy/Features/<Name>/`, holding everything that feature owns:
   its model, its services, its views and its own Settings panes.
 - A larger feature splits into `Model/` (pure), `Service/` (effects), `UI/` (views and the feature's
   coordinator) and `Settings/` (its panes). A small one stays flat. Split when the flat folder stops being
   scannable, not on principle.
 - **`Model/` may not import AppKit or SwiftUI.** Everything from the environment is injected: the clock,
-  the filesystem, the home directory, the rates table. This is the enforced rule below.
+  the filesystem, the home directory. This is the enforced rule below.
 - New long-lived state belongs on `AppCore`, wired in `load()` or `start()`. Do not create a second
   singleton.
 - A Settings pane lives with its feature. Only a pane no feature owns lives in `Settings/Panes/`.
@@ -61,7 +61,7 @@ Full detail in [architecture.md](architecture.md); the rules a new feature has t
 
 Feature work reaches the app through a **coordinator**, called by `AppCore` and by views via
 `@Environment`. Confirmation gates live in the coordinator, never in the runner, which is what lets
-`ShellCommandRunner` and `SystemActionRunner` stay harness-compilable while the "are you sure?" step
+`SystemActionRunner` stay harness-compilable while the "are you sure?" step
 remains unbypassable.
 
 ## Naming
@@ -98,7 +98,6 @@ fit the table.
 | `Lock`        | Holds a cross-process exclusive claim that the kernel frees on exit           |
 | `Link`        | One process's typed line to another of this app's processes                   |
 | `Mirror`      | Keeps two processes' copies of shared state in step                           |
-| `Library`     | Another process's collection, read locally and changed through its owner      |
 
 `Manager` is the one worth thinking twice about. It means _lifecycle plus policy_, which is a lot for one
 type, so there are only three: `ClipboardManager` (polls, and owns the capture policy and the
@@ -249,22 +248,22 @@ need saying explicitly. Adding it as the view is written costs a line; retrofitt
 
 A label on a stack lands on each child, so a labelled stack is made one element first with
 `.accessibilityElement(children:)`. Inside `.textSelection(.enabled)` a `Text` given a label is an
-AppKit element whose label lookup calls itself until the stack overflows (the crash in #1860).
+AppKit element whose label lookup calls itself until the stack overflows.
 
 ## Localization
 
-Tinycast ships English plus German, Spanish, French, Japanese, Korean, Portuguese, Russian and
-Simplified Chinese. Every string lives in `Tinycast/Resources/Localizable.xcstrings`, keyed by its
+Tachy ships English plus German, Spanish, French, Japanese, Korean, Portuguese, Russian and
+Simplified Chinese. Every string lives in `Tachy/Resources/Localizable.xcstrings`, keyed by its
 English source text; the compiler extracts the keys, and `./Scripts/sync-strings.sh` writes them into
-the catalog (Xcode's own build does the same in the IDE). The six privacy prompts live in
-`InfoPlist.xcstrings`, keyed by their `Info.plist` key.
+the catalog (Xcode's own build does the same in the IDE). The privacy prompts (Apple Events and
+Bluetooth) live in `InfoPlist.xcstrings`, keyed by their `Info.plist` key.
 
 - **SwiftUI's own initializers localize literals already**: `Text("…")`, `Button("…")`, `.help("…")`
   and the rest take a `LocalizedStringKey`. A `String` _variable_ passed to them is shown verbatim, so
   the place that wrote the English is the place that localizes it.
 - **A view that only ever labels takes `LocalizedStringResource`**, so its callers pass plain literals
   and the compiler still extracts them: `SettingsRowTitle`, `SettingsAnchor`, `SettingsSearchEntry`,
-  `FormRow`, `FeatureSwitchSection`, `SettingsEditorHeader`, `SettingsFilterField`.
+  `FeatureSwitchSection`, `SettingsEditorHeader`, `SettingsFilterField`.
 - **A `LocalizedStringResource` becomes a `String` through `resolved()`**, never `String(localized:)`:
   that overload can skip the bundle's string-table cache and reparse the whole table on every call.
 - **Everything that also carries runtime text keeps `String`**, and its literal callers write
@@ -276,20 +275,20 @@ the catalog (Xcode's own build does the same in the IDE). The six privacy prompt
 - **A count is one interpolated string** (`"\(count) items"`) with plural variations in the catalog, never
   a `== 1 ?` branch.
 - **Not language, not in the catalog**: glyphs, separators and samples are `Text(verbatim:)`.
-- **Never localized**: anything from macOS, the user or an extension (app and pane names, user
-  content, everything a Raycast extension supplies or receives) and persisted formats, identifiers,
+- **Never localized**: anything from macOS or the user (app and pane names, user content) and
+  persisted formats, identifiers,
   log text, prompts sent to a model, and what the calculator parses.
-- **Tinycast's own command names are translated and stay findable in English**: `CommandID`,
-  `SystemAction` and `WindowCommand` keep their English source as `englishName`, which the launcher
+- **Tachy's own command names are translated and stay findable in English**: `CommandID` and
+  `SystemAction` keep their English source as `englishName`, which the launcher
   indexes as an alternate title.
 
-On a fresh installation, Tinycast selects the Mac's primary language if supported, otherwise English,
+On a fresh installation, Tachy selects the Mac's primary language if supported, otherwise English,
 and saves that choice before any localization lookup. It does not keep following the Mac's language.
 Settings › General › Language writes the same per-app `AppleLanguages` key as System Settings ›
 Language & Region › Applications, and it applies on relaunch. An empty or unshipped stored list still
 launches in English. Because that key also changes
 `Locale.preferredLanguages` for this process, anything that indexes what the user _types_ (app
-names, emoji keywords) reads macOS's own list through `SystemLanguages.preferred` instead.
+names) reads macOS's own list through `SystemLanguages.preferred` instead.
 
 ## What is actually checked
 

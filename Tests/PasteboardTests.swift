@@ -1,6 +1,6 @@
 // Standalone test for clipboard capture and paste, compiling the real sources rather than copies.
 // Every case drives `NSPasteboard.withUniqueName()`: writing to `.general` would land in the
-// reader's own running Tinycast as a genuine copy.
+// reader's own running Tachy as a genuine copy.
 import AppKit
 
 @main
@@ -21,9 +21,12 @@ struct PasteboardTests {
         rejectedFilesDoNotCountTowardTheCap()
         theBoundedReaderStopsAtItsLimit()
         richTextWithoutPlainTextReadsAsText()
+        oversizedRichTextIsNotParsed()
+        imageSizeIsReadFromTheHeader()
         fileEntriesWriteBackAsFiles()
         aVanishedFileWritesNothing()
         imageEntriesWriteBackWithTheirFile()
+        pastesAreTransientAndCopiesAreNot()
 
         print("\(passes)/\(passes + failures) passed")
         if failures > 0 { exit(1) }
@@ -33,7 +36,7 @@ struct PasteboardTests {
     /// One reader, every flavour: a board naming a file must never fall through to its name.
     static func everyFileFlavourIsRead() {
         withScratch { dir in
-            let file = dir.appendingPathComponent("Tinycast-Settings-2026-08-20.json")
+            let file = dir.appendingPathComponent("Tachy-Settings-2026-08-20.json")
             try? Data("{}".utf8).write(to: file)
 
             // Finder's real shape: one item carrying the URL and the display name together.
@@ -57,7 +60,7 @@ struct PasteboardTests {
 
             let text = board()
             text.declareTypes([.string], owner: nil)
-            text.setString("Tinycast-Settings-2026-08-20.json", forType: .string)
+            text.setString("Tachy-Settings-2026-08-20.json", forType: .string)
             expect(
                 PasteboardFiles.urls(on: text).isEmpty,
                 "a bare file name is text, not a file")
@@ -113,7 +116,7 @@ struct PasteboardTests {
 
     /// An app that stages a temp file beside better inline content must keep the inline content.
     static func volatileAndMissingFilesFallThrough() {
-        let temp = URL(fileURLWithPath: "/private/tmp/tinycast-volatile-\(UUID().uuidString).png")
+        let temp = URL(fileURLWithPath: "/private/tmp/tachy-volatile-\(UUID().uuidString).png")
         try? Data("x".utf8).write(to: temp)
         defer { try? FileManager.default.removeItem(at: temp) }
         let pb = board()
@@ -284,7 +287,7 @@ struct PasteboardTests {
         html.declareTypes([.html], owner: nil)
         html.setString("<style>p{}</style><p>brew update</p><div>ls &amp;&amp; pwd</div>", forType: .html)
         expect(
-            ClipboardManager.plainText(fromRichTextOn: html) == "brew update\nls && pwd\n",
+            ClipboardManager.plainText(fromRichTextOn: html) == "brew update\nls && pwd",
             "HTML reads as its text, without its style")
 
         let source = NSAttributedString(string: "from rtf")
@@ -301,6 +304,27 @@ struct PasteboardTests {
         expect(ClipboardManager.plainText(fromRichTextOn: huge) == nil, "oversized HTML is skipped")
 
         expect(ClipboardManager.plainText(fromRichTextOn: board()) == nil, "an empty board is nil")
+    }
+
+    static func oversizedRichTextIsNotParsed() {
+        let rtf = board()
+        rtf.declareTypes([.rtf], owner: nil)
+        let body = String(repeating: "x", count: ClipboardPayloadPolicy.maxRichTextBytes)
+        rtf.setData(Data("{\\rtf1 \(body)}".utf8), forType: .rtf)
+        expect(ClipboardManager.plainText(fromRichTextOn: rtf) == nil, "RTF over 2 MB is ignored")
+    }
+
+    static func imageSizeIsReadFromTheHeader() {
+        let bitmap = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 3, pixelsHigh: 2, bitsPerSample: 8,
+            samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+            bytesPerRow: 0, bitsPerPixel: 0)
+        let png = bitmap?.representation(using: .png, properties: [:]) ?? Data()
+        let size = ClipboardManager.pixelSize(ofImage: png)
+        expect(size?.width == 3 && size?.height == 2, "an image's size comes from its header")
+        expect(ClipboardManager.pixelSize(ofImage: Data("not an image".utf8)) == nil, "junk has none")
+        expect(ClipboardManager.acceptsImage(png), "a small image is accepted")
+        expect(!ClipboardManager.acceptsImage(Data("not an image".utf8)), "junk is refused")
     }
 
     // MARK: - Writing
@@ -360,13 +384,34 @@ struct PasteboardTests {
         }
     }
 
+    /// A paste only borrows the pasteboard, so other clipboard managers are told to skip it.
+    static func pastesAreTransientAndCopiesAreNot() {
+        withScratch { dir in
+            let store = ClipboardStore(directory: dir.appendingPathComponent("store"))
+            store.addText("pasted secret", sourceBundleID: nil)
+            let pasted = board()
+            expect(Paster.write(store.items[0], store: store, to: pasted, transient: true), "a paste writes")
+            expect(
+                pasted.types?.contains(ClipboardManager.transientType) == true,
+                "a paste is marked transient")
+            expect(
+                pasted.types?.contains(ClipboardManager.internalType) == true,
+                "and keeps the internal marker")
+            let copied = board()
+            expect(Paster.write(store.items[0], store: store, to: copied), "a copy writes")
+            expect(
+                copied.types?.contains(ClipboardManager.transientType) != true,
+                "a deliberate copy stays visible to other clipboard managers")
+        }
+    }
+
     // MARK: - Harness
 
     static func board() -> NSPasteboard { NSPasteboard.withUniqueName() }
 
     static func withScratch(_ body: (URL) -> Void) {
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tinycast-pasteboard-test-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("tachy-pasteboard-test-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         body(dir)

@@ -34,10 +34,10 @@ struct RelaunchTests {
 
     private static func testTermination(relaunch: Bool) async throws {
         let files = FileManager.default
-        let root = files.temporaryDirectory.appendingPathComponent("tinycast-relaunch-\(UUID())")
+        let root = files.temporaryDirectory.appendingPathComponent("tachy-relaunch-\(UUID())")
         let app = root.appendingPathComponent("Fixture's App.app", isDirectory: true)
         let macOS = app.appendingPathComponent("Contents/MacOS", isDirectory: true)
-        let bundleID = "com.tinycast.relaunch-test.\(UUID().uuidString.lowercased())"
+        let bundleID = "com.tachy.relaunch-test.\(UUID().uuidString.lowercased())"
         let process = Process()
         try files.createDirectory(at: macOS, withIntermediateDirectories: true)
         defer {
@@ -66,7 +66,7 @@ struct RelaunchTests {
         process.standardError = FileHandle.nullDevice
         try process.run()
         let exited = await waitUntil { !process.isRunning }
-        check("the original process terminates after async cleanup", exited)
+        check("the original process terminates", exited)
         guard exited else { return }
         check("the original process exits successfully", process.terminationStatus == 0)
         func events() -> [String] {
@@ -75,12 +75,8 @@ struct RelaunchTests {
         }
         let first = events().filter { $0.hasPrefix("first.") }
         check(
-            "repeated termination runs cleanup and teardown once",
-            first == [
-                "first.start", "first.request-returned", "first.cleanup-start", "first.repeat-deferred",
-                "first.heartbeat", "first.cleanup-end", "first.flush-start", "first.flush-end",
-                "first.teardown"
-            ])
+            "termination runs teardown once",
+            first == ["first.start", "first.request-returned", "first.teardown"])
         guard relaunch else { return }
         let responsive = await waitUntil { events().contains("second.heartbeat") }
         check("the relaunched process responds on the main actor", responsive)
@@ -157,25 +153,6 @@ final class AppCore {
         }
     }
 
-    func stopDictationForTermination() async {
-        record("cleanup-start")
-        if stage == "first" {
-            Task { @MainActor in
-                let reply = NSApp.delegate?.applicationShouldTerminate?(NSApp)
-                record(reply == .terminateLater ? "repeat-deferred" : "repeat-rejected")
-                record("heartbeat")
-            }
-        }
-        try? await Task.sleep(for: .milliseconds(150))
-        record("cleanup-end")
-    }
-
-    func flushNotesForTermination() async {
-        record("flush-start")
-        try? await Task.sleep(for: .milliseconds(50))
-        record("flush-end")
-    }
-
     func prepareForTermination() {
         record("teardown")
         if stage == "first", Bundle.main.infoDictionary?["RelaunchFixtureEnabled"] as? Bool == true {
@@ -187,8 +164,6 @@ final class AppCore {
         record("reopen")
         if stage == "second" { NSApp.terminate(nil) }
     }
-
-    func handleOpenURL(_ url: URL) {}
 
     private func record(_ event: String) {
         let file = root.appendingPathComponent("events")

@@ -77,14 +77,14 @@ struct LanguageTests {
 
     private static func checkCatalogs() throws {
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tinycast-languages-\(UUID().uuidString)")
+            .appendingPathComponent("tachy-languages-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         for catalog in ["Localizable", "InfoPlist"] {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
             process.arguments = [
-                "xcstringstool", "compile", "Tinycast/Resources/\(catalog).xcstrings",
+                "xcstringstool", "compile", "Tachy/Resources/\(catalog).xcstrings",
                 "--output-directory", root.path
             ]
             try process.run()
@@ -107,14 +107,7 @@ struct LanguageTests {
             ("system-settings-empty", "Nothing here yet.", ["fr": "Aucun réglage système à afficher."]),
             ("system-actions-empty", "Nothing here yet.", ["fr": "Aucune action système à afficher."]),
             ("commands-empty", "Nothing here yet.", ["fr": "Aucune commande à afficher."]),
-            ("apple-shortcuts-empty", "Nothing here yet.", ["fr": "Aucun raccourci à afficher."]),
             ("snippets-use-default-folder", "Use Default", ["fr": "Utiliser le dossier par défaut"]),
-            ("notes-use-default-folder", "Use Default", ["fr": "Utiliser le dossier par défaut"]),
-            ("dictation-model-installed", "Installed", ["fr": "Installé"]),
-            ("dictation-language-auto", "Auto", ["fr": "Détection automatique"]),
-            ("ai-installed-tools", "Installed", ["fr": "Outils installés"]),
-            ("extensions-installed-section", "Installed", ["fr": "Extensions installées"]),
-            ("extensions-install-section", "Install", ["fr": "Installation"]),
             ("unit-category-time", "Time", ["fr": "Durée"]),
             ("window-position-center", "Center", ["fr": "Centre"]),
             ("ai-pinned-conversations", "Pinned", ["fr": "Épinglées"]),
@@ -124,26 +117,7 @@ struct LanguageTests {
             ("ai-web-search-off", "Off", ["fr": "Désactivée"]),
             ("reasoning-effort-low", "Low", ["es": "Bajo", "pt": "Baixo"]),
             ("reasoning-effort-medium", "Medium", ["es": "Medio", "fr": "Moyen", "pt": "Médio"]),
-            ("reasoning-effort-high", "High", ["es": "Alto", "fr": "Élevé", "pt": "Alto"]),
-            (
-                "emoji-skin-tone-light", "Light",
-                [
-                    "fr": "Claire", "ja": "明るい", "ko": "밝은 피부색", "ru": "Светлый"
-                ]
-            ),
-            (
-                "emoji-skin-tone-medium", "Medium",
-                [
-                    "es": "Medio", "ja": "中間", "ko": "중간 피부색", "pt": "Médio", "ru": "Средний",
-                    "zh-Hans": "中等"
-                ]
-            ),
-            (
-                "emoji-skin-tone-dark", "Dark",
-                [
-                    "fr": "Foncée", "ja": "濃い", "ko": "어두운 피부색", "ru": "Тёмный"
-                ]
-            )
+            ("reasoning-effort-high", "High", ["es": "Alto", "fr": "Élevé", "pt": "Alto"])
         ]
         for language in AppLanguage.allCases {
             let code = language.rawValue
@@ -169,8 +143,8 @@ struct LanguageTests {
                 "\(code) mixed string and count arguments survive translation",
                 reordered.contains(size) && reordered.contains("2") && !reordered.contains("%@"))
             let privacy = bundle.localizedString(
-                forKey: "NSCameraUsageDescription", value: nil, table: "InfoPlist")
-            check("\(code) camera privacy prompt loads", privacy.contains("Tinycast"))
+                forKey: "NSAppleEventsUsageDescription", value: nil, table: "InfoPlist")
+            check("\(code) automation privacy prompt loads", privacy.contains("Tachy"))
 
             if code == "en" || code == "fr" {
                 for (key, french) in [

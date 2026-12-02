@@ -1,0 +1,127 @@
+enum SettingsTab: CaseIterable, Identifiable {
+    case general, applications, systemSettings, systemActions, commands,
+        fallbacks, clipboard, snippets,
+        ai, quickActions, permissions, about
+    /// The case, never an index: a selectable `List` flattens section and row IDs together.
+    var id: Self { self }
+
+    init?(slug: String) {
+        guard let tab = Self.allCases.first(where: { $0.slug == slug }) else { return nil }
+        self = tab
+    }
+
+    /// Spelled out, so renaming a case never breaks a saved value.
+    var slug: String {
+        switch self {
+        case .general: "general"
+        case .applications: "applications"
+        case .systemSettings: "system-settings"
+        case .systemActions: "system-actions"
+        case .commands: "commands"
+        case .fallbacks: "fallbacks"
+        case .clipboard: "clipboard"
+        case .snippets: "snippets"
+        case .ai: "ai"
+        case .quickActions: "quick-actions"
+        case .permissions: "permissions"
+        case .about: "about"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .general: return String(localized: "General")
+        case .applications: return String(localized: "Applications")
+        case .systemSettings: return String(localized: "System Settings")
+        case .systemActions: return String(localized: "System Actions")
+        case .commands: return String(localized: "Commands")
+        case .fallbacks: return String(localized: "Fallbacks")
+        case .ai: return String(localized: "AI")
+        case .quickActions: return String(localized: "Quick Actions")
+        case .snippets: return String(localized: "Snippets")
+        case .clipboard: return String(localized: "Clipboard")
+        case .permissions: return String(localized: "Permissions")
+        case .about: return String(localized: "About")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .general: return "switch.2"
+        case .applications: return "square.grid.2x2.fill"
+        case .systemSettings: return "gearshape.fill"
+        case .systemActions: return "bolt.fill"
+        case .commands: return "terminal.fill"
+        case .fallbacks: return "arrow.turn.down.right"
+        case .ai: return "sparkles"
+        case .quickActions: return "wand.and.sparkles"
+        case .snippets: return "curlybraces"
+        case .clipboard: return "list.clipboard.fill"
+        case .permissions: return "lock.shield.fill"
+        case .about: return "info.circle.fill"
+        }
+    }
+
+    var tint: IconTint {
+        switch self {
+        case .general, .systemSettings, .fallbacks, .about: return .gray
+        case .commands: return .graphite
+        case .permissions: return .blue
+        case .applications: return .cyan
+        case .systemActions: return .orange
+        case .ai: return .purple
+        case .clipboard, .quickActions: return .indigo
+        case .snippets: return .brown
+        }
+    }
+}
+
+/// Declaration order is display order; not `.Section`, which would shadow SwiftUI's `Section`.
+enum SettingsSection: CaseIterable, Identifiable {
+    case general, launcher, features, advanced
+    /// See `SettingsTab.id`: distinct types keep the two namespaces from colliding.
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .general: return String(localized: "General")
+        case .launcher: return String(localized: "Launcher")
+        case .features: return String(localized: "Features")
+        case .advanced: return String(localized: "Advanced")
+        }
+    }
+
+    var tabs: [SettingsTab] {
+        switch self {
+        case .general: return [.general, .permissions]
+        case .launcher:
+            return [
+                .applications, .systemSettings, .systemActions, .commands, .fallbacks
+            ]
+        case .features:
+            // Everyday tools first; AI is an opt-in extra.
+            return [
+                .clipboard, .snippets,
+                .ai, .quickActions
+            ]
+        case .advanced: return [.about]
+        }
+    }
+}
+
+/// By slug, so a renamed case still decodes.
+extension SettingsTab: Codable {
+    init(from decoder: any Decoder) throws {
+        let slug = try decoder.singleValueContainer().decode(String.self)
+        guard let tab = Self(slug: slug) else {
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: decoder.codingPath, debugDescription: "Unknown tab \(slug)"))
+        }
+        self = tab
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(slug)
+    }
+}

@@ -6,11 +6,12 @@ so the codebase never carries a history of its past formats.
 
 ## Invariants
 
-- **Every migration lives in `Tinycast/Migrations/`**, one file and one `<Subject>Migration` type
+- **Every migration lives in `Tachy/Migrations/`**, one file and one `<Subject>Migration` type
   each. Its call sites name that type, so deleting the file fails the build at every one of them.
-- **One stable release, then gone.** `Scripts/check-migrations.sh` fails `lint.sh` and the Release
-  workflow once a stable tag (`vX.Y.Z`) contains the commit that added the file. Beta tags do not
-  count: the beta channel runs it on the way to that stable release.
+  The folder does not exist while no migration is live; the first one creates it.
+- **One stable release, then gone.** `Scripts/check-migrations.sh` fails `lint.sh` once a stable tag
+  (`vX.Y.Z`) contains the commit that added the file. Pre-release tags do not count. It needs full
+  history, so it fails in a shallow clone.
 - **Missing it must be harmless.** A user who skips that release never runs it, so a migration only
   tidies. A value a later release depends on is never left to one.
 - **Idempotent and silent.** It runs on every launch of its release, does nothing when there is

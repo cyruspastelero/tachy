@@ -57,8 +57,8 @@ struct SettingsHistoryTests {
         history.select(.general)
         expect(!history.canGoBack, "re-selecting the current pane pushes nothing")
 
-        history.select(.backup)
-        history.select(.backup)
+        history.select(.about)
+        history.select(.about)
         history.goBack()
         expect(history.current == .general, "and one Back still reaches the pane before it")
     }
@@ -66,7 +66,7 @@ struct SettingsHistoryTests {
     static func roundTrips() {
         var history = SettingsHistory(current: .general)
         history.select(.snippets)
-        history.select(.emoji)
+        history.select(.clipboard)
 
         history.goBack()
         expect(history.current == .snippets, "Back walks one entry at a time")
@@ -77,14 +77,14 @@ struct SettingsHistoryTests {
 
         history.goForward()
         history.goForward()
-        expect(history.current == .emoji, "Forward retraces the same path")
+        expect(history.current == .clipboard, "Forward retraces the same path")
         expect(!history.canGoForward, "and stops where we had got to")
     }
 
     static func aNewBranchDiscardsTheOldOne() {
         var history = SettingsHistory(current: .general)
         history.select(.snippets)
-        history.select(.emoji)
+        history.select(.clipboard)
         history.goBack()
         history.goBack()
 
@@ -150,12 +150,7 @@ struct SettingsHistoryTests {
             ("hyper", .general),
             ("caps lock", .general),
             ("launch at login", .general),
-            ("automatically check for updates", .general),
-            ("popup", .general),
-            ("paste history", .clipboard),
-            ("window manage", .windowManagement),
-            ("skin tone", .emoji),
-            ("mcp", .ai)
+            ("paste history", .clipboard)
         ]
         for (query, tab) in cases {
             let found = SettingsSearchCatalog.results(for: query).first
@@ -175,8 +170,8 @@ struct SettingsHistoryTests {
 
     /// A term found in the title has to beat the same term found only in a breadcrumb.
     static func catalogRanksTitlesFirst() {
-        let results = SettingsSearchCatalog.results(for: "extensions")
-        expect(results.first?.tab == .extensions, "“extensions” opens on its own pane")
+        let results = SettingsSearchCatalog.results(for: "snippets")
+        expect(results.first?.tab == .snippets, "“snippets” opens on its own pane")
         expect(
             SettingsSearchCatalog.results(for: "nothing here matches at all").isEmpty,
             "and an unmatched query returns nothing")

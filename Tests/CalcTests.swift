@@ -24,7 +24,7 @@ struct CalcTests {
         expectDisplay("1µs to ns", "1,000 ns")
         expectDisplay("1μs to ns", "1,000 ns")
         expectDisplay("2\u{00A0}+\u{2009}2", "4")
-        expectError("10 colo\u{0301}n to usd", "No exchange rate for CRC.")
+        expectDisplay("10 colo\u{0301}n * 2", "20.00 CRC")
         expectCopy("-9007199254740992 + 0", "-9007199254740992")
         expectCopy("-0 * 1234", "0")
         expectExpression("10k +", "10k +")
@@ -59,9 +59,7 @@ struct CalcTests {
         expectCopy("1.5 billion", "1500000000")
         expectDisplay("2 Thousand + 1", "2,001")
         expectDisplay("3million / 2", "1,500,000")
-        expectDisplay("13 million idr to usd", "720.10 USD")
-        expectDisplay("1.5 million idr to sgd", "112.17 SGD")
-        expectDisplay("IDR 13 million to usd", "720.10 USD")
+        expectDisplay("13 million idr / 2", "6,500,000.00 IDR")
         expectDisplay("10% of 2 million", "200,000")
         expectExpression("13 million +", "13 million +")
         expectBadges("13 million", source: "Expression", target: "Result")
@@ -491,11 +489,7 @@ struct CalcTests {
         expectDisplay("100 USD / 4hr", "25 USD/hr")
         expectDisplay("25 USD/hr * 8hr", "200.00 USD")
         expectDisplay("8hr * 25 USD/hr", "200.00 USD")
-        expectDisplay("25 USD/hr to EUR/min", "0.3833333333 EUR/min")
         // `per` is the spoken slash, and the arithmetic words are the spoken operators
-        expectDisplay("5 usd per gallon to eur per liter", "1.215191441 EUR/L")
-        expectDisplay("5 usd per gallon in eur per liter", "1.215191441 EUR/L")
-        expectDisplay("5 USD/gal to EUR/L", "1.215191441 EUR/L")
         expectDisplay("60 miles per hour to km/h", "96.56064 km/h")
         expectDisplay("50 usd per hour", "50 USD/hr")
         expectDisplay("10 divided by 2", "5")
@@ -505,18 +499,13 @@ struct CalcTests {
         expectDisplay("10 multiplied by 3", "30")
         expectNil("pages per")
         expectNil("world times 5")
-        // A rate with no target takes the Mac's own currency and keeps its unit
-        expectDisplay("5 usd per gallon", "3.95 GBP/gal", region: "GBP")
-        expectDisplay("$5/gal", "3.95 GBP/gal", region: "GBP")
+        // A rate with no target keeps its currency and its unit
         expectDisplay("5 usd per gallon", "5 USD/gal")
-        expectDisplay("5 USD/gal to GBP/gal", "3.95 GBP/gal")
-        expectDisplay("100 USD / 4hr", "25 USD/hr", region: "GBP")
-        expectDisplay("5 usd per gallon to eur per liter", "1.215191441 EUR/L", region: "GBP")
         // A shared amount keeps its unit or currency, and may be any form the calculator reads
         expectDisplay("85 + 20% split 3", "34")
         expectDisplay("split 120 between 4", "30")
         expectDisplay("split $120 between 4", "30.00 USD")
-        expectDisplay("$120 split 4", "30.00 USD", region: "GBP")
+        expectDisplay("$120 split 4", "30.00 USD")
         expectDisplay("120 split 4 ways", "30")
         expectDisplay("120 / 4 people", "30")
         expectDisplay("20% tip on 85 split 3", "5.666666667")
@@ -525,13 +514,10 @@ struct CalcTests {
         // The share divides the unrounded whole, and a timespan is shared in full
         expectDisplay("$1 / 6 split 2", "0.08 USD")
         expectDisplay("150 min to timespan split 2", "1 hr 15 min")
-        expectDisplay("$120 to eur split 4", "27.60 EUR")
         expectBadges("85 + 20% split 3", source: "Expression", target: "Per Person")
         expectNil("split screen")
         expectNil("120 split 0")
         expectNil("split")
-        expectDisplay("25 USD/hr / 23 EUR/hr", "1")
-        expectErrorWithoutRates("25 USD/hr to EUR/hr", "Exchange rates unavailable — check your connection.")
         expectError("2 celsius * 3m", "Multiplication of these unit values is not supported.")
         expectDisplay("1 / 1kg", "1 kg^-1")
         expectDisplay("(2m)^2", "4 m²")
@@ -898,184 +884,64 @@ struct CalcTests {
         // The answer's weekday is the badge, so the date itself does not repeat it.
         expectBadgesAt("today + 3 weeks", source: "Friday, 24 July", target: "Friday")
 
-        // Currency — against the fixed `fx` table below (1 USD = 0.92 EUR = 0.79 GBP = 157 JPY)
-        expectDisplay("1 euro to dollars", "1.09 USD")
-        expectExpression("1 euro to dollars", "1 EUR")
-        expectBadges("1 euro to dollars", source: "Euro", target: "US Dollar")
-        expectDisplay("50 GBP in euros", "58.23 EUR")
-        expectDisplay("100 dollars to yen", "15,700.00 JPY")
-        expectDisplay("100 usd -> eur", "92.00 EUR")
-        expectDisplay("2*50 usd to eur", "92.00 EUR")
-        expectDisplay("eur to usd", "1.09 USD")  // implied amount of 1
-        expectCopy("100 dollars to yen", "15700.00 JPY")
-        expectDisplay("100 usd eur", "92.00 EUR")
-        expectDisplay("100 usd eur", "92.00 EUR", region: "GBP")
-        expectDisplay("2*50 usd eur", "92.00 EUR")
-        expectDisplay("€20 gbp", "17.17 GBP")
-        expectDisplay("USD1K eur", "920.00 EUR")
-        expectDisplay("10 pounds euros", "11.65 EUR")
-        expectError("5 usd npr", "No exchange rate for NPR.")
+        // Currency — recognized and kept through arithmetic, but never converted between codes
+        expectNil("1 euro to dollars")
+        expectNil("100 usd eur")
+        expectNil("€20 to GBP")
+        expectNil("$10 + €5")
+        expectNil("(20 eur to usd) * 30")
+        expectNil("1 btc to usd")
         expectNil("usd eur")
         expectNil("try all")
         expectNil("10 usd kg")
-        expectDisplay("100/4 usd to eur", "23.00 EUR")
-        expectDisplay("100/4 usd eur", "23.00 EUR")
-        expectDisplay("-5 pounds to euros", "-5.82 EUR")
-        expectDisplay("2*50 pounds to euros", "116.46 EUR")
-        expectDisplay("-5 pounds to kg", "-2.26796185 kg")
-        expectError("100/4 usd to npr", "No exchange rate for NPR.")
-        expectErrorWithoutRates(
-            "100/4 usd to eur", "Exchange rates unavailable — check your connection.")
-        expectError("10 kg + 5 usd to eur", "Cannot add Weight and Currency.")
-        expectDisplay("€20 to GBP", "17.17 GBP")
-        expectDisplay("20€ to GBP", "17.17 GBP")
-        expectDisplay("USD1K to EUR", "920.00 EUR")
-        expectDisplay("1kUSD to EUR", "920.00 EUR")
-        expectDisplay("£50 in dollars", "63.29 USD")
-        expectDisplay("$100 to yen", "15,700.00 JPY")
-        expectDisplay("400K xof in €", "609.80 EUR")
-        expectDisplay("400K xof to €", "609.80 EUR")
-        expectDisplay("400K XOF in €", "609.80 EUR")
-        expectDisplay("400Kxof to eur", "609.80 EUR")
-        expectDisplay("400000 XoF to eur", "609.80 EUR")
-        expectDisplay("xof 400K to €", "609.80 EUR")
-        expectCopy("400K xof in €", "609.80 EUR")
-        expectBadges("400K xof in €", source: "West African CFA Franc", target: "Euro")
-        expectDisplay("100 xrp to usd", "50.00 USD")
-        expectDisplay("100XRP to usd", "50.00 USD")
-        expectDisplay("2 x 100xrp to usd", "100.00 USD")
-        expectDisplay("-100 xrp to usd", "-50.00 USD")
-        for code in ["XAF", "XPF", "XCD", "XCG", "XDR", "XAU", "XAG", "XLM", "XMR"] {
-            expectError("100 \(code.lowercased()) to usd", "No exchange rate for \(code).")
-            expectError("100\(code) in usd", "No exchange rate for \(code).")
-        }
-        expectErrorWithoutRates(
-            "400K xof in €", "Exchange rates unavailable — check your connection.")
         expectNil("100 xofx to eur")
-        // Sub-cent cross-rates widen instead of collapsing to 0.00
-        expectDisplay("1 jpy to usd", "0.006369 USD")
-        // …and stay in plain notation past 1e-5, where "%g" would flip to "5.539e-05"
-        expectDisplay("1 idr to usd", "0.00005539 USD")
-        expectCopy("1 idr to usd", "0.00005539 USD")
-        // Currency never steals a query the unit table can answer
-        expectDisplay("10 pounds to kilograms", "4.5359237 kg")
-        expectDisplay("10 pounds", "4.5359237 kg")
-        expectDisplay("10 pounds to euros", "11.65 EUR")
-        expectBadges("10 pounds to euros", source: "British Pound", target: "Euro")
-        expectError("10 usd to kg", "Cannot convert Currency to Weight.")
-        expectError("10 kg to usd", "Cannot convert Weight to Currency.")
-        // A known currency the snapshot doesn't quote, and no snapshot at all
-        expectError("5 usd to npr", "No exchange rate for NPR.")
-        expectErrorWithoutRates(
-            "1 eur to usd", "Exchange rates unavailable — check your connection.")
         expectNil("10 usd to nonsense")
         expectNil("usd")  // a lone code is still an app search
         expectNil("btc")  // …and a lone ticker no more than a lone code
-        // The table is generated from the feed, so "no rate" is what proves recognition.
-        expectError("5 usd to zmw", "No exchange rate for ZMW.")
-        expectError("5 usd to afn", "No exchange rate for AFN.")
+        expectNil("10$")  // a bare amount names nothing to answer
+        expectNil("1 usd")
+        expectError("10 kg + 5 usd to eur", "Cannot add Weight and Currency.")
+        // Currency never steals a query the unit table can answer
+        expectDisplay("10 pounds to kilograms", "4.5359237 kg")
+        expectDisplay("10 pounds", "4.5359237 kg")
+        expectError("10 usd to kg", "Cannot convert Currency to Weight.")
+        expectError("10 kg to usd", "Cannot convert Weight to Currency.")
         check(
             "CurrencyData sizes", expected: "true",
             got:
                 "\(CurrencyData.all.count >= 150 && CurrencyData.signs.count >= 20 && CurrencyData.aliases.count >= 100)"
         )
-        // Retired codes are filtered out, so a currency nobody spends can't shadow a live one
-        expectNil("1 hrk to usd")
-        expectNil("1 kuna to usd")
-        // Badges come from CLDR's label, which is shorter than the registry name where it matters
-        expectBadges("1 chf to usd", source: "Swiss Franc", target: "US Dollar")
-        expectBadges("1 aed to usd", source: "UAE Dirham", target: "US Dollar")
         // Nouns only one currency claims are generated — nobody hand-typed these
-        expectError("1 zloty to usd", "No exchange rate for PLN.")
-        expectError("1 forint to usd", "No exchange rate for HUF.")
-        expectError("1 taka to usd", "No exchange rate for BDT.")
-        expectError("1 rand to usd", "No exchange rate for ZAR.")
+        expectDisplay("1 zloty * 2", "2.00 PLN")
+        expectDisplay("1 forint * 2", "2.00 HUF")
+        expectDisplay("1 taka * 2", "2.00 BDT")
         // Accented nouns resolve with or without the accent
-        expectError("1 krónur to usd", "No exchange rate for ISK.")
-        expectError("1 kronur to usd", "No exchange rate for ISK.")
+        expectDisplay("1 krónur * 2", "2.00 ISK")
+        expectDisplay("1 kronur * 2", "2.00 ISK")
         // Nouns several currencies share are the hand-written part, and they must still win
-        expectDisplay("1 franc to usd", "1.23 USD")
-        expectError("1 peso to usd", "No exchange rate for MXN.")
-        // `krona` is contested (SEK vs ISK) and deliberately assigned to neither
-        expectNil("1 krona to usd")
+        expectDisplay("1 franc * 2", "2.00 CHF")
+        expectDisplay("1 peso * 2", "2.00 MXN")
         // ISO 4217's own name for CNY is "Yuan Renminbi"; CLDR carries only "Chinese Yuan"
-        expectError("1 rmb to usd", "No exchange rate for CNY.")
-        expectError("1 renminbi to usd", "No exchange rate for CNY.")
-        // CLDR signs TWD "NT$", so `ntd` is what Taiwan types; `twd` keeps working
-        expectError("1 ntd to usd", "No exchange rate for TWD.")
-        expectError("1299 usd to ntd", "No exchange rate for TWD.")
-        // Slang is no longer carried: CLDR has no "quid", and we don't hand-maintain synonyms
-        expectNil("50 quid to usd")
-        expectNil("100 bucks to eur")
-        // The last word of a name isn't always its noun — Special Drawing Rights.
-        expectNil("1 rights to usd")
-        // A result too small to show at all reads as a clean zero, never "-0.00"
-        expectDisplay("-0.0000000000001 usd to eur", "0.00 EUR")
-        expectDisplay("0 usd to eur", "0.00 EUR")
-        expectDisplay("-5 usd to eur", "-4.60 EUR")
+        expectDisplay("1 rmb * 2", "2.00 CNY")
+        // CLDR signs TWD "NT$", so `ntd` is what Taiwan types
+        expectDisplay("1 ntd * 2", "2.00 TWD")
+        expectDisplay("1 bitcoin * 2", "2.00 BTC")
         // CUP (Cuban peso) is a generated code that collides with a unit; volume still wins
         expectDisplay("1 cup to ml", "236.5882365 mL")
 
-        expectDisplay("10$", "10.00 USD")
-        expectExpression("10$", "10 USD")
-        expectBadges("10$", source: "Expression", target: "US Dollar")
         expectDisplay("$10 + $5", "15.00 USD")
         expectDisplay("10$ + 5$", "15.00 USD")
-        expectDisplay("$10 + €5", "14.20 EUR")
-        expectDisplay("€5 + $10", "15.43 USD")
-        expectExpression("$10 + €5", "10 USD + 5 EUR")
-        expectExpression("10$ + 5€", "10 USD + 5 EUR")
+        expectExpression("$10 + $5", "10 USD + 5 USD")
         expectDisplay("$10 * 2", "20.00 USD")
         expectDisplay("$10 / 4", "2.50 USD")
         expectDisplay("$10 / $2", "5")
         expectDisplay("$100 * 3%", "3.00 USD")
         expectDisplay("3% * $100", "3.00 USD")
         expectDisplay("$100 / 25%", "400.00 USD")
-        expectDisplay("($100 * 3%) to eur", "2.76 EUR")
-        expectDisplay("($10 + $5) to eur", "13.80 EUR")
-        // A parenthesized conversion is a quantity, so it can be multiplied or added.
-        expectDisplay("(20 eur to usd) * 30", "652.17 USD")
-        expectDisplay("(20 eur to usd) * 20", "434.78 USD")
-        expectDisplay("(20 sgd to usd) * 30", "444.44 USD")
-        expectDisplay("2 * (20 eur to usd)", "43.48 USD")
-        expectDisplay("(20 eur to usd) / 2", "10.87 USD")
-        expectDisplay("(eur to usd) * 2", "2.17 USD")  // implied amount of 1
-        expectDisplay("(20 eur to usd) + (10 gbp to usd)", "34.40 USD")
-        expectDisplay("((20 eur to usd) + 1) * 2", "45.48 USD")
         expectDisplay("(10km to mi) * 2", "12.42742384 mi")
         expectDisplay("(1hr + 30min to s) * 2", "10,800 s")
-        expectExpression("(20 eur to usd) * 30", "(20 EUR to USD) × 30")
-        expectBadges("(20 eur to usd) * 30", source: "Expression", target: "US Dollar")
-        expectDisplay("(20 eur to usd) *", "21.74 USD")
         expectError("(10 kg to usd) * 2", "Cannot convert Weight to Currency.")
-        // A trailing suffix reports through the same conversion the group uses.
-        expectError("($10 + $5) to npr", "No exchange rate for NPR.")
         expectError("(1kg + 500g) to usd", "Cannot convert Weight to Currency.")
-        expectDisplay("20 eur to usd * 30", "652.17 USD")
-        expectDisplay("20 eur to usd / 2", "10.87 USD")
-        expectDisplay("20 eur to usd + 5 usd", "26.74 USD")
-        expectDisplay("1000 usd in eur/12", "76.67 EUR")
-        expectCopy("1000 usd in eur/12", "76.67 EUR")
-        expectExpression("1000 usd in eur/12", "1000 USD in EUR ÷ 12")
-        expectBadges("1000 usd in eur/12", source: "Expression", target: "Euro")
-        expectDisplay("1000USD in EUR/12", "76.67 EUR")
-        expectDisplay("$1000 in €/12", "76.67 EUR")
-        expectDisplay("1000 usd to eur * 2", "1,840.00 EUR")
-        expectDisplay("1000 usd → eur / 4", "230.00 EUR")
-        expectDisplay("1000 usd -> eur / 4", "230.00 EUR")
-        expectDisplay("1000 usd in eur + 20", "940.00 EUR")
-        expectDisplay("1000 usd in eur - 20", "900.00 EUR")
-        expectDisplay("1000 usd in eur * 3%", "27.60 EUR")
-        expectDisplay("1000 usd in eur / 25%", "3,680.00 EUR")
-        expectDisplay("1000 usd in eur / (2 + 3)", "184.00 EUR")
-        expectDisplay("1000 usd in eur / -2", "-460.00 EUR")
-        expectDisplay("1000 usd in eur / 2^3", "115.00 EUR")
-        expectDisplay("1000 usd in eur / 2 * 3 + 5", "1,385.00 EUR")
-        expectDisplay("(1000 usd in eur / 12) * 3", "230.00 EUR")
-        expectDisplay("1000 usd in eur / 12 +", "76.67 EUR")
-        expectDisplay("1000 usd in eur /", "920.00 EUR")
-        expectDisplay("1 btc in usd / 12", "5,000.00 USD")
-        expectDisplay("1200 xof in eur / 2", "0.91 EUR")
         expectDisplay("10km to m / 4", "2,500 m")
         expectDisplay("10in in cm / 2", "12.7 cm")
         expectDisplay("20 pounds to kg / 2", "4.5359237 kg")
@@ -1084,44 +950,19 @@ struct CalcTests {
         expectDisplay("20 celsius to fahrenheit / 2", "34 °F")
         expectDisplay("10 celsius + 20 fahrenheit in celsius + 5 celsius", "8.333333333 °C")
         expectDisplay("100km/h in m/s / 2", "13.88888889 m/s")
-        expectDisplay("25 USD/hr in EUR/min * 2", "0.7666666667 EUR/min")
         expectDisplay("2m2 in cm^2 / 2", "10,000 cm²")
         expectDisplay("1kg/m3 in g/cm3 * 2", "0.002 g/cm³")
         expectDisplay("100km/h in m/s + 2m/s", "29.77777778 m/s")
-        expectDisplay("1000 usd / 12 in eur", "76.67 EUR")
-        expectDisplay("1000 usd + 200 usd in eur", "1,104.00 EUR")
         // A mid-expression conversion takes the whole term before it, never part of a composite
-        expectDisplay("2 * 500 usd in eur / 4", "230.00 EUR")
-        expectDisplay("1000 usd / 4 to eur / 2", "115.00 EUR")
-        expectDisplay("1000 usd in eur / 2 to gbp + 1 gbp", "396.00 GBP")
         expectDisplay("5 ft 3 in in cm / 2", "80.01 cm")
         expectDisplay("5 ft 3 in in cm + 1 cm", "161.02 cm")
         expectDisplay("100 km / 2 h in m/s / 2", "6.944444444 m/s")
         expectDisplay("2m * 3m to cm2 + 1 cm2", "60,001 cm²")
-        expectDisplay("round(1000 usd in eur)", "920.00 EUR")
-        expectDisplay("max(1000 usd in eur, 900 eur)", "920.00 EUR")
         expectDisplay("min(10 kg to lb, 30 lb)", "22.04622622 lb")
-        expectLocalized("max(1.000 usd in eur; 900 eur)", "920,00 EUR", italian)
-        expectDisplay("1000 usd in eur > 900 eur", "true")
         expectDisplay("10 kg to lb == 10 kg", "true")
-        expectNil("1000 usd in eur & 3")
-        expectNil("1000 usd in eur)")
         expectNil("10 kg to lb to oz")
-        expectLocalized("1.000 usd in eur / 12", "76,67 EUR", italian)
-        expectNil("1000 usd in eur / 0")
-        expectNil("1000 usd in eur / 0%")
-        expectNil("1000 usd in eur / (2 - 2)")
-        expectNil("1000 usd in eur / nonsense")
-        expectNil("1000 usd in eur / (2 +)")
-        expectNil("1000 usd in eur / 2 nonsense")
-        expectNil("1000 usd in eur nonsense / 2")
-        expectNil("1000 usd in eur / 1e-999")
-        expectNil("1000 usd in eur / 1e308 * 1e308 * 1e308")
         expectNil("100km/h in m/s nonsense / 2")
         expectNil("100km/h in m/s / (2 +)")
-        expectError("1000 usd in npr / 12", "No exchange rate for NPR.")
-        expectErrorWithoutRates(
-            "1000 usd in eur / 12", "Exchange rates unavailable — check your connection.")
         expectError("10kg in usd / 2", "Cannot convert Weight to Currency.")
         expectError("100km/h in kg/s / 2", "Cannot convert Speed to Compound Units.")
         expectDisplay("$10 +", "10.00 USD")
@@ -1129,93 +970,7 @@ struct CalcTests {
         // Juxtaposition multiplies on either side of the amount, same as an explicit "*"
         expectDisplay("$5(2)", "10.00 USD")
         expectDisplay("5(2)$", "10.00 USD")
-        expectDisplay("$5(2) to eur", "9.20 EUR")
         expectError("$10 + 5kg", "Cannot add Currency and Weight.")
-        expectErrorWithoutRates(
-            "$10 + $5", "Exchange rates unavailable — check your connection.")
-        expectErrorWithoutRates(
-            "$100 * 3%", "Exchange rates unavailable — check your connection.")
-        expectErrorWithoutRates(
-            "10$", "Exchange rates unavailable — check your connection.")
-
-        // Crypto — priced by the same table, so a coin converts against fiat with no special case
-        expectDisplay("1 btc to usd", "60,000.00 USD")
-        expectDisplay("1 bitcoin to usd", "60,000.00 USD")
-        expectDisplay("0.5 sol to eur", "46.00 EUR")
-        expectDisplay("2 eth to gbp", "3,160.00 GBP")
-        expectBadges("1 eth to usd", source: "Ethereum", target: "US Dollar")
-        // Sub-cent widening covers a coin the same way it covers IDR
-        expectDisplay("1 usd to btc", "0.00001667 BTC")
-        expectCopy("1 usd to btc", "0.00001667 BTC")
-        // A symbol the feed omits behaves exactly like an unquoted fiat code
-        expectError("1 shib to usd", "No exchange rate for SHIB.")
-        // Tickers are recognized rather than swallowed by the unit table
-        expectError("1 dash to usd", "No exchange rate for DASH.")
-        expectError("1 neo to usd", "No exchange rate for NEO.")
-        // A ticker outranks a generated noun, and only that noun: `soles` still reaches PEN
-        expectBadges("1 sol to usd", source: "Solana", target: "US Dollar")
-        expectError("1 soles to usd", "No exchange rate for PEN.")
-        // Sats need no quote of their own: BTC's rate prices them at 100,000,000 to the coin
-        expectDisplay("1 btc to sats", "100,000,000.00 SATS")
-        expectDisplay("1 usd to sats", "1,666.67 SATS")
-        expectDisplay("1 eth to sats", "3,333,333.33 SATS")
-        expectDisplay("10000 sats to usd", "6.00 USD")
-        expectDisplay("10000 sats", "501.00 INR", region: "INR")
-        expectBadges("1 eth to sats", source: "Ethereum", target: "Satoshi")
-        check(
-            "sats are absent from the fetched coins", expected: "false",
-            got: "\(CalcCurrency.cryptoCodes.contains(CalcCurrency.satoshi.code))")
-        check(
-            "crypto is absent from the generated fiat table", expected: "true",
-            got: "\(CurrencyData.all.allSatisfy { !CalcCurrency.cryptoCodes.contains($0.code) })")
-
-        // A bare amount answers in the Mac's region currency, which is injected, never read
-        expectDisplay("1 usd", "83.50 INR", region: "INR")
-        expectExpression("1 usd", "1 USD", region: "INR")
-        expectBadges("1 usd", source: "US Dollar", target: "Indian Rupee", region: "INR")
-        expectDisplay("10$", "835.00 INR", region: "INR")
-        expectDisplay("1 btc", "5,010,000.00 INR", region: "INR")
-        expectCopy("1 usd", "83.50 INR", region: "INR")
-        // The region names the currency written, so the dollar pairs with the euro instead
-        expectDisplay("1 usd", "0.92 EUR", region: "USD")
-        expectBadges("1 usd", source: "US Dollar", target: "Euro", region: "USD")
-        expectDisplay("1 eur", "1.09 USD", region: "EUR")
-        expectBadges("1 eur", source: "Euro", target: "US Dollar", region: "EUR")
-        // Nothing to say: the region names one nobody quotes, or none at all
-        expectDisplay("1 usd", "1.00 USD", region: "NPR")
-        expectDisplay("1 usd", "1.00 USD", region: "ZZZ")
-        expectDisplay("1 usd", "1.00 USD")
-        // An operator, a target or a half-typed expression all keep the currency written
-        expectDisplay("$10 + €5", "14.20 EUR", region: "INR")
-        expectDisplay("$10 +", "10.00 USD", region: "INR")
-        expectBadges("$10 +", source: "Expression", target: "US Dollar", region: "INR")
-        expectDisplay("1 usd to eur", "0.92 EUR", region: "INR")
-        expectDisplay("10 pounds", "4.5359237 kg", region: "INR")
-        expectNil("usd", region: "INR")
-        expectNil("btc", region: "INR")
-
-        expectSnapshot(
-            "fiat only", fiat: fiatJSON, crypto: nil,
-            expected: "USD=1 EUR=0.9 BTC=nil complete=false")
-        expectSnapshot(
-            "both feeds", fiat: fiatJSON, crypto: cryptoJSON,
-            expected: "USD=1 EUR=0.9 BTC=5e-05 complete=true")
-        // A coin payload quoted against another base is ignored rather than folded in wrongly
-        expectSnapshot(
-            "mismatched base", fiat: fiatJSON,
-            crypto: Data(#"{"success":true,"target":"EUR","rates":{"BTC":20000}}"#.utf8),
-            expected: "USD=1 EUR=0.9 BTC=nil complete=false")
-        expectSnapshotThrows("no quotes", fiat: Data(#"{"success":true,"source":"USD","quotes":{}}"#.utf8))
-        // A cached snapshot that prices no coin predates them, whatever its `fetchedAt` claims
-        let coinless = CurrencyRates(base: "USD", rates: ["EUR": 0.9], fetchedAt: clock.now)
-        check(
-            "a coin-less snapshot is rejected on load", expected: "false",
-            got: "\(CurrencyFeed.pricesCoins(coinless))")
-        check("sats need BTC's rate", expected: "true", got: "\(coinless.rate(for: "SATS") == nil)")
-        check("the fixture prices coins", expected: "true", got: "\(CurrencyFeed.pricesCoins(fx))")
-        expectSnapshotThrows(
-            "feed reported failure",
-            fiat: Data(#"{"success":false,"source":"USD","quotes":{"USDEUR":0.9}}"#.utf8))
 
         // Slashed rate spellings — the tokenizer keeps a known `unit/unit` whole
         expectDisplay("100 km/h to mph", "62.13711922 mph")
@@ -1493,7 +1248,7 @@ struct CalcTests {
         expectBadgesAt("time in vie", source: "UTC", target: "Vienna")
         expectDisplayAt("5pm vie in nrt", "12:00 AM (tomorrow)")
         // `mad` stays the Moroccan dirham, and `ist` stays India Standard Time
-        expectError("10 mad to usd", "No exchange rate for MAD.")
+        expectDisplay("10 mad * 2", "20.00 MAD")
         expectBadgesAt("time in ist", source: "UTC", target: "Kolkata")
 
         // A trailing offset shifts a zone answer, so the whole thing stays one query
@@ -2046,7 +1801,6 @@ struct CalcTests {
         // Conversions asked in words
         expectDisplay("convert 5 km into miles", "3.106855961 mi")
         expectDisplay("convert 10 kg to lb", "22.04622622 lb")
-        expectDisplay("convert 100 usd eur", "92.00 EUR")
         expectNil("convert usd eur")
         expectDisplay("5 km is what in miles", "3.106855961 mi")
         expectDisplay("5 km is how many miles", "3.106855961 mi")
@@ -2057,8 +1811,6 @@ struct CalcTests {
         expectBadges("how many feet in a mile", source: "Miles", target: "Feet")
         expectDisplay("m in ft", "3.280839895 ft")  // a bare unit keeps meaning one of itself
         expectDisplay("feet in mile", "0.0001893939394 mi")
-        expectDisplay("exchange rate for usd to eur", "0.92 EUR")
-        expectDisplay("rate for eur to usd", "1.09 USD")
         expectNil("how many")
         expectNil("convert")
         expectNil("xyz in a mile")
@@ -2493,8 +2245,8 @@ struct CalcTests {
         expectLocalized("2,5 hours to min", "150 min", italian)
         expectLocalized("5feet + 1m", "2,524 m", italian)
         expectLocalizedCopy("1,5km to m", "1500 m", italian)
-        expectLocalized("€1.234,50 to usd", "1.341,85 USD", italian)
-        expectLocalizedCopy("€1.234,50 to usd", "1341,85 USD", italian)
+        expectLocalized("€1.234,50 * 2", "2.469,00 EUR", italian)
+        expectLocalizedCopy("€1.234,50 * 2", "2469,00 EUR", italian)
         expectLocalized("$10 + 5", "15,00 USD", italian)
         expectLocalized("20% off 1.500", "1.200", italian)
         expectLocalized("0x1000", "4.096", italian)
@@ -2589,7 +2341,7 @@ struct CalcTests {
 
     static func chainTests() {
         for query in [
-            "2^10", "1/3", "100 usd to eur", "10 km to mi", "1m", "255 to hex", "145 mins to timespan",
+            "2^10", "1/3", "$10 + $5", "10 km to mi", "1m", "255 to hex", "145 mins to timespan",
             "20% off 500", "2^10 +"
         ] {
             check(query + " [chains]", expected: "true", got: chains(evaluate(query)))
@@ -2607,7 +2359,7 @@ struct CalcTests {
     }
 
     static func evaluate(_ query: String) -> CalcResult? {
-        CalcEngine.evaluate(query, now: clock.now, calendar: clock.calendar, rates: fx)
+        CalcEngine.evaluate(query, now: clock.now, calendar: clock.calendar)
     }
 
     static func chains(_ result: CalcResult?) -> String {
@@ -2616,7 +2368,7 @@ struct CalcTests {
 
     static func evaluateLocalized(_ query: String, _ format: CalcNumberFormat) -> CalcResult? {
         CalcEngine.evaluate(
-            query, now: clock.now, calendar: clock.calendar, rates: fx, format: format
+            query, now: clock.now, calendar: clock.calendar, format: format
         ).map(format.localized)
     }
 
@@ -2674,7 +2426,7 @@ struct CalcTests {
 
     /// Text with no decimal in it must come out exactly as English renders it.
     static func expectSameAsEnglish(_ query: String, _ format: CalcNumberFormat) {
-        let english = CalcEngine.evaluate(query, now: clock.now, calendar: clock.calendar, rates: fx)
+        let english = CalcEngine.evaluate(query, now: clock.now, calendar: clock.calendar)
         check(
             formatLabel(query, format) + " [same as English]", expected: "\(english as Any)",
             got: "\(evaluateLocalized(query, format) as Any)")
@@ -2695,25 +2447,6 @@ struct CalcTests {
         components.second = 0
         return (calendar.date(from: components)!, calendar)
     }()
-
-    // MARK: - Fixed exchange rates so currency answers are deterministic
-
-    /// Absent on purpose: a recognized code must reach "no exchange rate", not no card.
-    static let fx = CurrencyRates(
-        base: "USD",
-        rates: [
-            "USD": 1, "EUR": 0.92, "GBP": 0.79, "JPY": 157, "INR": 83.5, "CAD": 1.36,
-            "KRW": 1330, "IDR": 18053, "CHF": 0.81, "AED": 3.6725, "SGD": 1.35,
-            "XOF": 603.48, "XRP": 2,
-            "BTC": 1.0 / 60_000, "ETH": 1.0 / 2_000, "SOL": 1.0 / 100, "DOGE": 10
-        ],
-        fetchedAt: Date(timeIntervalSince1970: 1_785_000_000))
-
-    /// A pair whose base isn't the source and a nonsense rate, both of which must be dropped.
-    static let fiatJSON = Data(
-        #"{"success":true,"source":"USD","quotes":{"USDEUR":0.9,"EURGBP":0.8,"USDBAD":-1}}"#.utf8)
-    /// Quoted the other way round — 1 BTC costs 20,000 USD, so the table stores 0.00005.
-    static let cryptoJSON = Data(#"{"success":true,"target":"USD","rates":{"BTC":20000}}"#.utf8)
 
     // MARK: - Helpers
 
@@ -2762,55 +2495,41 @@ struct CalcTests {
         }
     }
 
-    /// The region currency is injected, so the suite ignores the host's region.
-    static func label(_ query: String, _ region: String?) -> String {
-        region.map { "\(query) [region \($0)]" } ?? query
-    }
-
-    static func expectBadges(
-        _ query: String, source: String, target: String, region: String? = nil
-    ) {
-        guard
-            let result = CalcEngine.evaluate(
-                query, now: clock.now, calendar: clock.calendar, rates: fx, region: region)
-        else {
-            fail(label(query, region), expected: "\(source) → \(target)", got: "nil")
+    static func expectBadges(_ query: String, source: String, target: String) {
+        guard let result = CalcEngine.evaluate(query, now: clock.now, calendar: clock.calendar) else {
+            fail(query, expected: "\(source) → \(target)", got: "nil")
             return
         }
-        check(
-            label(query, region) + " [source badge]", expected: source,
-            got: result.sourceBadge ?? "nil")
-        check(
-            label(query, region) + " [target badge]", expected: target,
-            got: result.targetBadge ?? "nil")
+        check(query + " [source badge]", expected: source, got: result.sourceBadge ?? "nil")
+        check(query + " [target badge]", expected: target, got: result.targetBadge ?? "nil")
     }
 
-    static func expectDisplay(_ query: String, _ expected: String, region: String? = nil) {
+    static func expectDisplay(_ query: String, _ expected: String) {
         guard
             case .value(let display, _)? = CalcEngine.evaluate(
-                query, now: clock.now, calendar: clock.calendar, rates: fx, region: region)?.payload
+                query, now: clock.now, calendar: clock.calendar)?.payload
         else {
-            fail(label(query, region), expected: expected, got: "nil / error")
+            fail(query, expected: expected, got: "nil / error")
             return
         }
-        check(label(query, region), expected: expected, got: display)
+        check(query, expected: expected, got: display)
     }
 
-    static func expectCopy(_ query: String, _ expected: String, region: String? = nil) {
+    static func expectCopy(_ query: String, _ expected: String) {
         guard
             case .value(_, let copy)? = CalcEngine.evaluate(
-                query, now: clock.now, calendar: clock.calendar, rates: fx, region: region)?.payload
+                query, now: clock.now, calendar: clock.calendar)?.payload
         else {
-            fail(label(query, region), expected: expected, got: "nil / error")
+            fail(query, expected: expected, got: "nil / error")
             return
         }
-        check(label(query, region), expected: expected, got: copy)
+        check(query, expected: expected, got: copy)
     }
 
     static func expectError(_ query: String, _ expected: String) {
         guard
             case .error(let message)? = CalcEngine.evaluate(
-                query, now: clock.now, calendar: clock.calendar, rates: fx)?.payload
+                query, now: clock.now, calendar: clock.calendar)?.payload
         else {
             fail(query, expected: "error: \(expected)", got: "nil / value")
             return
@@ -2818,55 +2537,17 @@ struct CalcTests {
         check(query, expected: expected, got: message)
     }
 
-    /// No snapshot has landed yet — first run, or still offline.
-    static func expectErrorWithoutRates(_ query: String, _ expected: String) {
-        guard
-            case .error(let message)? = CalcEngine.evaluate(
-                query, now: clock.now, calendar: clock.calendar, rates: nil)?.payload
-        else {
-            fail(query, expected: "error: \(expected)", got: "nil / value")
+    static func expectExpression(_ query: String, _ expected: String) {
+        guard let result = CalcEngine.evaluate(query, now: clock.now, calendar: clock.calendar) else {
+            fail(query, expected: expected, got: "nil")
             return
         }
-        check(query, expected: expected, got: message)
+        check(query, expected: expected, got: result.expression)
     }
 
-    static func expectExpression(_ query: String, _ expected: String, region: String? = nil) {
-        guard
-            let result = CalcEngine.evaluate(
-                query, now: clock.now, calendar: clock.calendar, rates: fx, region: region)
-        else {
-            fail(label(query, region), expected: expected, got: "nil")
-            return
-        }
-        check(label(query, region), expected: expected, got: result.expression)
-    }
-
-    static func expectSnapshot(_ name: String, fiat: Data, crypto: Data?, expected: String) {
-        guard let result = try? CurrencyFeed.snapshot(fiat: fiat, crypto: crypto, now: clock.now)
-        else {
-            fail(name, expected: expected, got: "threw")
-            return
-        }
-        let show = { (code: String) in result.rates.rates[code].map(CalcFormatter.copyText) ?? "nil" }
-        check(
-            name, expected: expected,
-            got: "USD=\(show("USD")) EUR=\(show("EUR")) BTC=\(show("BTC")) "
-                + "complete=\(result.complete)")
-    }
-
-    static func expectSnapshotThrows(_ name: String, fiat: Data) {
-        if let result = try? CurrencyFeed.snapshot(fiat: fiat, crypto: nil, now: clock.now) {
-            fail(name, expected: "throws", got: "\(result.rates.rates.count) rates")
-        } else {
-            passes += 1
-        }
-    }
-
-    static func expectNil(_ query: String, region: String? = nil) {
-        if let result = CalcEngine.evaluate(
-            query, now: clock.now, calendar: clock.calendar, rates: fx, region: region)
-        {
-            fail(label(query, region), expected: "nil", got: "\(result.payload)")
+    static func expectNil(_ query: String) {
+        if let result = CalcEngine.evaluate(query, now: clock.now, calendar: clock.calendar) {
+            fail(query, expected: "nil", got: "\(result.payload)")
         } else {
             passes += 1
         }

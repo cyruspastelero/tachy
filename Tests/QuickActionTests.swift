@@ -106,36 +106,11 @@ struct QuickActionTests {
             onDevice.model == .appleIntelligence,
             "repair leaves a route that names no connection untouched")
 
-        onDevice.select(.claude(model: "old", effort: nil))
-        onDevice.repairInstalledModel(
-            available: [.claude(model: "sonnet", effort: nil)], unavailableSources: [],
-            fallback: .appleIntelligence)
-        expect(
-            onDevice.model == .claude(model: "sonnet", effort: nil),
-            "an installed model removed from the catalog moves to that command's first model")
-        onDevice.select(.openCode(model: "provider/old", effort: nil))
-        onDevice.repairInstalledModel(
-            available: [], unavailableSources: [.openCode], fallback: .appleIntelligence)
-        expect(
-            onDevice.model == .appleIntelligence,
-            "an unavailable installed command does not leave Quick Actions on a dead route")
-        onDevice.select(.claude(model: "haiku", effort: nil))
-        onDevice.repairInstalledModel(
-            available: [], unavailableSources: [.claude],
-            fallback: .claude(model: "sonnet", effort: nil))
-        expect(
-            onDevice.model == nil,
-            "an unavailable installed command is not replaced by another dead model")
-        onDevice.select(.codex(model: "gpt", effort: "high"))
+        onDevice.select(.api(connection: connectionID, model: "m", effort: "high"))
         let withEffort = QuickActionSettingsStore(defaults: defaults)
         expect(
-            withEffort.model == .codex(model: "gpt", effort: "high"),
-            "Quick Actions persist their own Codex reasoning effort")
-        onDevice.select(.openCode(model: "provider/model", effort: "max"))
-        let withOpenCodeEffort = QuickActionSettingsStore(defaults: defaults)
-        expect(
-            withOpenCodeEffort.model == .openCode(model: "provider/model", effort: "max"),
-            "Quick Actions persist their own OpenCode reasoning effort")
+            withEffort.model == .api(connection: connectionID, model: "m", effort: "high"),
+            "Quick Actions persist their own reasoning effort")
     }
 
     static func actionsOverrideTheirRoute() {
@@ -145,15 +120,17 @@ struct QuickActionTests {
 
         let connectionID = UUID()
         let api = AIModelSelection.api(connection: connectionID, model: "m", effort: "low")
+        let kept = AIConnection(provider: .anthropic, models: ["opus"])
+        let opus = AIModelSelection.api(connection: kept.id, model: "opus", effort: "high")
         let custom = QuickAction.custom(CustomQuickAction(name: "Snark", instructions: "Bite."))
         let store = QuickActionSettingsStore(defaults: defaults)
         store.select(.appleIntelligence)
-        store.setModelOverride(.claude(model: "opus", effort: "high"), for: .summarize)
+        store.setModelOverride(opus, for: .summarize)
         store.setModelOverride(api, for: custom)
-        store.setModelOverride(.codex(model: "gpt", effort: nil), for: .translate)
+        store.setModelOverride(api, for: .translate)
 
         expect(
-            store.model(for: .summarize) == .claude(model: "opus", effort: "high"),
+            store.model(for: .summarize) == opus,
             "an action with its own route uses it")
         expect(store.model(for: .rewrite) == .appleIntelligence, "an action without one follows")
         expect(store.model(for: custom) == api, "a custom action keeps a route of its own")
@@ -161,26 +138,17 @@ struct QuickActionTests {
 
         let reopened = QuickActionSettingsStore(defaults: defaults)
         expect(
-            reopened.model(for: .summarize) == .claude(model: "opus", effort: "high")
-                && reopened.model(for: custom) == api,
+            reopened.model(for: .summarize) == opus && reopened.model(for: custom) == api,
             "per-action routes and their efforts survive a relaunch")
 
-        reopened.repairModel(against: [], fallback: .codex(model: "gpt", effort: nil))
+        reopened.repairModel(against: [kept], fallback: opus)
         expect(
             reopened.modelOverride(for: custom) == nil,
             "a route through a removed connection is dropped, not rerouted to chat's model")
         expect(reopened.model == .appleIntelligence, "and the shared route is left alone")
-
-        reopened.setModelOverride(.openCode(model: "old", effort: nil), for: .rewrite)
-        reopened.repairInstalledModel(
-            available: [.claude(model: "sonnet", effort: "medium")],
-            unavailableSources: [.openCode], fallback: .appleIntelligence)
         expect(
-            reopened.modelOverride(for: .summarize) == .claude(model: "sonnet", effort: "medium"),
-            "a model removed from its catalog moves to that command's first model")
-        expect(
-            reopened.modelOverride(for: .rewrite) == nil,
-            "an unavailable command drops the route instead of borrowing the fallback")
+            reopened.modelOverride(for: .summarize) == opus,
+            "a route through a connection that still exists is kept")
 
         reopened.setModelOverride(nil, for: .summarize)
         expect(
@@ -339,10 +307,10 @@ struct QuickActionTests {
             CustomQuickAction.id(fromEntryID: record.entryID) == record.id,
             "an entry id round-trips back to the record it names")
         expect(
-            CustomQuickAction.id(fromEntryID: "quicklink:nope") == nil,
+            CustomQuickAction.id(fromEntryID: "snippet:nope") == nil,
             "another feature's entry id is not a Quick Action")
 
-        // Preview is the default, because Tinycast cannot know what an arbitrary prompt returns.
+        // Preview is the default, because Tachy cannot know what an arbitrary prompt returns.
         expect(
             QuickActionSettings().previewsResult(.custom(record)),
             "a custom action previews until the reader says otherwise")

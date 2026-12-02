@@ -12,13 +12,6 @@ struct SystemAction {
 enum SystemActionCatalog {
     static func action(id: SystemAction.ID) -> SystemAction { SystemAction(name: id.rawValue) }
 }
-struct WindowCommand {
-    enum ID: String, CaseIterable, Codable, Sendable { case sample }
-    let name: String
-}
-enum WindowCommandCatalog {
-    static func command(id: WindowCommand.ID) -> WindowCommand? { WindowCommand(name: id.rawValue) }
-}
 enum StoredSnippet { typealias ID = String }
 @MainActor
 enum AppLauncher {
@@ -29,11 +22,8 @@ enum AppLauncher {
 final class ModifierTapMonitor {
     var isPaused = false
     var onTrigger: ((HotKeyBinding) -> Void)?
-    var onHoldPressed: (() -> Void)?
-    var onHoldReleased: (() -> Void)?
-    var onHoldCancelled: (() -> Void)?
     func start() {}
-    func update(bound: Set<HotKeyBinding>, holdKey: ModifierKey?) {}
+    func update(bound: Set<HotKeyBinding>) {}
 }
 @MainActor
 final class ShortcutCaptureSession {

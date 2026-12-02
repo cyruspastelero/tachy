@@ -41,9 +41,6 @@ struct PaletteNavigationTests {
             "a pushed screen opens as fresh as a prepared one")
         expect(vm.canGoBack, "the screen it was pushed over is still there to return to")
 
-        vm.emojiCategoryFilter = .pinned
-        vm.emojiGridColumnsOverride = .six
-
         expect(vm.pop(), "a pushed screen has a step back")
         expect(
             vm.mode == .launcher && vm.query == "clipboard" && vm.selection == 3,
@@ -54,20 +51,12 @@ struct PaletteNavigationTests {
             vm.mode == .launcher && vm.query == "clipboard",
             "a refused back step leaves the screen untouched")
 
-        let freshEmoji = searchingLauncher()
-        freshEmoji.emojiCategoryFilter = .category(.flags)
-        freshEmoji.emojiGridColumnsOverride = .ten
-        freshEmoji.prepare(mode: .emoji)
-        expect(
-            freshEmoji.emojiCategoryFilter == .all && freshEmoji.emojiGridColumnsOverride == nil,
-            "a fresh emoji screen restores all categories and the configured grid default")
-
         // A list snapped to the top would throw away the very selection being restored.
         let tokens = searchingLauncher()
-        tokens.push(mode: .emoji)
+        tokens.push(mode: .calculatorHistory)
         let reset = tokens.resetToken
         let follow = tokens.followToken
-        expect(tokens.pop(), "the emoji screen goes back to the launcher")
+        expect(tokens.pop(), "the history screen goes back to the launcher")
         expect(tokens.resetToken == reset, "a back step does not snap the restored list to the top")
         expect(tokens.followToken != follow, "it scrolls the restored row into view instead")
 
@@ -130,87 +119,39 @@ struct PaletteNavigationTests {
         clipboard.query = "another"
         expect(clipboard.restoredSelection == nil, "a new query releases the preserved selection")
 
-        let quicklink = searchingLauncher()
-        quicklink.push(mode: .quicklinks)
-        quicklink.query = "GitHub"
-        quicklink.selection = 1
-        quicklink.push(mode: .quicklinkEditor)
         expect(
-            quicklink.mode.isNativeEditor && quicklink.query.isEmpty,
-            "the quicklink editor owns its keyboard without inheriting the browser query")
-        expect(
-            quicklink.pop(preservingSelection: true) && quicklink.mode == .quicklinks
-                && quicklink.query == "GitHub" && quicklink.restoredSelection == 1,
-            "leaving a quicklink editor restores its browser query and row")
-        quicklink.pushCarryingQuery(mode: .launcher)
-        expect(quicklink.restoredSelection == nil, "a ring hop does not carry the restored row along")
-        expect(
-            !PaletteMode.extensionCommand.isNativeEditor && !PaletteMode.quicklinks.isNativeEditor,
-            "native editor keyboard routing excludes extensions and browsers")
+            !PaletteMode.snippets.isNativeEditor,
+            "native editor keyboard routing excludes browsers")
 
-        let event = searchingLauncher()
-        event.query = "Create Event"
-        event.push(mode: .eventEditor)
-        event.noteEditingField(true)
+        let editor = searchingLauncher()
+        editor.query = "Create Snippet"
+        editor.push(mode: .snippetEditor)
+        editor.noteEditingField(true)
         expect(
-            event.mode.isNativeEditor && event.query.isEmpty,
-            "the event editor owns its keyboard without inheriting the launcher query")
+            editor.mode.isNativeEditor && editor.query.isEmpty,
+            "the snippet editor owns its keyboard without inheriting the launcher query")
         expect(
-            event.pop(preservingSelection: true) && event.mode == .launcher
-                && event.query == "Create Event" && event.restoredSelection == 3 && !event.isEditingField,
-            "leaving an event editor restores the launcher query and selected row")
-        event.prepare(mode: .eventEditor)
-        expect(!event.canGoBack, "an event editor summoned by a hotkey starts without a previous screen")
+            editor.pop(preservingSelection: true) && editor.mode == .launcher
+                && editor.query == "Create Snippet" && editor.restoredSelection == 3
+                && !editor.isEditingField,
+            "leaving an editor restores the launcher query and selected row")
+        editor.prepare(mode: .snippetEditor)
+        expect(!editor.canGoBack, "an editor summoned directly starts without a previous screen")
 
-        let command = searchingLauncher()
-        command.query = "Create Custom Command"
-        command.push(mode: .customCommandEditor)
-        command.noteEditingField(true)
+        let switched = searchingLauncher()
+        switched.push(mode: .snippetEditor)
+        switched.push(mode: .clipboard)
         expect(
-            command.mode.isNativeEditor && command.query.isEmpty,
-            "the command editor owns its keyboard without inheriting the launcher query")
-        expect(
-            command.pop(preservingSelection: true) && command.mode == .launcher
-                && command.query == "Create Custom Command" && command.restoredSelection == 3
-                && !command.isEditingField,
-            "leaving a command editor restores the launcher query and selected row")
-        command.prepare(mode: .customCommandEditor)
-        expect(!command.canGoBack, "a command editor summoned directly starts without a previous screen")
-
-        let commands = searchingLauncher()
-        commands.push(mode: .customCommands)
-        commands.query = "Screens"
-        commands.selection = 2
-        commands.push(mode: .customCommandEditor)
-        commands.noteEditingField(true)
-        expect(
-            commands.pop(preservingSelection: true) && commands.mode == .customCommands
-                && commands.query == "Screens" && commands.restoredSelection == 2
-                && !commands.isEditingField,
-            "closing a command editor restores its browser query and selection")
-        expect(commands.pop() && commands.mode == .launcher, "the command browser returns to root search")
-
-        for mode: PaletteMode in [.snippetEditor, .quicklinkEditor, .eventEditor, .customCommandEditor] {
-            let switched = searchingLauncher()
-            switched.push(mode: mode)
-            switched.push(mode: .clipboard)
-            expect(
-                switched.pop() && switched.mode == .launcher && switched.query == "clipboard"
-                    && !switched.canGoBack,
-                "switching away from \(mode) never restores an editor without its session")
-            switched.push(mode: mode)
-            switched.push(mode: .quicklinkEditor)
-            expect(
-                switched.pop() && switched.mode == .launcher && !switched.canGoBack,
-                "switching between editors preserves only the original browser")
-            switched.prepare(mode: mode)
-            switched.push(mode: .clipboard)
-            expect(!switched.canGoBack, "a directly summoned editor leaves no dead back frame")
-        }
+            switched.pop() && switched.mode == .launcher && switched.query == "clipboard"
+                && !switched.canGoBack,
+            "switching away from an editor never restores it without its session")
+        switched.prepare(mode: .snippetEditor)
+        switched.push(mode: .clipboard)
+        expect(!switched.canGoBack, "a directly summoned editor leaves no dead back frame")
 
         let summoned = searchingLauncher()
         summoned.push(mode: .clipboard)
-        summoned.prepare(mode: .emoji)
+        summoned.prepare(mode: .calculatorHistory)
         expect(!summoned.canGoBack, "a summon is a new root, not a step onto the old stack")
 
         let ringed = searchingLauncher()

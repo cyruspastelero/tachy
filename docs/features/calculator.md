@@ -3,24 +3,22 @@
 `Features/Calculator/Model/` is a **Foundation-only** engine (no AppKit / SwiftUI imports) fronted by
 `CalcMemo`, a one-deep memo mirroring `AppIndex`'s. It must stay Foundation-only because the
 `Tests/CalcTests.swift` harness compiles the real engine sources, including `CalcDateTime`. It is
-also **pure**: the inputs it can't compute (the FX rate table and the Mac's own currency) are passed
-in (see Currency below).
+also **pure**: the inputs it can't compute (the clock and the number format) are passed in.
 
 ## Invariants
 
 - **`Model/` (including `CalcDateTime`) stays Foundation-only _and pure_**: no AppKit or SwiftUI, no
   clock read, no network, **no `Locale`**. `CalcTests` compiles the real engine sources. Every
-  externally-sourced input is injected: the clock via `now`/`calendar`, the FX table via `rates`,
-  the Mac's own currency via `region`, which `RegionCurrency` reads and `CalcMemo` passes down, and
-  the number format via `format`, which `RegionNumberFormatMonitor` reads from Language & Region.
+  externally-sourced input is injected: the clock via `now`/`calendar`, and the number format via
+  `format`, which `RegionNumberFormatMonitor` reads from Language & Region.
 - **The engine only ever reads and writes canonical English numbers.** `CalcNumberFormat.canonical`
   rewrites a query before anything else sees it, and `CalcNumberFormat.localized` rewrites an answer
   only at presentation: the card, the actions header, a history row, the pasteboard. No grammar,
   tokenizer rule or formatter learns about locales, and `CalculatorHistoryStore` stores canonical
   text, so history re-renders in whatever format is chosen later.
-- **`CalcEngine.evaluate` never fetches**: it takes a finished `CurrencyRates?`, nil meaning no
-  snapshot has landed yet. `CurrencyRateStore` owns the fetch and the cacheless `.ephemeral` session,
-  and `CurrencyFeed` (pure, so the harness covers it) turns the payloads into that snapshot.
+- **The calculator never converts between currencies.** That needs a rate table, and nothing in the
+  app fetches one. A currency is recognized and kept through arithmetic (`$10 + $5`, `$120 split 4`);
+  a query that crosses two codes gets no card.
 - **The time-zone table is Foundation's, never generated and never hand-listed.**
   `TimeZone.knownTimeZoneIdentifiers` already carries the whole IANA database, so `CalcTimeZone`
   builds its city index from that on first use rather than shipping a copy that would rot every time
@@ -31,9 +29,9 @@ in (see Currency below).
   Countries are the one exception: Foundation carries no country for a zone, so
   `CountryZoneData.generated.swift` comes from `node Scripts/gen-countries.js` and is never hand-edited.
 - **A workday is 8 hours, and nothing consults a calendar.** Weekends and public holidays would make
-  the same query answer differently on two Macs, and the only supported source for them is EventKit,
-  whose Full Calendar Access grant a calculator must never provoke mid-keystroke. `workdays` is
-  therefore an ordinary time unit, and `calendarEnabled` stays the Calendar feature's own consent.
+  the same query answer differently on two Macs, and the only source for them would be the user's
+  calendar data, which a calculator must never read mid-keystroke. `workdays` is therefore an
+  ordinary time unit.
 - **`CurrencyData.generated.swift` is emitted by `node Scripts/gen-currencies.js`** and never hand-edited.
   Four currency tables are hand-maintained, all in `CalcCurrency`: `contested`, the nouns several
   currencies share (`dollars`, `pounds`); `isoNames`, the standard's own names where CLDR substitutes
@@ -78,10 +76,10 @@ so `what is the time in tokyo` still reaches the zone grammar.
    amount before step 6 formats it, then preserve the complete prefix of a trailing binary operator
 5. Base conversion (`to hex`, `to base 7`), then **number forms** (`CalcNumberForm`: `to sci`, `to dms`,
    `to hms`, `to multiplier`)
-6. **Typed quantity arithmetic** (`10kg + 500g`, `$10 + €5`, `5m * 4m`,
+6. **Typed quantity arithmetic** (`10kg + 500g`, `$10 + $5`, `5m * 4m`,
    `100km / 2h to km/h`, `(1hr + 30min) to timespan`)
 7. Explicit unit conversion (`10km to mi`, `m to ft`, `day s`)
-8. Currency conversion (`1 euro to dollars`, `€20 to GBP`, `1 btc to eur`, `100 usd nzd`)
+8. Currency against a unit (`10 usd to kg`), which reports the mismatch
 9. Bare-unit auto-conversion (`1m` → feet + inches, `1hr` → 60 min)
 10. Natural-language percent, ratio and list forms (`CalcPercent`)
 11. Rounding and fraction phrases (`CalcRounding`: `1/3 to 2 dp`, `0.75 as fraction`)
@@ -110,7 +108,7 @@ constant catalog. Spoken roots use the typed parser too: `square root of 25m2` i
 `cube root of -8m3` is `-2 m`, and `root 4 of 81` is `3`; odd roots keep the sign.
 `log 81 base 3` takes its base after the argument, and `half` is a constant, so `half of $90` is
 `45.00 USD` through the ordinary `of`.
-`per` is the spoken `/`, so `5 usd per gallon to eur per liter` is `5 usd/gal to eur/l` and
+`per` is the spoken `/`, so `5 usd per gallon` is `5 usd/gal` and
 `60 miles per hour` is `60 mi/hr`. `plus`, `minus`, `times`, `divided by`, `multiplied by`,
 `to the power of`, `raised to`, `exponent` and `to the` before a digit (`3 to the 4`) are the spoken
 operators, `percent`, `per cent` and `percentage` are `%`, and `squared` / `cubed` raise what precedes
@@ -270,22 +268,22 @@ grammar because `in` is also the unit connector, which is what keeps `10 in in c
 `CalcExpressionParser` evaluates scalar and typed operands through one precedence grammar.
 Scalar `*` / `/` preserve the unit, compatible quantity division returns a scalar, and a
 trailing `to` / `in` converts the complete expression. A conversion inside parentheses is itself a
-quantity, so `(20 sgd to usd) * 30` converts then multiplies. Percentages keep relative semantics
+quantity, so `(10km to mi) * 2` converts then multiplies. Percentages keep relative semantics
 for addition (`10kg + 20%` → `12 kg`) and act as fractional scalars for multiplication and division
 (`10kg * 3%` → `0.3 kg`, `10kg / 25%` → `40 kg`).
 
 A conversion may also appear **mid-expression before an operator, `)` or `,`**:
-`1000 usd in eur / 12` converts the amount into euros and then divides by twelve;
-`10kg to lb + 3lb` converts and then adds; `round(1000 usd in eur)` and
+`10km to m / 4` converts the distance into metres and then divides by four;
+`10kg to lb + 3lb` converts and then adds; `round(10 kg to lb)` and
 `10 kg to lb > 20 lb` work inside a function call or a comparison. The conversion binds looser
-than `*`, `/` and a composite, and tighter than `+` and `-`: `2 * 500 usd in eur` converts the
+than `*`, `/` and a composite, and tighter than `+` and `-`: `2 * 5 km in mi` converts the
 product and `5 ft 3 in in cm / 2` the whole height, while `10kg + 2lb to kg - 1kg` converts only
 the `2lb`. Parentheses make a larger source explicit, as in `(10kg + 500g) to lb / 2`.
 Compound targets consume their unit factors before arithmetic resumes, so
 `100km/h in m/s / 2` converts into meters per second and then halves the speed.
 Numeric factors follow the existing arithmetic precedence, including parentheses and percentages:
-`1000 usd in eur / (2 + 3)` divides by five, and `1000 usd in eur * 3%` takes three percent.
-Mid-expression after a bare number, prefer `to`: `1000 usd / 4 in eur / 2` reads `4 in` as inches.
+`10km to m / (2 + 3)` divides by five, and `10km to m * 3%` takes three percent.
+Mid-expression after a bare number, prefer `to`: `100 kg / 4 in lb / 2` reads `4 in` as inches.
 A **trailing** `to` is untouched by this and still converts the whole expression, so
 `10kg + 500g to lb` remains the sum in pounds rather than `10kg + (500g to lb)`.
 
@@ -409,7 +407,7 @@ target makes the intent unambiguous (`273.15K to C`). Bare `c` and `f` convert t
 (`10ºC`).
 
 A whole magnitude word after a literal scales it the same way, spaced or attached and in any case:
-`thousand`, `million`, `billion`, `trillion` and `quadrillion` (`13 million idr to usd`, `1.5 billion`).
+`thousand`, `million`, `billion`, `trillion` and `quadrillion` (`13 million idr`, `1.5 billion`).
 The set is closed and short-scale: a billion is 10⁹, since the engine reads canonical English. It scales only the literal it
 follows, so `2 * million` and `(2 + 3) million` stay silent, and plurals (`13 millions`) are not read.
 Abbreviations are deliberately absent: `m`, `b` and `k` already mean metre, byte and Kelvin. The one
@@ -581,7 +579,7 @@ and three with airports (`fra`, `per`); `usa` and `uae` are ordinary entries in 
 order is `aliases`, then `cities`, then countries, so no curated name is ever shadowed.
 
 Order settles the collisions. Time zones run **last** among the named paths, after units and
-currency, so `10 cordoba to usd` stays money and `1 cup to ml` stays volume. `cordoba` is the one
+currency, so `10 cordoba * 2` stays money and `1 cup to ml` stays volume. `cordoba` is the one
 word the zone and currency tables both claim.
 
 ## Months and years
@@ -615,8 +613,7 @@ As a **duration in date arithmetic** it counts days and skips weekends: `today +
 days, then walks only the remainder. Work stays bounded even at the 10,000-day limit, in either
 direction; `saturday + 1 business day` still lands on Monday.
 
-Public holidays are deliberately not modelled in either. The only supported source is EventKit, and a
-calculator must never provoke its Full Calendar Access grant mid-keystroke; see the invariant above.
+Public holidays are deliberately not modelled in either; see the invariant above.
 
 ## Implicit multiplication
 
@@ -692,9 +689,8 @@ hundred` → `1,200.00 USD`, `2/3 to 3 dp` → 0.667, `pi to 2 decimal places`, 
 - `$50/hr for 3 hours` → `150.00 USD`, `60 km/h for 30 min` → `30 km`, `download 20 GB at 10 MB/s` →
   `33 min 20 s`, `1 hour at 2x` → `0.5 hr`, `time saved 1 hour at 1.5x`, and `$50/hr is what per day` →
   `1,200.00 USD/day` (`CalcRatePhrases`)
-- Worded conversions (`CalcQuestion`): `convert 5 km into miles`, `convert 100 usd eur`,
-  `5 km is what in miles`, `5 km is how many miles`, `how many feet in a mile`, `seconds in 3 days`, `exchange rate for usd to
-eur`. A unit asked about needs an amount or `a` / `an` after `in`, so `m in ft` keeps meaning one metre
+- Worded conversions (`CalcQuestion`): `convert 5 km into miles`,
+  `5 km is what in miles`, `5 km is how many miles`, `how many feet in a mile`, `seconds in 3 days`. A unit asked about needs an amount or `a` / `an` after `in`, so `m in ft` keeps meaning one metre
 - Number forms (`CalcNumberForm`): `1234567 to sci` → `1.234567e6` (which reads back as the same
   number), `51.4772° to dms` → `51° 28′ 37.92″`, `5400 s to hms` → `1h 30m 0s`, `75.5 s to laptime` →
   `00:01:15.5`, `2 to multiplier` → 2x; `255 to base 7` → 513 for any radix from 2 to 36
@@ -726,7 +722,7 @@ the target, an `of` before it is optional, and multi-word names match longest fi
 `CalcSplit` divides an amount among people: `85 + 20% split 3`, `split 120 between 4`,
 `120 split 4 ways`, `120 / 4 people`, `eur 99 among 3 friends`, `20% tip on 85 split 3`. The amount is
 evaluated as written (a unit or currency is kept rather than auto-converted, so `10 kg split 4` is
-`2.5 kg` and `$120 split 4` is `30.00 USD` even on a Mac set to another currency) and may be anything
+`2.5 kg` and `$120 split 4` is `30.00 USD`) and may be anything
 the calculator reads, a tip or discount phrase included. The divide happens before any rounding or
 `to` target, so `$1 / 6 split 2` is `0.08 USD` like `$1 / 6 / 2`, and `150 min to timespan split 2` is
 `1 hr 15 min`. The share takes the badge `Per Person`. The headcount is
@@ -741,8 +737,8 @@ a space sets it apart from the number or bracket before it and a plain number fo
 Otherwise it is a percent: `450 + 20% - 5` stays 535, `12%(5)` stays 0.6 and `15% 80` stays silent.
 
 A query ending in a binary operator keeps the last complete prefix visible while the next operand is
-being typed: `10 +` shows `10`, `10kg + 500g +` shows `10,500 g`, and `$10 +` shows `10.00 USD`
-when currency is enabled. The prefix must itself be valid, so malformed input and incomplete
+being typed: `10 +` shows `10`, `10kg + 500g +` shows `10,500 g`, and `$10 +` shows `10.00 USD`.
+The prefix must itself be valid, so malformed input and incomplete
 parentheses remain silent. The partial result preserves the complete prefix's target badge, making
 the result's unit or currency explicit beneath the value. Only operators qualify: a trailing English
 word such as `of` does not, so `10 of` stays a search. When the prefix was a conversion the card
@@ -751,20 +747,18 @@ echoes the typed text (`10km to mi ×`) rather than the conversion's own shorten
 
 ## Currency
 
-`CalcCurrency` mirrors `CalcUnits`' shape: a lookup table plus a `parseConversion` over the same
-`expr from (to|in|->) to` token shape, so `eur to usd` implies an amount of 1 exactly like `m to ft`.
-A leading sign is swapped back into amount-first order, so `€20 to GBP` and `20€ to GBP` parse alike.
-The connector may be dropped (`100 usd nzd`) only behind an amount: lowercase codes double as words,
-so `try all` stays an app search, and without a connector a side that is only a unit gets no card.
-A currency pair also outranks a typed-arithmetic error. Typed arithmetic reads `100/4 usd to eur` as
-`100 / (4 usd)` and `-5 pounds to eur` as weight; the pair reads 25 USD, and pounds sterling as
-`5 pounds to eur` already does. A unit-only side keeps its error: `10 lb to gbp` cannot convert.
+`CalcCurrency` is a lookup table of codes, signs and nouns. It answers no conversion of its own: the
+app fetches no exchange rates, so a query that crosses two currencies (`1 euro to dollars`,
+`$10 + €5`, `100 usd nzd`) gets no card. What it does is keep money as money through typed
+arithmetic: `$10 + $5` is `15.00 USD`, `$10 / $2` is 5, `$100 * 3%` is `3.00 USD`, and
+`25 USD/hr * 8hr` is `200.00 USD`. Bare prefix and suffix signs (`$10`, `10$`) are accepted. A bare
+amount on its own (`$20`) asks nothing and gets no card; a trailing operator keeps it while the
+expression is still being written (`$10 +`), and a lone code with no amount is still an app search.
 
 The table is **generated except for the judgement calls**. `node Scripts/gen-currencies.js` joins three
 sources on the ISO code and emits `CurrencyData.generated.swift`:
 
-- **The fiat rate feed** decides which currencies exist: the same feed the rates come from, so the
-  table can never list something the app can't price.
+- **The fiat rate feed** decides which currencies exist, so the table lists only codes still quoted.
 - **CLDR's supplemental currency data** decides which of those are still spent. The feed carries no
   retirement metadata and happily quotes codes their countries abandoned years ago, so a code CLDR
   marks live in some region is kept, a code CLDR retired everywhere is dropped, and a code CLDR never
@@ -799,107 +793,20 @@ a letter pair the region spells as a code: it writes TWD `NT$`, and Taiwan write
 standard says `TWD`. The single-character `signs` table cannot carry a two-letter prefix, so the code
 it implies is carried here instead, with CLDR as its source. The standard code always keeps working.
 
-### Crypto
-
 `CalcCurrency.crypto` is the third hand-written table, and the only one with no external source at
-all: no standards body names a coin, and the feed silently omits any symbol it can't price, so it
-can't even report which exist. The list is therefore a product choice, and it is also the symbol
-list the fetch asks for, since `CurrencyRateStore` builds its request from `cryptoCodes`. The two
-cannot drift apart. A symbol the feed drops reports `No exchange rate for <CODE>.`, exactly like an
-unquoted fiat code, and starts working again on its own if the feed picks it back up.
-
-Coins join the same `byName` table as `CurrencyDef`s, so every existing path (the sign tokenizer,
-the `BTC1K` prefix split, `parseConversion`, typed arithmetic) works on them unchanged. They are
-inserted **after** the generated nouns, so a ticker outranks one: `1 sol` is Solana while `soles` and
-`pen` still reach the Peruvian sol. That is the only word the two tables both claim.
-
-`CalcCurrency.satoshi` is the one denomination. `SATS` is a fixed split of BTC, 100,000,000 to the
-coin, so `CurrencyRates.rate(for:)` prices it off BTC's rate instead of reading the table. It stays out
-of `crypto`, so the fetch never asks for it, and any snapshot that prices BTC prices sats too: `1 eth
-to sats`, `10000 sats to usd`. Only `sats` names it, since `sat` is already Saturday.
+all: no standards body names a coin, so the list is a product choice. Coins join the same `byName`
+table as `CurrencyDef`s, inserted **after** the generated nouns, so a ticker outranks one: `1 sol` is
+Solana while `soles` and `pen` still reach the Peruvian sol. That is the only word the two tables
+both claim. `CalcCurrency.satoshi` (`sats`) is the one denomination; only `sats` names it, since `sat`
+is already Saturday.
 
 Order is the whole disambiguation story. Currency runs **after** the unit path, so a query both sides
-of which are compatible units stays a measurement: `10 pounds to kg` is weight, `10 pounds to euros`
-is money, and `1 cup to ml` stays volume even though `CUP` is the Cuban peso. A currency on one side
-and a unit on the other produces the same friendly category error as any other mismatch
-(`Cannot convert Currency to Weight.`).
-
-The typed quantity path uses the same ordering and injected rate snapshot. Currency arithmetic is
-therefore deterministic: `$10 + €5` converts the left operand into euros when rates are available,
-the same last-unit-typed rule the measurements follow. Bare prefix and suffix signs (`$10`, `10$`)
-are accepted, and a conversion suffix applies to the whole expression. Parentheses make the
-conversion an operand (`(20 sgd to usd) * 30`), matching a trailing suffix on a scalar product
-(`20 sgd * 30 to usd`).
-
-### The Mac's own currency
-
-An amount with no target answers in the region currency: on a machine set to Bangladesh, `1 usd`
-reads `122.84 BDT`, badged `US Dollar → Bangladeshi Taka`, and `1 btc` follows the same rule. The
-region comes from `RegionCurrency`, one `Locale.current.currency` read, a preference, so nothing
-ever asks for location, and a `Model/` file never performs it.
-
-Where the region names the currency already written, the amount pairs with the **dollar** instead,
-the **euro** where the dollar is the one that was typed. Converting is the only reason to write a
-lone amount, so `25 eur` on a European Mac answering `25.00 EUR` said nothing at all; it now reads
-`28.95 USD`.
-
-The target only applies where there is genuinely nothing else to say. An operator keeps the currency
-written (`$10 + €5` stays euros), an explicit target overrides everything, a trailing operator holds
-the typed currency while the expression is still being written (`$10 +`), and a lone code with no
-amount is still an app search. Where the region names no currency, names one the table doesn't carry,
-or names one the snapshot doesn't quote, the amount answers in the currency written rather than
-erroring about a code the user never typed; an unresolvable region still names no target.
-
-A **rate** with no target is the same lone amount: `5 usd per gallon` on a pound Mac is `3.95 GBP/gal`,
-`50 usd per hour` is `39.5 GBP/hr`. Only the currency changes (the unit is as typed, since choosing
-liters over gallons would be a guess about the person), and only when the quantity is exactly
-`<amount> <currency> ÷ <unit>`: `100 USD / 4hr` divides by a typed number, so it is an operator and
-keeps its currency.
-
-### Exchange rates
-
-The fetch runs on a private **cacheless** `URLSession` (`.ephemeral`, `urlCache = nil`) rather than
-`URLSession.shared`, so `currency-rates.json` stays the only copy on disk. The feed serves the table
-`Cache-Control: public, max-age=…`, so the shared session would keep a second copy in the on-disk
-`URLCache` that deleting the snapshot doesn't touch.
-
-Both feeds are served by the website's Worker at `tinycast.dev/api/v1/currencies`, which reshapes the
-CC0 [exchange-api](https://github.com/fawazahmed0/exchange-api) daily snapshot and edge-caches it
-(see `website/worker/currencies.ts`).
-
-Rates come from `CurrencyRateStore` (`Calculator/Service/`, owned by `AppCore`), which issues two
-requests concurrently: the fiat table, keyed `<base><code>` with the base's own row omitted, and the
-coin table, which quotes the **inverse**: one coin priced in the base. `CurrencyFeed` folds both
-into the single units-per-base map `CurrencyRates` stores, inverting the coins on the way in and
-merging them last so a symbol both feeds quote takes the coin feed's own price. One flat table means
-`convert(_:from:to:)` cross-rates fiat against crypto with no special case anywhere downstream.
-
-The fiat half is required; the coins are best-effort. A run that misses them still answers for the
-session but is **not** written to disk, and retries in **30 minutes** rather than waiting out the day.
-Both halves of that follow from the store scheduling off the newest _whole_ snapshot rather than off
-whatever `rates` currently holds: a partial one answers without resetting the clock, so it can neither
-park the loop for a day nor be reloaded at launch as though it were complete.
-
-The same rule absorbs a cached snapshot written before crypto existed. It still prices fiat, so it is
-served rather than discarded, but it counts as no age at all, so the store re-fetches immediately
-instead of trusting a `fetchedAt` that says the table is hours fresh. `CurrencyFeed.pricesCoins` is
-that test, and it is sound only because a partial snapshot is never persisted.
-
-The table is cached at `~/Library/Caches/<bundle-id>/currency-rates.json` and refreshed every 24h.
-The feed republishes about once a day, so a tighter interval would cost requests without returning
-newer numbers. Age is measured from the persisted `fetchedAt`, not from launch, so relaunching
-Tinycast never re-fetches a snapshot that is still fresh; a cold start with a same-day cache makes
-zero requests. Offline, the last snapshot keeps answering; with no snapshot at all the card says so
-rather than guessing, and a currency the feed doesn't quote reports `No exchange rate for <CODE>.`
-A money answer sets `CalcResult.isCurrency`, so its card shows when the snapshot was fetched and a
-small refresh button. `CurrencyRateStore.refresh()` fetches at once without touching the pump, which
-re-measures age from `completedAt` whenever it wakes.
-The store hands `CalcEngine.evaluate` a finished `CurrencyRates` value; the engine never fetches,
-which is what keeps it Foundation-only and testable. `CalcMemo` keys its memo on the snapshot's
-`fetchedAt` and the region currency, so either changing re-evaluates without diffing every rate.
+of which are compatible units stays a measurement: `10 pounds to kg` is weight, and `1 cup to ml`
+stays volume even though `CUP` is the Cuban peso. A currency on one side and a unit on the other
+produces the same friendly category error as any other mismatch (`Cannot convert Currency to Weight.`).
 
 Money rounds to two decimals (`CalcFormatter.currency`), widening to four significant digits below a
-cent, in _plain_ notation, deliberately not `%g`, so `1 IDR to USD` reads `0.00005539 USD` rather
+cent, in _plain_ notation, deliberately not `%g`, so a tiny amount reads `0.00005539 USD` rather
 than `5.539e-05`.
 
 ## Result and rendering
@@ -1010,8 +917,8 @@ strictly between −2⁵³ and 2⁵³, including their results; larger values an
 ## Compound prices and timestamps
 
 `100 USD / 4hr` gives `25 USD/hr`; multiplying by `8hr` gives `200.00 USD`.
-Compound targets work too: `25 USD/hr to EUR/min`. Arithmetic within one currency rate needs no
-exchange snapshot; changing currency uses the same injected rates as ordinary money conversions.
+Compound targets work within one currency (`25 USD/hr to USD/min`); changing currency gets no card,
+like any other conversion between currencies.
 A compound quantity can carry one currency factor or its reciprocal, but not currency squared.
 
 `now to unix` returns whole Unix seconds; `now to unix ms` returns whole milliseconds, and

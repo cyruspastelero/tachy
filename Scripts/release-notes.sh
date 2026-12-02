@@ -5,17 +5,17 @@ set -euo pipefail
 BODY_OUT="${1:?usage: release-notes.sh <body.md> <discord.md>}"
 DISCORD_OUT="${2:?usage: release-notes.sh <body.md> <discord.md>}"
 
-REPO="${REPO:-abue-ammar/tinycast}"
+REPO="${REPO:-cyruspastelero/tachy}"
 CHANNEL="${CHANNEL:?CHANNEL is required (beta|stable)}"
 TAG="${TAG:?TAG is required, e.g. v0.9.13-beta.61}"
 SHA="${SHA:-$(git rev-parse HEAD)}"
 VERSION="${VERSION:-${TAG#v}}"
-DISPLAY_NAME="${DISPLAY_NAME:-Tinycast}"
-BUNDLE_ID="${BUNDLE_ID:-com.abueammar.tinycast}"
-CASK="${CASK:-tinycast}"
+DISPLAY_NAME="${DISPLAY_NAME:-Tachy}"
+BUNDLE_ID="${BUNDLE_ID:-ph.pastelero.tachy}"
+CASK="${CASK:-tachy}"
 
-# Everything below this line is for the download page; the update window cuts here.
-MARKER="<!-- tinycast:install -->"
+# Everything below this line is for the download page; the website's changelog cuts here.
+MARKER="<!-- tachy:install -->"
 # Discord rejects a component over 4000 characters, and a wall of bullets reads worse than a taste.
 DISCORD_BUDGET=1200
 DISCORD_BULLETS=15
@@ -38,7 +38,7 @@ GENERATED="$(gh api "repos/${REPO}/releases/generate-notes" "${NOTES_ARGS[@]}" -
 
 COMPARE_URL="$(printf '%s\n' "$GENERATED" | sed -n 's|^\*\*Full Changelog\*\*: \(.*\)$|\1|p' | tail -n1)"
 
-# A bare `#304` autolinks on the web and fits the 460pt update window; the full URL does neither.
+# A bare `#304` autolinks on the web and reads shorter than the full URL.
 CHANGELOG="$(printf '%s\n' "$GENERATED" | sed -E \
     -e '/^\*\*Full Changelog\*\*:/d' \
     -e "s|https://github\.com/${REPO}/pull/([0-9]+)|#\1|g")"

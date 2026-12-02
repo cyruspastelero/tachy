@@ -1,0 +1,2 @@
+// Contributors build self-signed; a signer's own gitignored Local.xcconfig names the identity.
+#include? "Local.xcconfig"

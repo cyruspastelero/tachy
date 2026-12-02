@@ -13,9 +13,9 @@ struct SnippetsTests {
         _ = NSApplication.shared
         testIdentityAndRevision()
         testEditorSession()
-        testRaycastImport()
         try testMarkdownCodec()
         try testRepositoryStorage()
+        try testOversizedSnippetFilesAreNotRead()
         try await testRepositoryConcurrency()
         try await testDeliveryQueueAndPasteboard()
         await testCopySelectionFallback()
@@ -28,9 +28,49 @@ struct SnippetsTests {
         testKeywordLifecycle()
         await testKeywordListenerLifecycle()
         testOwnEditorInjection()
+        testSecureFieldsAreNeverRead()
 
         print(failures == 0 ? "\nALL PASSED" : "\n\(failures) FAILED")
         exit(failures == 0 ? 0 : 1)
+    }
+
+    private static func testSecureFieldsAreNeverRead() {
+        check(
+            "a password field's selection is never read for a quick action",
+            AccessibilityText.isSecure(subrole: "AXSecureTextField", secureInputEnabled: false))
+        check(
+            "nor anything while secure event input is on",
+            AccessibilityText.isSecure(subrole: "AXTextField", secureInputEnabled: true))
+        check(
+            "an ordinary text field is read",
+            !AccessibilityText.isSecure(subrole: "AXTextField", secureInputEnabled: false)
+                && !AccessibilityText.isSecure(subrole: nil, secureInputEnabled: false))
+    }
+
+    private static func testOversizedSnippetFilesAreNotRead() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(
+            "tachy-snippets-size-\(UUID().uuidString)", isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+        let repository = SnippetRepository(
+            bundleIdentifier: "com.example.size", applicationSupportRoot: root)
+        try fm.createDirectory(at: repository.snippetsDirectory, withIntermediateDirectories: true)
+        let validURL = repository.snippetsDirectory.appendingPathComponent("valid.md")
+        try SnippetMarkdownSerializer.serialize(Snippet(name: "Valid", text: "Body"))
+            .write(to: validURL, atomically: true, encoding: .utf8)
+        let hugeURL = repository.snippetsDirectory.appendingPathComponent("huge.md")
+        let huge = SnippetMarkdownSerializer.serialize(
+            Snippet(name: "Huge", text: String(repeating: "x", count: SnippetRepository.maxFileBytes)))
+        try huge.write(to: hugeURL, atomically: true, encoding: .utf8)
+        let loaded = try repository.load()
+        check(
+            "a snippet file over the size cap is not loaded",
+            loaded.records.map(\.snippet.name) == ["Valid"])
+        check(
+            "and it is reported as too large",
+            loaded.issues.count == 1
+                && loaded.issues[0].message
+                    == SnippetRepository.RepositoryError.tooLarge(hugeURL).localizedDescription)
     }
 
     private static func testIdentityAndRevision() {
@@ -45,7 +85,7 @@ struct SnippetsTests {
             StoredSnippet.id(fromEntryID: first.entryID) == first.id)
         check(
             "another kind's entry id resolves to no snippet",
-            StoredSnippet.id(fromEntryID: "quicklink:" + first.id) == nil)
+            StoredSnippet.id(fromEntryID: "custom-command:" + first.id) == nil)
         check(
             "source revision is deterministic",
             SnippetSourceRevision(content: "same") == SnippetSourceRevision(content: "same"))
@@ -108,33 +148,6 @@ struct SnippetsTests {
         check("Shift-Tab returns to the template", editing.focusedField == .template)
         editing.advanceFocus(backwards: true)
         check("form focus wraps through the existing options", editing.focusedField == .confirmation)
-    }
-
-    private static func testRaycastImport() {
-        let imported = RaycastSnippetImport.parse([
-            ["title": "Email", "text": "person@example.com", "keyword": "  !email  "],
-            ["title": "Multiline 雪", "text": "First\nSecond"],
-            ["title": "Blank Keyword", "text": "Body", "keyword": "   "],
-            ["title": "   ", "text": "Skipped"],
-            ["title": "Missing Text"],
-            ["name": "Retired Key", "text": "Skipped"]
-        ])
-
-        check(
-            "Raycast import ignores an unrecognized container",
-            RaycastSnippetImport.parse(["snippets": []]).isEmpty)
-        check(
-            "Raycast import keeps valid entries and source order",
-            imported.map(\.name) == ["Email", "Multiline 雪", "Blank Keyword"])
-        // The assertions index the result, so a wrong count must fail rather than trap.
-        guard imported.count == 3 else { return }
-        check("Raycast import preserves text and Unicode", imported[1].text == "First\nSecond")
-        check(
-            "Raycast import trims keywords and normalizes blanks",
-            imported[0].keyword == "!email" && imported[2].keyword == nil)
-        check(
-            "Raycast import uses safe Tinycast defaults",
-            imported.allSatisfy { $0.isEnabled && !$0.showsConfirmation })
     }
 
     private static func testMarkdownCodec() throws {
@@ -268,20 +281,20 @@ struct SnippetsTests {
     private static func testRepositoryStorage() throws {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent(
-            "tinycast-snippets-tests-\(UUID().uuidString)",
+            "tachy-snippets-tests-\(UUID().uuidString)",
             isDirectory: true)
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
 
         let channelRoot = root.appendingPathComponent("channels", isDirectory: true)
         let stable = SnippetRepository(
-            bundleIdentifier: "com.abueammar.tinycast",
+            bundleIdentifier: "ph.pastelero.tachy",
             applicationSupportRoot: channelRoot)
         let beta = SnippetRepository(
-            bundleIdentifier: "com.abueammar.tinycast.beta",
+            bundleIdentifier: "ph.pastelero.tachy.beta",
             applicationSupportRoot: channelRoot)
         let dev = SnippetRepository(
-            bundleIdentifier: "com.abueammar.tinycast.dev",
+            bundleIdentifier: "ph.pastelero.tachy.dev",
             applicationSupportRoot: channelRoot)
 
         check(
@@ -302,7 +315,7 @@ struct SnippetsTests {
 
         let chosenFolder = root.appendingPathComponent("dotfiles/snippets", isDirectory: true)
         let chosen = SnippetRepository(
-            bundleIdentifier: "com.abueammar.tinycast", applicationSupportRoot: channelRoot,
+            bundleIdentifier: "ph.pastelero.tachy", applicationSupportRoot: channelRoot,
             snippetsDirectory: chosenFolder)
         let signOff = try chosen.create(Snippet(name: "Sign-off", text: "Thanks"))
         let stableAfter = try stable.load()
@@ -470,7 +483,7 @@ struct SnippetsTests {
     private static func testRepositoryConcurrency() async throws {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent(
-            "tinycast-snippets-concurrency-\(UUID().uuidString)",
+            "tachy-snippets-concurrency-\(UUID().uuidString)",
             isDirectory: true)
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
@@ -620,7 +633,7 @@ struct SnippetsTests {
                 try? Data(text.utf8).write(to: fileURL, options: .atomic)
             }))
         var boundaryEdit = boundaryRecord.snippet
-        boundaryEdit.text = "Tinycast edit"
+        boundaryEdit.text = "Tachy edit"
         do {
             _ = try racingRepository.save(
                 boundaryEdit,
@@ -656,7 +669,7 @@ struct SnippetsTests {
     /// The dangerous case is a copy that never lands, returning what the reader last copied.
     private static func testCopySelectionFallback() async {
         let injector = TextInjector(clipboardManager: ClipboardManager(), settings: AppSettings())
-        let backing = NSPasteboard(name: .init("tinycast-copy-tests-\(UUID().uuidString)"))
+        let backing = NSPasteboard(name: .init("tachy-copy-tests-\(UUID().uuidString)"))
         defer { backing.releaseGlobally() }
         let pasteboard = StubPasteboard(backing: backing)
 
@@ -923,7 +936,7 @@ struct SnippetsTests {
                 readStateAfterPaste: true))
 
         let backingPasteboard = NSPasteboard(
-            name: .init("tinycast-snippets-tests-\(UUID().uuidString)"))
+            name: .init("tachy-snippets-tests-\(UUID().uuidString)"))
         let pasteboard = StubPasteboard(backing: backingPasteboard)
         defer { backingPasteboard.releaseGlobally() }
         let customType = NSPasteboard.PasteboardType("com.example.custom")
@@ -948,6 +961,9 @@ struct SnippetsTests {
                 && pasteboard.pasteboardItems?[0].data(forType: customType) == nil
                 && pasteboard.pasteboardItems?[0].data(forType: secondType) == nil
         )
+        check(
+            "the lent text is marked transient, so other clipboard managers skip it",
+            pasteboard.pasteboardItems?[0].types.contains(ClipboardManager.transientType) == true)
         let restoreResult = lease?.restoreIfOwned()
         let restoredItems = pasteboard.pasteboardItems
         check(
@@ -958,7 +974,7 @@ struct SnippetsTests {
                 && restoredItems?[0].data(forType: customType) == Data([0, 1, 2, 3])
                 && restoredItems?[1].data(forType: secondType) == Data([4, 5, 6]))
         check(
-            "pasteboard restoration leaves no Tinycast marker on the restored clipboard",
+            "pasteboard restoration leaves no Tachy marker on the restored clipboard",
             restoredItems?.allSatisfy {
                 !$0.types.contains(ClipboardManager.internalType)
             } == true)
@@ -1021,7 +1037,7 @@ struct SnippetsTests {
     private static func testStoreWatcher() async throws {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent(
-            "tinycast-snippets-watcher-\(UUID().uuidString)",
+            "tachy-snippets-watcher-\(UUID().uuidString)",
             isDirectory: true)
         defer { try? fm.removeItem(at: root) }
         let repository = SnippetRepository(
@@ -1567,7 +1583,7 @@ struct SnippetsTests {
             ).text == "[]")
     }
 
-    /// Shared with Quicklinks: bare strings, encoding, and the `{selectedText}` alias.
+    /// Bare strings, encoding, and the `{selectedText}` alias.
     private static func testArgumentsPrompt() {
         let emails = SnippetTemplateEngine.MissingArgument(
             name: SnippetTemplateEngine.defaultArgumentName,
@@ -1696,7 +1712,7 @@ struct SnippetsTests {
         let aliasSnippet = record(
             "/tmp/alias.md", Snippet(name: "Alias", text: "[{selectedText}]"))
         check(
-            "a snippet may use the alias too — it is not quicklink-only",
+            "a snippet may use the alias too",
             SnippetTemplateEngine.expand(aliasSnippet, snippets: [], context: context).text
                 == "[a b&c]")
 
@@ -1771,7 +1787,7 @@ struct SnippetsTests {
             hasCommandOrControl: false,
             isResetKey: false,
             isDeleteBackward: false)
-        check("synthetic Tinycast events are classified as ignored", syntheticInput == .ignored)
+        check("synthetic Tachy events are classified as ignored", syntheticInput == .ignored)
         _ = policy.process(.text("!du"), at: base.addingTimeInterval(2))
         _ = policy.process(syntheticInput, at: base.addingTimeInterval(2.5))
         let afterSynthetic = policy.process(.text("p"), at: base.addingTimeInterval(3))
@@ -1983,7 +1999,7 @@ struct SnippetsTests {
             eventUserData: 123,
             secureEventInputEnabled: false)
         check(
-            "real user input invalidates pending automatic delivery while Tinycast events do not",
+            "real user input invalidates pending automatic delivery while Tachy events do not",
             activityCount == 1)
 
         listener.isPromptingForArguments = true
@@ -2156,11 +2172,12 @@ private final class StubPasteboard: PasteboardAccess {
 
 @MainActor
 final class ClipboardManager {
-    static let internalType = NSPasteboard.PasteboardType("com.tinycast.internal")
-    func prepareForTinycastPasteboardMutation() {}
+    static let internalType = NSPasteboard.PasteboardType("com.tachy.internal")
+    static let transientType = NSPasteboard.PasteboardType("org.nspasteboard.TransientType")
+    func prepareForTachyPasteboardMutation() {}
     private(set) var pauses = 0
     private(set) var syncedWhilePaused = false
-    func synchronizeAfterTinycastPasteboardMutation(changeCount: Int) {
+    func synchronizeAfterTachyPasteboardMutation(changeCount: Int) {
         syncedWhilePaused = pauses > 0
     }
     func pauseCapture() { pauses += 1 }
@@ -2178,7 +2195,7 @@ enum Permissions {
 }
 
 enum Paster {
-    static let tinycastEventTag: Int64 = 0x54494E59
+    static let tachyEventTag: Int64 = 0x54494E59
     @MainActor static func postCommandV(toPid pid: pid_t? = nil) {}
     @MainActor static func postCommandC(toPid pid: pid_t? = nil) {}
 }
@@ -2233,5 +2250,5 @@ private final class FakeSnippetKeywordTapController: SnippetKeywordTapControllin
     }
 }
 
-/// Stands in for `NoteTextView`: the conformance is the whole opt-in.
+/// Stands in for an in-app editor: the conformance is the whole opt-in.
 private final class HarnessEditor: NSTextView, InjectableTextView {}

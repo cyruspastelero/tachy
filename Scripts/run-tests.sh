@@ -7,7 +7,7 @@ set -uo pipefail
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$0")/.." || exit 1
 
-BIN="${TMPDIR:-/tmp}/tinycast-harness"
+BIN="${TMPDIR:-/tmp}/tachy-harness"
 mkdir -p "$BIN"
 
 # `--exec` is the worker half: xargs re-enters here once per queued harness.
@@ -31,10 +31,10 @@ if [ "${1:-}" = "--exec" ]; then
     # macOS ships no `timeout`, so the worker polls; a wedged harness must fail, not stall.
     ticks=0
     while kill -0 "$pid" 2>/dev/null; do
-        if [ "$ticks" -ge $((TINYCAST_TEST_TIMEOUT * 5)) ]; then
+        if [ "$ticks" -ge $((TACHY_TEST_TIMEOUT * 5)) ]; then
             { pkill -KILL -P "$pid"; kill -KILL "$pid"; wait "$pid"; } 2>/dev/null
-            printf '\n[run-tests] killed after %ss without finishing\n' "$TINYCAST_TEST_TIMEOUT" >> "$BIN/$name.log"
-            fail "timed out after ${TINYCAST_TEST_TIMEOUT}s"
+            printf '\n[run-tests] killed after %ss without finishing\n' "$TACHY_TEST_TIMEOUT" >> "$BIN/$name.log"
+            fail "timed out after ${TACHY_TEST_TIMEOUT}s"
         fi
         ticks=$((ticks + 1))
         sleep 0.2
@@ -54,7 +54,7 @@ only="${1:-}"
 
 # `--index` feeds harness compile commands to .compile, as xcodebuild never compiles Tests/.
 emit_db=0
-DB="${TMPDIR:-/tmp}/tinycast-compile-db.json"
+DB="${TMPDIR:-/tmp}/tachy-compile-db.json"
 if [ "$only" = "--index" ]; then
     emit_db=1
     only=""
@@ -65,8 +65,8 @@ QUEUE="$BIN/queue"
 # `--index` queues nothing, so it must never reset the state of a suite already running.
 if [ "$emit_db" -eq 0 ]; then
     # Queue, logs and verdicts are shared by path, so a second suite in this $TMPDIR waits its turn.
-    if [ -z "${TINYCAST_SUITE_LOCKED:-}" ]; then
-        export TINYCAST_SUITE_LOCKED=1
+    if [ -z "${TACHY_SUITE_LOCKED:-}" ]; then
+        export TACHY_SUITE_LOCKED=1
         lockf -k -t 0 "$BIN/suite.lock" true 2>/dev/null || echo "Waiting for the suite already running…" >&2
         exec lockf -k "$BIN/suite.lock" "$SELF" "$@"
     fi
@@ -89,8 +89,8 @@ run() {
     shift
     if [ -n "$only" ] && [ "$name" != "$only" ]; then return 0; fi
     # CI's virtual Macs have no Vision text recognition or window server; those harnesses run locally.
-    case " ${TINYCAST_TEST_SKIP:-} " in
-        *" $name "*) printf '\033[33mSKIP\033[0m  %-25s %s\n' "$name" "listed in TINYCAST_TEST_SKIP"; return 0;;
+    case " ${TACHY_TEST_SKIP:-} " in
+        *" $name "*) printf '\033[33mSKIP\033[0m  %-25s %s\n' "$name" "listed in TACHY_TEST_SKIP"; return 0;;
     esac
     if [ "$index_only" -eq 1 ] && [ "$emit_db" -eq 0 ]; then return 0; fi
     ran=$((ran + 1))
@@ -113,914 +113,400 @@ run() {
     fi
 
     # xargs splits the queue on whitespace, so no harness source path may contain a space.
-    printf '%s %s %s %s\n' "$pri" "$name" "$opt" "$*" >> "$QUEUE"
+    # No trailing blank: `xargs -L1` would join a sourceless harness to the next line.
+    printf '%s %s %s%s\n' "$pri" "$name" "$opt" "${*:+ $*}" >> "$QUEUE"
 }
 
-L=Tinycast/Features/Launcher/Model
-# What a sync source needs from iCloud Sync, for harnesses compiling a whole Service folder.
-SYNC="Tinycast/Features/CloudSync/Model/*.swift Tinycast/Features/CloudSync/Service/SyncSource.swift Tinycast/Features/CloudSync/Service/RecordSyncSource.swift Tinycast/Features/Settings/Model/SettingsFileKey.swift Tinycast/DesignSystem/IconTint.swift"
+L=Tachy/Features/Launcher/Model
 run slow -O FuzzTests      $L/SearchRelevance.swift $L/ScriptRomanization.swift \
                            $L/LauncherMatch.swift $L/EntryNaming.swift $L/LauncherOrder.swift \
                            $L/LauncherRankingStore.swift $L/LauncherSuggestions.swift
-FS=Tinycast/Features/FileSearch
-FILE_INDEX="$FS/Service/FileIndex.swift $FS/Service/FileIndexSnapshot.swift $FS/Service/FileIndexCrawler.swift"
-run FileSearchTests        $FS/Model/*.swift
-run FileIndexTests         $FS/Model/*.swift $FILE_INDEX
-run FileSearchSessionTests $FS/Model/*.swift $FS/Service/FileSearchSession.swift $FILE_INDEX
-run MenuSearchTests        $L/SearchRelevance.swift \
-                           Tinycast/Features/MenuSearch/Model/*.swift \
-                           Tinycast/Features/MenuSearch/Service/*.swift
-run WindowSwitchTests      $L/SearchRelevance.swift \
-                           Tinycast/Features/WindowSwitcher/Model/*.swift
-run index FileSearchPerformanceTests $FS/Model/*.swift $FILE_INDEX
 run RankingTests           $L/SearchRelevance.swift $L/ScriptRomanization.swift \
                            $L/LauncherMatch.swift $L/LauncherRankingStore.swift
 run ScopesTests            $L/SearchScopes.swift
-run AppNameTests           Tinycast/Platform/AppDisplayName.swift \
-                           Tinycast/Platform/BundleLocalization.swift \
+run AIEndpointPolicyTests  Tachy/Features/AI/Model/AIEndpointPolicy.swift \
+                           Tachy/Features/AI/Model/AISecretBinding.swift \
+                           Tachy/Features/AI/Model/ChatLinkPolicy.swift
+run AppNameTests           Tachy/Platform/AppDisplayName.swift \
+                           Tachy/Platform/BundleLocalization.swift \
                            $L/SearchRelevance.swift
 run FavoritesTests         $L/FavoriteSlots.swift
 run AppInstallationTests   $L/SearchRelevance.swift $L/ScriptRomanization.swift \
                            $L/LauncherMatch.swift $L/EntryNaming.swift $L/LauncherOrder.swift \
                            $L/LauncherRankingStore.swift $L/LauncherSuggestions.swift $L/SearchScopes.swift \
-                           Tinycast/Features/Launcher/Service/AppIndex.swift \
-                           Tinycast/Features/Launcher/Service/AppLauncher.swift \
-                           Tinycast/Features/Launcher/Service/RunningAppsMonitor.swift \
-                           Tinycast/Features/Launcher/Service/FavoritesStore.swift \
-                           $FS/Model/FileSearchResult.swift \
-                           Tinycast/Features/Launcher/Service/AliasStore.swift \
-                           Tinycast/Features/Launcher/Service/VisibilityStore.swift \
-                           Tinycast/Features/Launcher/Service/BundleNameCache.swift \
-                           Tinycast/Platform/AppDisplayName.swift Tinycast/Platform/BundleLocalization.swift \
-                           Tinycast/Platform/SystemLanguages.swift \
-                           Tinycast/Platform/Images/FileIconStamp.swift Tinycast/Platform/Memo.swift \
-                           Tinycast/Platform/Signposts.swift Tinycast/Platform/NotificationToken.swift \
-                           Tinycast/Platform/LocalizedResource.swift \
-                           Tinycast/DesignSystem/IconTint.swift
+                           Tachy/Features/Launcher/Service/AppIndex.swift \
+                           Tachy/Features/Launcher/Service/AppLauncher.swift \
+                           Tachy/Features/Launcher/Service/RunningAppsMonitor.swift \
+                           Tachy/Features/Launcher/Service/FavoritesStore.swift \
+                           Tachy/Features/Launcher/Service/AliasStore.swift \
+                           Tachy/Features/Launcher/Service/VisibilityStore.swift \
+                           Tachy/Features/Launcher/Service/BundleNameCache.swift \
+                           Tachy/Platform/AppDisplayName.swift Tachy/Platform/BundleLocalization.swift \
+                           Tachy/Platform/SystemLanguages.swift \
+                           Tachy/Platform/Images/FileIconStamp.swift Tachy/Platform/Memo.swift \
+                           Tachy/Platform/Signposts.swift Tachy/Platform/NotificationToken.swift \
+                           Tachy/Platform/LocalizedResource.swift \
+                           Tachy/DesignSystem/IconTint.swift
 run LauncherFileTests      $L/LauncherFileFormat.swift \
-                           Tinycast/Features/Settings/Model/SettingsFileJSON.swift
+                           Tachy/Features/Settings/Model/SettingsFileJSON.swift
 run LauncherSettingsFileTests \
                            $L/LauncherFileFormat.swift $L/CommandID.swift $L/CommandCatalog.swift \
-                           Tinycast/Features/Launcher/Service/LauncherSettingsFile.swift \
-                           Tinycast/Features/Launcher/Service/AliasStore.swift \
-                           Tinycast/Features/Launcher/Service/VisibilityStore.swift \
-                           Tinycast/Features/Settings/SettingsTab.swift \
-                           Tinycast/Features/Settings/Model/*.swift \
-                           Tinycast/Features/HotKeys/Service/HotKeySettingsFile.swift \
-                           Tinycast/Features/HotKeys/Service/KeyShortcut.swift \
-                           Tinycast/Features/HotKeys/Model/HotKeyAction.swift \
-                           Tinycast/Features/HotKeys/Model/HotKeyBinding.swift \
-                           Tinycast/Features/HotKeys/Model/HotKeySpelling.swift \
-                           Tinycast/Features/HotKeys/Model/DoubleTapModifier.swift \
-                           Tinycast/Features/HotKeys/Model/ModifierKey.swift \
-                           Tinycast/Features/HotKeys/Model/HyperKey.swift \
-                           Tinycast/Features/HotKeys/Model/HIDKeyMapping.swift \
-                           Tinycast/Platform/ASCIIKeyboardLayout.swift \
-                           Tinycast/Features/QuickActions/Model/BuiltInQuickAction.swift \
-                           Tinycast/Features/Quicklinks/Model/Quicklink.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkDestination.swift \
-                           Tinycast/Features/SystemActions/Model/SystemAction.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowCommand.swift \
-                           Tinycast/Features/Snippets/Model/Snippet.swift \
-                           Tinycast/Platform/LocalizedResource.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run AppleShortcutTests     Tinycast/Features/AppleShortcuts/Model/*.swift
-run CalcTests              Tinycast/Features/Calculator/Model/*.swift
-run index CalcPerformanceTests Tinycast/Features/Calculator/Model/*.swift
-run CalendarTests          Tinycast/Features/Calendar/Model/*.swift \
-                           Tinycast/Features/Calendar/UI/EventEditorSession.swift
-run ClipboardTests         Tinycast/Features/Clipboard/Model/ClipboardStore.swift \
-                           Tinycast/Platform/Images/ImageDerivative.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardFilter.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardFileKind.swift \
-                           Tinycast/Features/Clipboard/Model/ColorValue.swift \
-                           Tinycast/Features/Clipboard/Model/ColorFormat.swift \
-                           Tinycast/Features/Clipboard/Model/ColorSpaces.swift
-run ClipboardSyncTests     Tinycast/Features/Clipboard/Service/ClipboardSyncSource.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardStore.swift \
-                           Tinycast/Platform/Images/ImageDerivative.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardFilter.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardFileKind.swift \
-                           Tinycast/Features/Clipboard/Model/ColorValue.swift \
-                           Tinycast/Features/Clipboard/Model/ColorFormat.swift \
-                           Tinycast/Features/Clipboard/Model/ColorSpaces.swift $SYNC
-run ClipboardCoordinatorTests Tinycast/Features/Clipboard/UI/ClipboardCoordinator.swift \
-                           Tinycast/Features/Clipboard/Model/*.swift \
-                           Tinycast/Platform/Images/ImageDerivative.swift \
-                           Tinycast/Palette/PaletteState.swift Tinycast/Palette/PaletteMode.swift \
-                           Tinycast/Palette/HoverArming.swift \
-                           Tinycast/Features/Emoji/Model/EmojiCatalog.swift \
-                           Tinycast/Features/FileSearch/Model/FileSearchFilter.swift \
-                           Tinycast/Features/Quicklinks/Model/Quicklink.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkDestination.swift \
-                           Tinycast/Features/CustomCommands/Model/CustomCommand.swift
-run ClipboardThumbnailTests Tinycast/Features/Clipboard/Model/ClipboardStore.swift \
-                           Tinycast/Platform/Images/ImageDerivative.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardFilter.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardFileKind.swift \
-                           Tinycast/Features/Clipboard/Model/ColorValue.swift \
-                           Tinycast/Features/Clipboard/Model/ColorFormat.swift \
-                           Tinycast/Features/Clipboard/Model/ColorSpaces.swift \
-                           Tinycast/Platform/ProcessExit.swift \
-                           Tinycast/Platform/Images/ImageThumbnail.swift \
-                           Tinycast/Platform/Images/ThumbnailCache.swift
-# `Q` is the URL detector a drag payload builds its link with, rather than a second one.
-Q=Tinycast/Features/Quicklinks/Model/QuicklinkDestination.swift
-run ClipboardSearchTests   Tinycast/Features/Clipboard/Model/*.swift Tinycast/Platform/Images/ImageDerivative.swift $Q
-run PasteSequenceTests     Tinycast/Features/Clipboard/Model/*.swift Tinycast/Platform/Images/ImageDerivative.swift $Q
-run ClipboardTextTests     Tinycast/Features/Clipboard/Model/*.swift Tinycast/Platform/Images/ImageDerivative.swift $Q \
-                           Tinycast/Features/Clipboard/Service/ClipboardTextExtractor.swift \
-                           Tinycast/Features/Clipboard/Service/ClipboardTextIndexer.swift \
-                           Tinycast/Features/Clipboard/Service/ClipboardTextWorker.swift \
-                           Tinycast/Platform/ProcessExit.swift
-run PasteboardTests        Tinycast/Platform/PasteboardFiles.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardStore.swift \
-                           Tinycast/Platform/Images/ImageDerivative.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardFilter.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardFileKind.swift \
-                           Tinycast/Features/Clipboard/Model/ColorValue.swift \
-                           Tinycast/Features/Clipboard/Model/ColorFormat.swift \
-                           Tinycast/Features/Clipboard/Model/ColorSpaces.swift \
-                           Tinycast/Features/Clipboard/Service/ClipboardManager.swift \
-                           Tinycast/Features/Clipboard/Service/Paster.swift
+                           Tachy/Features/Launcher/Service/LauncherSettingsFile.swift \
+                           Tachy/Features/Launcher/Service/AliasStore.swift \
+                           Tachy/Features/Launcher/Service/VisibilityStore.swift \
+                           Tachy/Features/Settings/SettingsTab.swift \
+                           Tachy/Features/Settings/Model/*.swift \
+                           Tachy/Features/HotKeys/Service/HotKeySettingsFile.swift \
+                           Tachy/Features/HotKeys/Service/KeyShortcut.swift \
+                           Tachy/Features/HotKeys/Model/HotKeyAction.swift \
+                           Tachy/Features/HotKeys/Model/HotKeyBinding.swift \
+                           Tachy/Features/HotKeys/Model/HotKeySpelling.swift \
+                           Tachy/Features/HotKeys/Model/DoubleTapModifier.swift \
+                           Tachy/Features/HotKeys/Model/ModifierKey.swift \
+                           Tachy/Features/HotKeys/Model/HyperKey.swift \
+                           Tachy/Features/HotKeys/Model/HIDKeyMapping.swift \
+                           Tachy/Platform/ASCIIKeyboardLayout.swift \
+                           Tachy/Features/QuickActions/Model/BuiltInQuickAction.swift \
+                           Tachy/Features/Clipboard/Model/LinkDestination.swift \
+                           Tachy/Features/SystemActions/Model/SystemAction.swift \
+                           Tachy/Features/Snippets/Model/Snippet.swift \
+                           Tachy/Platform/LocalizedResource.swift \
+                           Tachy/DesignSystem/IconTint.swift
+run CalcTests              Tachy/Features/Calculator/Model/*.swift
+run index CalcPerformanceTests Tachy/Features/Calculator/Model/*.swift
+run ClipboardTests         Tachy/Features/Clipboard/Model/ClipboardStore.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift \
+                           Tachy/Platform/Images/ImageDerivative.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardFilter.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardFileKind.swift \
+                           Tachy/Features/Clipboard/Model/ColorValue.swift \
+                           Tachy/Features/Clipboard/Model/ColorFormat.swift \
+                           Tachy/Features/Clipboard/Model/ColorSpaces.swift
+run ClipboardCoordinatorTests Tachy/Features/Clipboard/UI/ClipboardCoordinator.swift \
+                           Tachy/Features/Clipboard/Model/*.swift \
+                           Tachy/Platform/Images/ImageDerivative.swift \
+                           Tachy/Palette/PaletteState.swift Tachy/Palette/PaletteMode.swift \
+                           Tachy/Palette/HoverArming.swift
+run ClipboardThumbnailTests Tachy/Features/Clipboard/Model/ClipboardStore.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift \
+                           Tachy/Platform/Images/ImageDerivative.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardFilter.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardFileKind.swift \
+                           Tachy/Features/Clipboard/Model/ColorValue.swift \
+                           Tachy/Features/Clipboard/Model/ColorFormat.swift \
+                           Tachy/Features/Clipboard/Model/ColorSpaces.swift \
+                           Tachy/Platform/ProcessExit.swift \
+                           Tachy/Platform/Images/ImageThumbnail.swift \
+                           Tachy/Platform/Images/ThumbnailCache.swift
+run ClipboardSearchTests   Tachy/Features/Clipboard/Model/*.swift Tachy/Platform/Images/ImageDerivative.swift
+run PasteSequenceTests     Tachy/Features/Clipboard/Model/*.swift Tachy/Platform/Images/ImageDerivative.swift
+run ClipboardPolicyTests   Tachy/Features/Clipboard/Model/ClipboardCapturePolicy.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift \
+                           Tachy/Features/Clipboard/Model/HTMLPlainText.swift
+run ClipboardTextTests     Tachy/Features/Clipboard/Model/*.swift Tachy/Platform/Images/ImageDerivative.swift \
+                           Tachy/Features/Clipboard/Service/ClipboardTextExtractor.swift \
+                           Tachy/Features/Clipboard/Service/ClipboardTextIndexer.swift \
+                           Tachy/Features/Clipboard/Service/ClipboardTextWorker.swift \
+                           Tachy/Platform/ProcessExit.swift
+run PasteboardTests        Tachy/Platform/PasteboardFiles.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardStore.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift \
+                           Tachy/Platform/Images/ImageDerivative.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardFilter.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardFileKind.swift \
+                           Tachy/Features/Clipboard/Model/ColorValue.swift \
+                           Tachy/Features/Clipboard/Model/ColorFormat.swift \
+                           Tachy/Features/Clipboard/Model/ColorSpaces.swift \
+                           Tachy/Features/Clipboard/Service/ClipboardManager.swift \
+                           Tachy/Features/Clipboard/Model/HTMLPlainText.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardCapturePolicy.swift \
+                           Tachy/Features/Clipboard/Service/Paster.swift
 run index ClipboardFilePerformanceTests \
-                           Tinycast/Platform/PasteboardFiles.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardStore.swift \
-                           Tinycast/Platform/Images/ImageDerivative.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardFilter.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardFileKind.swift \
-                           Tinycast/Features/Clipboard/Model/ColorValue.swift \
-                           Tinycast/Features/Clipboard/Model/ColorFormat.swift \
-                           Tinycast/Features/Clipboard/Model/ColorSpaces.swift \
-                           Tinycast/Features/Clipboard/Service/ClipboardManager.swift
+                           Tachy/Platform/PasteboardFiles.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardStore.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift \
+                           Tachy/Platform/Images/ImageDerivative.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardFilter.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardFileKind.swift \
+                           Tachy/Features/Clipboard/Model/ColorValue.swift \
+                           Tachy/Features/Clipboard/Model/ColorFormat.swift \
+                           Tachy/Features/Clipboard/Model/ColorSpaces.swift \
+                           Tachy/Features/Clipboard/Service/ClipboardManager.swift \
+                           Tachy/Features/Clipboard/Model/HTMLPlainText.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardCapturePolicy.swift
 run index ClipboardThumbnailPerformanceTests \
-                           Tinycast/Platform/ProcessExit.swift \
-                           Tinycast/Platform/Images/ImageThumbnail.swift \
-                           Tinycast/Platform/Images/ImageDerivative.swift \
-                           Tinycast/Platform/Images/ThumbnailCache.swift
-run EmojiTests             Tinycast/Features/Emoji/Model/EmojiCatalog.swift \
-                           Tinycast/Features/Emoji/Model/EmojiGridGeometry.swift \
-                           Tinycast/Features/Emoji/Model/EmojiData.generated.swift
-run EmojiSearchTests       Tinycast/Features/Emoji/Model/EmojiCatalog.swift \
-                           Tinycast/Features/Emoji/Model/EmojiData.generated.swift \
-                           Tinycast/Features/Emoji/Service/EmojiIndex.swift \
-                           Tinycast/Features/Emoji/Service/FrequentEmojiStore.swift \
-                           Tinycast/Features/Emoji/Service/PinnedEmojiStore.swift \
-                           Tinycast/Features/Launcher/Model/SearchRelevance.swift \
-                           Tinycast/Platform/AppPaths.swift Tinycast/Platform/Memo.swift
-run index EmojiSearchPerformanceTests \
-                           Tinycast/Features/Emoji/Model/EmojiCatalog.swift \
-                           Tinycast/Features/Emoji/Model/EmojiData.generated.swift \
-                           Tinycast/Features/Emoji/Service/EmojiIndex.swift \
-                           Tinycast/Features/Emoji/Service/FrequentEmojiStore.swift \
-                           Tinycast/Features/Launcher/Model/SearchRelevance.swift \
-                           Tinycast/Platform/AppPaths.swift Tinycast/Platform/Memo.swift
-run PaletteSelectionTests  Tinycast/Features/PaletteRowIndex.swift \
-                           Tinycast/Features/Emoji/Model/EmojiGridGeometry.swift
-run AppearanceTests        Tinycast/Platform/Appearance.swift \
-                           Tinycast/DesignSystem/Theme.swift \
-                           Tinycast/DesignSystem/InterfaceMetrics.swift \
-                           Tinycast/Features/Settings/AppAppearance.swift \
-                           Tinycast/Platform/Images/SystemIconTheme.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run LanguageTests          Tinycast/Features/Settings/AppLanguage.swift
-run LocalizedResourceTests Tinycast/Platform/LocalizedResource.swift
-run RelaunchTests          Tinycast/App/AppDelegate.swift Tinycast/Platform/RelaunchRunner.swift
-run InterfaceSizeTests     Tinycast/Platform/Appearance.swift \
-                           Tinycast/DesignSystem/Theme.swift \
-                           Tinycast/Platform/Images/SystemIconTheme.swift \
-                           Tinycast/DesignSystem/InterfaceMetrics.swift \
-                           Tinycast/Features/Settings/InterfaceSize.swift \
-                           Tinycast/Features/Extensions/Model/ExtensionFormMetrics.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run PalettePlacementTests  Tinycast/Platform/Appearance.swift \
-                           Tinycast/DesignSystem/Theme.swift \
-                           Tinycast/Platform/Images/SystemIconTheme.swift \
-                           Tinycast/DesignSystem/InterfaceMetrics.swift \
-                           Tinycast/Features/Settings/InterfaceSize.swift \
-                           Tinycast/Palette/PalettePlacement.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run PaletteMenuClickTests  Tinycast/Platform/Appearance.swift \
-                           Tinycast/DesignSystem/Theme.swift \
-                           Tinycast/Platform/Images/SystemIconTheme.swift \
-                           Tinycast/Platform/WindowLevel.swift \
-                           Tinycast/Platform/NotificationToken.swift \
-                           Tinycast/DesignSystem/Interaction/KeyboardFocus.swift \
-                           Tinycast/DesignSystem/Interaction/Motion.swift \
-                           Tinycast/DesignSystem/Interaction/AnimatedPanel.swift \
-                           Tinycast/Palette/PalettePanel.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run FormInputTests         Tinycast/Platform/Appearance.swift \
-                           Tinycast/DesignSystem/Theme.swift \
-                           Tinycast/Platform/Images/SystemIconTheme.swift \
-                           Tinycast/DesignSystem/InterfaceMetrics.swift \
-                           Tinycast/DesignSystem/FormTextInput.swift \
-                           Tinycast/DesignSystem/FormTextArea.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run ScrollRevealTests      Tinycast/DesignSystem/Scrolling/SelectionReveal.swift
-run RedactionTests         Tinycast/DesignSystem/RedactedPlaceholder.swift
-run KeyboardFocusTests     Tinycast/DesignSystem/Interaction/KeyboardFocus.swift
-run CommandEscapeTapTests  Tinycast/Palette/CommandEscapeTap.swift
-run PaletteEscapeTests     Tinycast/Palette/PaletteMode.swift \
-                           Tinycast/Palette/PaletteEscapeAction.swift \
-                           Tinycast/Palette/CommandEscapeTap.swift \
-                           Tinycast/Features/Settings/EscapeKeyBehavior.swift \
-                           Tinycast/Features/Quicklinks/Model/Quicklink.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkDestination.swift \
-                           Tinycast/Features/CustomCommands/Model/CustomCommand.swift
-run PaletteNavigationTests Tinycast/Palette/PaletteState.swift \
-                           Tinycast/Palette/PaletteMode.swift \
-                           Tinycast/Palette/HoverArming.swift \
-                           Tinycast/Features/Emoji/Model/EmojiCatalog.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardStore.swift \
-                           Tinycast/Platform/Images/ImageDerivative.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardFilter.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardFileKind.swift \
-                           Tinycast/Features/FileSearch/Model/FileSearchFilter.swift \
-                           Tinycast/Features/Clipboard/Model/ColorValue.swift \
-                           Tinycast/Features/Clipboard/Model/ColorFormat.swift \
-                           Tinycast/Features/Clipboard/Model/ColorSpaces.swift \
-                           Tinycast/Features/Quicklinks/Model/Quicklink.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkDestination.swift \
-                           Tinycast/Features/CustomCommands/Model/CustomCommand.swift
-run PaletteFilterTests     Tinycast/Palette/PaletteMode.swift \
-                           Tinycast/Palette/PaletteFilterAction.swift \
-                           Tinycast/Features/Quicklinks/Model/Quicklink.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkDestination.swift \
-                           Tinycast/Features/CustomCommands/Model/CustomCommand.swift
-run ActionMenuSearchTests  Tinycast/Palette/ActionMenuSearchQuery.swift \
-                            Tinycast/Features/Launcher/Model/SearchRelevance.swift
-run PaletteShortcutTests   Tinycast/Palette/PaletteShortcut.swift
-run ASCIILayoutTests       Tinycast/Platform/ASCIIKeyboardLayout.swift
-run PaletteTabTests        Tinycast/Palette/PaletteMode.swift \
-                           Tinycast/Palette/PaletteTabAction.swift \
-                           Tinycast/Features/Quicklinks/Model/Quicklink.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkDestination.swift \
-                           Tinycast/Features/CustomCommands/Model/CustomCommand.swift
-run CompactBarTests        Tinycast/Features/Launcher/Model/CompactBarSelection.swift \
-                           Tinycast/Features/Settings/AppSettingsKey.swift \
-                           Tinycast/Features/Settings/Model/*.swift \
-                           Tinycast/Features/Launcher/Model/CommandID.swift \
-                           Tinycast/Features/HotKeys/Model/HotKeyAction.swift \
-                           Tinycast/Features/QuickActions/Model/QuickAction.swift \
-                           Tinycast/Features/QuickActions/Model/BuiltInQuickAction.swift \
-                           Tinycast/Features/QuickActions/Model/CustomQuickAction.swift \
-                           Tinycast/Features/Quicklinks/Model/Quicklink.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkDestination.swift \
-                           Tinycast/Features/SystemActions/Model/SystemAction.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowCommand.swift \
-                           Tinycast/Features/Snippets/Model/Snippet.swift \
-                           Tinycast/Platform/LocalizedResource.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run FallbackTests          Tinycast/Features/Launcher/Model/Fallback.swift \
-                           Tinycast/Features/Launcher/Model/CommandID.swift \
-                           Tinycast/Features/HotKeys/Model/HotKeyAction.swift \
-                           Tinycast/Features/QuickActions/Model/QuickAction.swift \
-                           Tinycast/Features/QuickActions/Model/BuiltInQuickAction.swift \
-                           Tinycast/Features/QuickActions/Model/CustomQuickAction.swift \
-                           Tinycast/Features/Quicklinks/Model/Quicklink.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkDestination.swift \
-                           Tinycast/Features/SystemActions/Model/SystemAction.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowCommand.swift \
-                           Tinycast/Features/Snippets/Model/Snippet.swift \
-                           Tinycast/Platform/LocalizedResource.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run DictionaryTests        Tinycast/Features/Dictionary/Model/DictionaryEntry.swift \
-                           Tinycast/Features/Dictionary/Model/DictionaryMarkup.swift
-run DictationTests         Tinycast/Features/Dictation/Model/DictationModel.swift Tinycast/Features/Dictation/Model/DictationIdleRelease.swift Tinycast/Features/Dictation/Model/DictationLanguage.swift Tinycast/Features/Dictation/Model/DictationTextFormatter.swift
-run DictationCueTests      Tinycast/Features/Dictation/Service/DictationCueRunner.swift
-run DictationFieldTests    Tinycast/Features/Dictation/Model/DictationModel.swift \
-                           Tinycast/Features/Dictation/Model/DictationAudioChunks.swift \
-                           Tinycast/Features/Dictation/Model/DictationMode.swift \
-                           Tinycast/Features/Dictation/Model/DictationDestination.swift \
-                           Tinycast/Features/Dictation/Model/DictationTextFormatter.swift \
-                           Tinycast/Features/Dictation/Service/DictationCoordinator.swift \
-                           Tinycast/Features/Dictation/Service/DictationInsertionContext.swift \
-                           Tinycast/Features/AI/UI/ChatComposerTextView.swift \
-                           Tinycast/Features/TextInjection/Service/*.swift \
-                           Tinycast/Features/Snippets/Model/*.swift \
-                           Tinycast/Platform/AccessibilityText.swift \
-                           Tinycast/Platform/PasteboardFiles.swift \
-                           Tinycast/Platform/Appearance.swift Tinycast/DesignSystem/Theme.swift \
-                           Tinycast/Platform/Images/SystemIconTheme.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run DictationVolumeTests   Tinycast/Features/Dictation/Model/DictationVolumeSnapshot.swift \
-                           Tinycast/Features/Dictation/Service/DictationAudioDucker.swift \
-                           Tinycast/Platform/AppPaths.swift
-run index -O DictationPerformanceTests Tinycast/Platform/ProcessExit.swift \
-                           Tinycast/Features/Dictation/Model/DictationModel.swift \
-                           Tinycast/Features/Dictation/Service/DictationWire.swift \
-                           Tinycast/Platform/PipeFraming.swift
-run DictationInferenceTests Tinycast/Features/Dictation/Model/DictationAudioChunks.swift \
-    Tinycast/Features/Dictation/Service/DictationSpectrum.swift \
-    Tinycast/Features/Dictation/Helper/DictationTensor.swift Tinycast/Features/Dictation/Helper/DictationTokenizer.swift \
-    Tinycast/Features/Dictation/Helper/DictationMel.swift
-run PipeFramingTests      Tinycast/Platform/PipeFraming.swift Tinycast/Platform/ProcessLink.swift \
-                           Tinycast/Platform/ProcessExit.swift Tinycast/App/ProcessRole.swift \
-                           Tinycast/App/ProcessLink+Role.swift Tinycast/Platform/LaunchedExecutable.swift
-run SharedStateMirrorTests Tinycast/App/SharedStateMirror.swift Tinycast/App/ProcessRole.swift \
-                           Tinycast/Platform/NotificationToken.swift
-run DictationWorkerTests   Tinycast/Features/Dictation/Model/DictationModel.swift \
-                           Tinycast/Features/Dictation/Model/DictationIdleRelease.swift \
-                           Tinycast/Features/Dictation/Service/DictationWire.swift \
-                           Tinycast/Platform/PipeFraming.swift \
-                           Tinycast/Features/Dictation/Service/DictationWorker.swift \
-                           Tinycast/Features/Dictation/Service/DictationModelStore.swift \
-                           Tinycast/Features/Dictation/Service/DictationModelDownloader.swift \
-                           Tinycast/Platform/ProcessExit.swift Tinycast/Platform/AppPaths.swift
-run HotKeyTests            Tinycast/Features/HotKeys/Model/DoubleTapModifier.swift \
-                           Tinycast/Features/HotKeys/Model/ModifierKey.swift \
-                           Tinycast/Features/HotKeys/Model/ModifierKeyDetector.swift \
-                           Tinycast/Features/HotKeys/Model/DoubleTapDetector.swift \
-                           Tinycast/Features/HotKeys/Model/HotKeyBinding.swift \
-                           Tinycast/Features/HotKeys/Model/HotKeySpelling.swift \
-                           Tinycast/Features/HotKeys/Model/HyperKey.swift \
-                           Tinycast/Features/HotKeys/Model/HIDKeyMapping.swift \
-                           Tinycast/Platform/ASCIIKeyboardLayout.swift \
-                           Tinycast/Features/HotKeys/Service/KeyShortcut.swift \
-                           Tinycast/Features/HotKeys/Model/HotKeyAction.swift \
-                           Tinycast/Features/QuickActions/Model/QuickAction.swift \
-                           Tinycast/Features/QuickActions/Model/BuiltInQuickAction.swift \
-                           Tinycast/Features/QuickActions/Model/CustomQuickAction.swift \
-                           Tinycast/Features/Launcher/Model/CommandID.swift \
-                           Tinycast/Features/Quicklinks/Model/Quicklink.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkDestination.swift \
-                           Tinycast/Features/SystemActions/Model/SystemAction.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowCommand.swift \
-                           Tinycast/Features/Snippets/Model/Snippet.swift \
-                           Tinycast/Platform/LocalizedResource.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run CalloutTests           Tinycast/Platform/Appearance.swift \
-                           Tinycast/DesignSystem/Theme.swift \
-                           Tinycast/Platform/Images/SystemIconTheme.swift \
-                           Tinycast/DesignSystem/InterfaceMetrics.swift \
-                           Tinycast/Features/HotKeys/UI/CalloutPlacement.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run IconCacheTests         Tinycast/Platform/Appearance.swift \
-                           Tinycast/Platform/Images/IconCache.swift \
-                           Tinycast/Platform/Images/SystemIconTheme.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run EntryIconTests         Tinycast/Platform/Appearance.swift \
-                           Tinycast/Platform/Images/IconCache.swift \
-                           Tinycast/Platform/Images/SystemIconTheme.swift \
-                           Tinycast/Platform/Images/FileIconStamp.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run ExtensionIconTests     Tinycast/Platform/Appearance.swift \
-                           Tinycast/Platform/AppDisplayName.swift \
-                           Tinycast/Platform/Images/IconCache.swift \
-                           Tinycast/Platform/Images/SystemIconTheme.swift \
-                           Tinycast/Platform/Compression/Zlib.swift \
-                           Tinycast/DesignSystem/Theme.swift \
-                           Tinycast/DesignSystem/InterfaceMetrics.swift \
-                           Tinycast/Features/Extensions/Model/ExtensionBootConfig.swift \
-                           Tinycast/Features/Extensions/Model/ExtensionLaunchType.swift \
-                           Tinycast/Features/Extensions/Model/ExtensionManifest.swift \
-                           Tinycast/Features/Extensions/Model/ExtensionRefreshPolicy.swift \
-                           Tinycast/Features/Extensions/Model/ExtensionRefreshState.swift \
-                           Tinycast/Features/Extensions/Model/RenderNode.swift \
-                           Tinycast/Features/Extensions/Service/ExtensionCatalog.swift \
-                           Tinycast/Features/Extensions/Service/ExtensionFetcher.swift \
-                           Tinycast/Platform/ProcessExit.swift \
-                           Tinycast/Features/Extensions/Service/ExtensionNodeShims.swift \
-                           Tinycast/Features/Extensions/Service/ExtensionRuntime.swift \
-                           Tinycast/Features/Extensions/Service/ExtensionIconCache.swift \
-                           Tinycast/Features/Extensions/UI/ExtensionAnimatedImage.swift \
-                           Tinycast/Features/Extensions/UI/ExtensionImage.swift \
-                           Tinycast/Features/Clipboard/Model/ColorValue.swift \
-                           Tinycast/Features/Clipboard/Model/ColorSpaces.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run SystemActionTests      Tinycast/Features/SystemActions/Model/SystemAction.swift \
-                           Tinycast/Platform/LocalizedResource.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run MicrophoneMuteTests    Tinycast/Features/SystemActions/Service/SystemActionFailure.swift \
-                           Tinycast/Features/SystemActions/Service/SystemActionRunner+Microphone.swift
-run VolumeTests            Tinycast/Features/SystemActions/Model/VolumeLevel.swift
-run WindowCommandTests     Tinycast/Features/WindowManagement/Model/WindowCommand.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowCycle.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowPlacementEngine.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowActionMemory.swift \
-                           Tinycast/Platform/LocalizedResource.swift
-run WindowPresetTests      Tinycast/Features/WindowManagement/Model/WindowCommand.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowShortcutPreset.swift \
-                           Tinycast/Features/HotKeys/Model/DoubleTapModifier.swift \
-                           Tinycast/Features/HotKeys/Model/ModifierKey.swift \
-                           Tinycast/Features/HotKeys/Model/HotKeyBinding.swift \
-                           Tinycast/Features/HotKeys/Model/HyperKey.swift \
-                           Tinycast/Features/HotKeys/Model/HIDKeyMapping.swift \
-                           Tinycast/Platform/ASCIIKeyboardLayout.swift \
-                           Tinycast/Features/HotKeys/Service/KeyShortcut.swift \
-                           Tinycast/Platform/LocalizedResource.swift
-run SpaceGestureTests      Tinycast/Features/WindowManagement/Model/WindowCommand.swift \
-                           Tinycast/Features/WindowManagement/Model/SpaceGesture.swift \
-                           Tinycast/Platform/LocalizedResource.swift
-run WindowLayoutTests      Tinycast/Features/WindowManagement/Model/WindowCommand.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowCycle.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowPlacementEngine.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutAnchor.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutDisplay.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayout.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutGeometry.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutPlan.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutStore.swift \
-                           Tinycast/Features/WindowManagement/Model/CustomWindowSize.swift \
-                           Tinycast/Features/WindowManagement/Model/CustomWindowSizeStore.swift \
-                           Tinycast/Platform/LocalizedResource.swift
-run DeepLinkTests          Tinycast/Features/DeepLinks/Model/DeepLink.swift \
-                           Tinycast/Features/DeepLinks/Model/DeepLinkInput.swift \
-                           Tinycast/Features/DeepLinks/Model/DeepLinkConsentPolicy.swift \
-                           Tinycast/Features/DeepLinks/Model/DeepLinkSource.swift \
-                           Tinycast/Features/DeepLinks/Model/CustomWindowSize+DeepLink.swift \
-                           Tinycast/Features/Settings/SettingsTab.swift \
-                           Tinycast/Features/Launcher/Model/CommandID.swift \
-                           Tinycast/Features/HotKeys/Model/HotKeyAction.swift \
-                           Tinycast/Features/HotKeys/Model/HotKeyAction+EntryID.swift \
-                           Tinycast/Features/QuickActions/Model/QuickAction.swift \
-                           Tinycast/Features/QuickActions/Model/BuiltInQuickAction.swift \
-                           Tinycast/Features/QuickActions/Model/CustomQuickAction.swift \
-                           Tinycast/Features/Quicklinks/Model/Quicklink.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkDestination.swift \
-                           Tinycast/Features/SystemActions/Model/SystemAction.swift \
-                           Tinycast/Features/CustomCommands/Model/CustomCommand.swift \
-                           Tinycast/Features/AppleShortcuts/Model/AppleShortcut.swift \
-                           Tinycast/Features/Snippets/Model/Snippet.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowCommand.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowCycle.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowPlacementEngine.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutAnchor.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutDisplay.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayout.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutGeometry.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomLayoutKind.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomLayoutEngine.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomGrid.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomWindow.swift \
-                           Tinycast/Features/WindowManagement/Model/Room.swift \
-                           Tinycast/Features/WindowManagement/Model/CustomWindowSize.swift \
-                           Tinycast/Platform/LocalizedResource.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run WindowRoomTests        Tinycast/Features/WindowManagement/Model/WindowCommand.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowCycle.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowPlacementEngine.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutAnchor.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutDisplay.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayout.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutGeometry.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutPlan.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomLayoutKind.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomLayoutEngine.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomGrid.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomWindow.swift \
-                           Tinycast/Features/WindowManagement/Model/Room.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomWindowMatcher.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomParking.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomPlan.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomArrangement.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomStore.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomMinimumSizeStore.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomParkingLedger.swift \
-                           Tinycast/Platform/LocalizedResource.swift
-run WindowFileTests        Tinycast/Features/WindowManagement/Model/WindowCommand.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowCycle.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowPlacementEngine.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutAnchor.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutDisplay.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayout.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutGeometry.swift \
-                           Tinycast/Features/WindowManagement/Model/CustomWindowSize.swift \
-                           Tinycast/Features/WindowManagement/Model/Room.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomWindow.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomLayoutKind.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomGrid.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomLayoutEngine.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowManagementFileFormat.swift \
-                           Tinycast/Features/Settings/Model/SettingsFileJSON.swift \
-                           Tinycast/Features/Settings/Model/SettingsFileIdentity.swift \
-                           Tinycast/Platform/LocalizedResource.swift
-run CustomCommandTests     Tinycast/Platform/PseudoTerminal.swift \
-                           Tinycast/Platform/ProcessExit.swift \
-                           Tinycast/Features/CustomCommands/Model/CustomCommand.swift \
-                           Tinycast/Features/CustomCommands/Model/RaycastScriptImport.swift \
-                           Tinycast/Features/CustomCommands/UI/CustomCommandEditorSession.swift \
-                           Tinycast/Features/CustomCommands/Service/ShellCommandRunner.swift
-run CustomCommandListTests Tinycast/Features/CustomCommands/Model/CustomCommand.swift \
-                             Tinycast/Features/CustomCommands/UI/CustomCommandListScreen.swift
-run UninstallCoordinatorTests Tinycast/Features/Uninstall/Model/*.swift \
-                           Tinycast/Features/Uninstall/UI/UninstallCoordinator.swift
-run UninstallTests         Tinycast/Features/Uninstall/Model/UninstallTarget.swift \
-                           Tinycast/Features/Uninstall/Model/UninstallSearchRoot.swift \
-                           Tinycast/Features/Uninstall/Model/UninstallRules.swift \
-                           Tinycast/Features/Uninstall/Model/UninstallProtection.swift \
-                           Tinycast/Features/Uninstall/Model/UninstallPlan.swift
-run QuicklinkTests         Tinycast/Features/Quicklinks/Model/Quicklink.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkDestination.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkStore.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkArchive.swift \
-                           Tinycast/Features/Quicklinks/Model/RaycastQuicklinkImport.swift \
-                           Tinycast/Features/Quicklinks/UI/QuicklinkEditorSession.swift
-run QuicklinkCoordinatorTests Tinycast/Features/Quicklinks/Model/Quicklink.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkDestination.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkStore.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkArchive.swift \
-                           Tinycast/Features/Quicklinks/UI/QuicklinkCoordinator.swift \
-                           Tinycast/Features/Quicklinks/UI/QuicklinkEditorSession.swift \
-                           Tinycast/Features/Quicklinks/UI/QuicklinkArgumentsAccessory.swift \
-                           Tinycast/Features/Snippets/Model/Snippet.swift \
-                           Tinycast/Features/Snippets/Model/SnippetTemplateEngine.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run slow SnippetsTests     Tinycast/Platform/NotificationToken.swift \
-                           Tinycast/Platform/HealthTicker.swift \
-                           Tinycast/Platform/AccessibilityText.swift \
-                           Tinycast/Features/Snippets/Model/*.swift \
-                           Tinycast/Features/Snippets/Service/*.swift $SYNC \
-                           Tinycast/Features/Snippets/UI/SnippetEditorSession.swift \
-                           Tinycast/Features/Snippets/UI/SnippetArgumentsState.swift \
-                           Tinycast/Features/TextInjection/Service/*.swift
-run NotesTests             Tinycast/Platform/Signposts.swift \
-                           $L/SearchRelevance.swift \
-                           Tinycast/Features/Notes/Model/*.swift \
-                           Tinycast/Features/Notes/Service/*.swift $SYNC
-run NotesEditorTests       Tinycast/Platform/Signposts.swift \
-                           Tinycast/Platform/Appearance.swift \
-                           Tinycast/DesignSystem/Theme.swift \
-                           Tinycast/Platform/Images/SystemIconTheme.swift \
-                           Tinycast/DesignSystem/InterfaceMetrics.swift \
-                           Tinycast/Platform/NotificationToken.swift \
-                           Tinycast/Features/TextInjection/Service/InjectableTextView.swift \
-                           Tinycast/Features/Notes/Model/NoteDocument.swift \
-                           Tinycast/Features/Notes/Model/NoteTitle.swift \
-                           Tinycast/Features/Notes/Model/NoteMarkdown.swift \
-                           Tinycast/Features/Notes/Model/NoteMarkdownParser.swift \
-                           Tinycast/Features/Notes/Model/NoteInlineScanner.swift \
-                           Tinycast/Features/Notes/Model/NoteEditPlan.swift \
-                           Tinycast/Features/Notes/Model/NoteEditAction.swift \
-                           Tinycast/Features/Notes/Model/NoteFormatting.swift \
-                           Tinycast/Features/Notes/Model/NoteMarkdownEditing.swift \
-                           Tinycast/Features/Notes/Model/NoteRevealPolicy.swift \
-                           Tinycast/Features/Notes/UI/NoteMarkdownTypography.swift \
-                           Tinycast/Features/Notes/UI/NoteBlockDecoration.swift \
-                           Tinycast/Features/Notes/UI/NoteMarkdownStyler.swift \
-                           Tinycast/Features/Notes/UI/NoteMarkdownRenderer.swift \
-                           Tinycast/Features/Notes/UI/NoteCheckboxGeometry.swift \
-                           Tinycast/Features/Notes/UI/NoteBlockLayoutFragment.swift \
-                           Tinycast/Features/Notes/UI/NoteLayoutFragmentProvider.swift \
-                           Tinycast/Features/Notes/UI/NoteTextViewEditing.swift \
-                           Tinycast/Features/Notes/UI/NoteTextView.swift \
-                           Tinycast/Features/Notes/UI/NoteEditorView.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run -O index NotesEditorPerformanceTests \
-                           Tinycast/Platform/Signposts.swift \
-                           Tinycast/Platform/Appearance.swift \
-                           Tinycast/DesignSystem/Theme.swift \
-                           Tinycast/Platform/Images/SystemIconTheme.swift \
-                           Tinycast/DesignSystem/InterfaceMetrics.swift \
-                           Tinycast/Platform/NotificationToken.swift \
-                           Tinycast/Features/TextInjection/Service/InjectableTextView.swift \
-                           Tinycast/Features/Notes/Model/NoteDocument.swift \
-                           Tinycast/Features/Notes/Model/NoteTitle.swift \
-                           Tinycast/Features/Notes/Model/NoteMarkdown.swift \
-                           Tinycast/Features/Notes/Model/NoteMarkdownParser.swift \
-                           Tinycast/Features/Notes/Model/NoteInlineScanner.swift \
-                           Tinycast/Features/Notes/Model/NoteEditPlan.swift \
-                           Tinycast/Features/Notes/Model/NoteEditAction.swift \
-                           Tinycast/Features/Notes/Model/NoteFormatting.swift \
-                           Tinycast/Features/Notes/Model/NoteMarkdownEditing.swift \
-                           Tinycast/Features/Notes/Model/NoteRevealPolicy.swift \
-                           Tinycast/Features/Notes/UI/NoteMarkdownTypography.swift \
-                           Tinycast/Features/Notes/UI/NoteBlockDecoration.swift \
-                           Tinycast/Features/Notes/UI/NoteMarkdownStyler.swift \
-                           Tinycast/Features/Notes/UI/NoteMarkdownRenderer.swift \
-                           Tinycast/Features/Notes/UI/NoteCheckboxGeometry.swift \
-                           Tinycast/Features/Notes/UI/NoteBlockLayoutFragment.swift \
-                           Tinycast/Features/Notes/UI/NoteLayoutFragmentProvider.swift \
-                           Tinycast/Features/Notes/UI/NoteTextViewEditing.swift \
-                           Tinycast/Features/Notes/UI/NoteTextView.swift \
-                           Tinycast/Features/Notes/UI/NoteEditorView.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run slow -O RaycastTests   Tinycast/Features/Backup/Model/RaycastImportError.swift \
-                           Tinycast/Features/Backup/Service/RaycastDecoder.swift \
-                           Tinycast/Features/Backup/Service/Scrypt.swift \
-                           Tinycast/Platform/Compression/Zlib.swift \
-                           Tinycast/Features/Clipboard/Model/RaycastClipboardImport.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardStore.swift \
-                           Tinycast/Platform/Images/ImageDerivative.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardFilter.swift \
-                           Tinycast/Features/Clipboard/Model/ClipboardFileKind.swift \
-                           Tinycast/Features/Clipboard/Model/ColorValue.swift \
-                           Tinycast/Features/Clipboard/Model/ColorFormat.swift \
-                           Tinycast/Features/Clipboard/Model/ColorSpaces.swift
-run CloudSyncTests         Tinycast/Features/CloudSync/Model/*.swift \
-                           Tinycast/Features/Settings/Model/SettingsFileKey.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run SettingsBackupTests    Tinycast/Features/Settings/AppSettingsKey.swift \
-                           Tinycast/Features/Backup/Model/SettingsBackupCoverage.swift
-run HyperKeyEngineTests    Tinycast/Features/HotKeys/Model/HyperKeyEngine.swift \
-                           Tinycast/Features/HotKeys/Model/PhysicalHyperKeyPress.swift \
-                           Tinycast/Features/HotKeys/Model/HyperKey.swift \
-                           Tinycast/Features/HotKeys/Model/HIDKeyMapping.swift \
-                           Tinycast/Features/HotKeys/Model/ModifierKey.swift \
-                           Tinycast/Features/HotKeys/Model/DoubleTapModifier.swift \
-                           Tinycast/Features/HotKeys/Model/HotKeyBinding.swift \
-                           Tinycast/Features/HotKeys/Service/KeyShortcut.swift \
-                           Tinycast/Platform/ASCIIKeyboardLayout.swift
-run HyperKeyTests          Tinycast/Features/HotKeys/Model/HIDKeyMapping.swift \
-                           Tinycast/Features/HotKeys/Model/HyperKeyConflictPolicy.swift \
-                           Tinycast/Features/HotKeys/Service/KeyboardRemapper.swift \
-                           Tinycast/Features/HotKeys/Service/RemapInstanceLock.swift \
+                           Tachy/Platform/ProcessExit.swift \
+                           Tachy/Platform/Images/ImageThumbnail.swift \
+                           Tachy/Platform/Images/ImageDerivative.swift \
+                           Tachy/Platform/Images/ThumbnailCache.swift
+run SecurityBoundaryTests
+run PaletteSelectionTests  Tachy/Features/PaletteRowIndex.swift
+run AppearanceTests        Tachy/Platform/Appearance.swift \
+                           Tachy/DesignSystem/Theme.swift \
+                           Tachy/DesignSystem/InterfaceMetrics.swift \
+                           Tachy/Features/Settings/AppAppearance.swift \
+                           Tachy/Platform/Images/SystemIconTheme.swift \
+                           Tachy/DesignSystem/IconTint.swift
+run LanguageTests          Tachy/Features/Settings/AppLanguage.swift
+run LocalizedResourceTests Tachy/Platform/LocalizedResource.swift
+run RelaunchTests          Tachy/App/AppDelegate.swift Tachy/Platform/RelaunchRunner.swift
+run InterfaceSizeTests     Tachy/Platform/Appearance.swift \
+                           Tachy/DesignSystem/Theme.swift \
+                           Tachy/Platform/Images/SystemIconTheme.swift \
+                           Tachy/DesignSystem/InterfaceMetrics.swift \
+                           Tachy/Features/Settings/InterfaceSize.swift \
+                           Tachy/DesignSystem/IconTint.swift
+run PalettePlacementTests  Tachy/Platform/Appearance.swift \
+                           Tachy/DesignSystem/Theme.swift \
+                           Tachy/Platform/Images/SystemIconTheme.swift \
+                           Tachy/DesignSystem/InterfaceMetrics.swift \
+                           Tachy/Features/Settings/InterfaceSize.swift \
+                           Tachy/Palette/PalettePlacement.swift \
+                           Tachy/DesignSystem/IconTint.swift
+run PaletteMenuClickTests  Tachy/Platform/Appearance.swift \
+                           Tachy/DesignSystem/Theme.swift \
+                           Tachy/Platform/Images/SystemIconTheme.swift \
+                           Tachy/Platform/WindowLevel.swift \
+                           Tachy/Platform/NotificationToken.swift \
+                           Tachy/DesignSystem/Interaction/KeyboardFocus.swift \
+                           Tachy/DesignSystem/Interaction/Motion.swift \
+                           Tachy/DesignSystem/Interaction/AnimatedPanel.swift \
+                           Tachy/Palette/PalettePanel.swift \
+                           Tachy/DesignSystem/IconTint.swift
+run FormInputTests         Tachy/Platform/Appearance.swift \
+                           Tachy/DesignSystem/Theme.swift \
+                           Tachy/Platform/Images/SystemIconTheme.swift \
+                           Tachy/DesignSystem/InterfaceMetrics.swift \
+                           Tachy/DesignSystem/FormTextInput.swift \
+                           Tachy/DesignSystem/FormTextArea.swift \
+                           Tachy/DesignSystem/IconTint.swift
+run ScrollRevealTests      Tachy/DesignSystem/Scrolling/SelectionReveal.swift
+run RedactionTests         Tachy/DesignSystem/RedactedPlaceholder.swift
+run KeyboardFocusTests     Tachy/DesignSystem/Interaction/KeyboardFocus.swift
+run CommandEscapeTapTests  Tachy/Palette/CommandEscapeTap.swift
+run PaletteEscapeTests     Tachy/Palette/PaletteMode.swift \
+                           Tachy/Palette/PaletteEscapeAction.swift \
+                           Tachy/Palette/CommandEscapeTap.swift \
+                           Tachy/Features/Settings/EscapeKeyBehavior.swift
+run PaletteNavigationTests Tachy/Palette/PaletteState.swift \
+                           Tachy/Palette/PaletteMode.swift \
+                           Tachy/Palette/HoverArming.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardStore.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift \
+                           Tachy/Platform/Images/ImageDerivative.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardFilter.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardFileKind.swift \
+                           Tachy/Features/Clipboard/Model/ColorValue.swift \
+                           Tachy/Features/Clipboard/Model/ColorFormat.swift \
+                           Tachy/Features/Clipboard/Model/ColorSpaces.swift
+run PaletteFilterTests     Tachy/Palette/PaletteMode.swift \
+                           Tachy/Palette/PaletteFilterAction.swift
+run ActionMenuSearchTests  Tachy/Palette/ActionMenuSearchQuery.swift \
+                            Tachy/Features/Launcher/Model/SearchRelevance.swift
+run PaletteShortcutTests   Tachy/Palette/PaletteShortcut.swift
+run ASCIILayoutTests       Tachy/Platform/ASCIIKeyboardLayout.swift
+run PaletteTabTests        Tachy/Palette/PaletteMode.swift \
+                           Tachy/Palette/PaletteTabAction.swift
+run CompactBarTests        Tachy/Features/Launcher/Model/CompactBarSelection.swift \
+                           Tachy/Features/Settings/AppSettingsKey.swift \
+                           Tachy/Features/Settings/Model/*.swift \
+                           Tachy/Features/Launcher/Model/CommandID.swift \
+                           Tachy/Features/HotKeys/Model/HotKeyAction.swift \
+                           Tachy/Features/QuickActions/Model/QuickAction.swift \
+                           Tachy/Features/QuickActions/Model/BuiltInQuickAction.swift \
+                           Tachy/Features/QuickActions/Model/CustomQuickAction.swift \
+                           Tachy/Features/SystemActions/Model/SystemAction.swift \
+                           Tachy/Features/Snippets/Model/Snippet.swift \
+                           Tachy/Platform/LocalizedResource.swift \
+                           Tachy/DesignSystem/IconTint.swift
+run FallbackTests          Tachy/Features/Launcher/Model/Fallback.swift \
+                           Tachy/Features/Launcher/Model/CommandID.swift \
+                           Tachy/Features/HotKeys/Model/HotKeyAction.swift \
+                           Tachy/Features/QuickActions/Model/QuickAction.swift \
+                           Tachy/Features/QuickActions/Model/BuiltInQuickAction.swift \
+                           Tachy/Features/QuickActions/Model/CustomQuickAction.swift \
+                           Tachy/Features/SystemActions/Model/SystemAction.swift \
+                           Tachy/Features/Snippets/Model/Snippet.swift \
+                           Tachy/Platform/LocalizedResource.swift \
+                           Tachy/DesignSystem/IconTint.swift
+run PipeFramingTests      Tachy/Platform/PipeFraming.swift Tachy/Platform/ProcessLink.swift \
+                           Tachy/Platform/ProcessExit.swift Tachy/App/ProcessRole.swift \
+                           Tachy/App/ProcessLink+Role.swift Tachy/Platform/LaunchedExecutable.swift
+run SharedStateMirrorTests Tachy/App/SharedStateMirror.swift Tachy/App/ProcessRole.swift \
+                           Tachy/Platform/NotificationToken.swift
+run HotKeyTests            Tachy/Features/HotKeys/Model/DoubleTapModifier.swift \
+                           Tachy/Features/HotKeys/Model/ModifierKey.swift \
+                           Tachy/Features/HotKeys/Model/ModifierKeyDetector.swift \
+                           Tachy/Features/HotKeys/Model/DoubleTapDetector.swift \
+                           Tachy/Features/HotKeys/Model/HotKeyBinding.swift \
+                           Tachy/Features/HotKeys/Model/HotKeySpelling.swift \
+                           Tachy/Features/HotKeys/Model/HyperKey.swift \
+                           Tachy/Features/HotKeys/Model/HIDKeyMapping.swift \
+                           Tachy/Platform/ASCIIKeyboardLayout.swift \
+                           Tachy/Features/HotKeys/Service/KeyShortcut.swift \
+                           Tachy/Features/HotKeys/Model/HotKeyAction.swift \
+                           Tachy/Features/QuickActions/Model/QuickAction.swift \
+                           Tachy/Features/QuickActions/Model/BuiltInQuickAction.swift \
+                           Tachy/Features/QuickActions/Model/CustomQuickAction.swift \
+                           Tachy/Features/Launcher/Model/CommandID.swift \
+                           Tachy/Features/SystemActions/Model/SystemAction.swift \
+                           Tachy/Features/Snippets/Model/Snippet.swift \
+                           Tachy/Platform/LocalizedResource.swift \
+                           Tachy/DesignSystem/IconTint.swift
+run CalloutTests           Tachy/Platform/Appearance.swift \
+                           Tachy/DesignSystem/Theme.swift \
+                           Tachy/Platform/Images/SystemIconTheme.swift \
+                           Tachy/DesignSystem/InterfaceMetrics.swift \
+                           Tachy/Features/HotKeys/UI/CalloutPlacement.swift \
+                           Tachy/DesignSystem/IconTint.swift
+run IconCacheTests         Tachy/Platform/Appearance.swift \
+                           Tachy/Platform/Images/IconCache.swift \
+                           Tachy/Platform/Images/SystemIconTheme.swift \
+                           Tachy/DesignSystem/IconTint.swift
+run EntryIconTests         Tachy/Platform/Appearance.swift \
+                           Tachy/Platform/Images/IconCache.swift \
+                           Tachy/Platform/Images/SystemIconTheme.swift \
+                           Tachy/Platform/Images/FileIconStamp.swift \
+                           Tachy/DesignSystem/IconTint.swift
+run SystemActionTests      Tachy/Features/SystemActions/Model/SystemAction.swift \
+                           Tachy/Platform/LocalizedResource.swift \
+                           Tachy/DesignSystem/IconTint.swift
+run MicrophoneMuteTests    Tachy/Features/SystemActions/Service/SystemActionFailure.swift \
+                           Tachy/Features/SystemActions/Service/SystemActionRunner+Microphone.swift
+run VolumeTests            Tachy/Features/SystemActions/Model/VolumeLevel.swift
+run slow SnippetsTests     Tachy/Platform/NotificationToken.swift \
+                           Tachy/Platform/HealthTicker.swift \
+                           Tachy/Platform/AccessibilityText.swift \
+                           Tachy/Features/Snippets/Model/*.swift \
+                           Tachy/Features/Snippets/Service/*.swift \
+                           Tachy/Features/Snippets/UI/SnippetEditorSession.swift \
+                           Tachy/Features/Snippets/UI/SnippetArgumentsState.swift \
+                           Tachy/Features/TextInjection/Service/*.swift
+run HyperKeyEngineTests    Tachy/Features/HotKeys/Model/HyperKeyEngine.swift \
+                           Tachy/Features/HotKeys/Model/PhysicalHyperKeyPress.swift \
+                           Tachy/Features/HotKeys/Model/HyperKey.swift \
+                           Tachy/Features/HotKeys/Model/HIDKeyMapping.swift \
+                           Tachy/Features/HotKeys/Model/ModifierKey.swift \
+                           Tachy/Features/HotKeys/Model/DoubleTapModifier.swift \
+                           Tachy/Features/HotKeys/Model/HotKeyBinding.swift \
+                           Tachy/Features/HotKeys/Service/KeyShortcut.swift \
+                           Tachy/Platform/ASCIIKeyboardLayout.swift
+run HyperKeyTests          Tachy/Features/HotKeys/Model/HIDKeyMapping.swift \
+                           Tachy/Features/HotKeys/Model/HyperKeyConflictPolicy.swift \
+                           Tachy/Features/HotKeys/Service/KeyboardRemapper.swift \
+                           Tachy/Features/HotKeys/Service/RemapInstanceLock.swift \
                            Tests/HyperKeyFixtures.swift
-run HotKeyDispatchTests    Tinycast/Features/HotKeys/Model/DoubleTapModifier.swift \
-                           Tinycast/Features/HotKeys/Model/ModifierKey.swift \
-                           Tinycast/Features/HotKeys/Model/HotKeyBinding.swift \
-                           Tinycast/Features/HotKeys/Model/HyperKey.swift \
-                           Tinycast/Features/HotKeys/Model/HIDKeyMapping.swift \
-                           Tinycast/Features/HotKeys/Model/HotKeyAction.swift \
-                           Tinycast/Features/HotKeys/Service/KeyShortcut.swift \
-                           Tinycast/Features/HotKeys/Service/HotKeyManager.swift \
-                           Tinycast/Platform/ASCIIKeyboardLayout.swift \
+run HotKeyDispatchTests    Tachy/Features/HotKeys/Model/DoubleTapModifier.swift \
+                           Tachy/Features/HotKeys/Model/ModifierKey.swift \
+                           Tachy/Features/HotKeys/Model/HotKeyBinding.swift \
+                           Tachy/Features/HotKeys/Model/HyperKey.swift \
+                           Tachy/Features/HotKeys/Model/HIDKeyMapping.swift \
+                           Tachy/Features/HotKeys/Model/HotKeyAction.swift \
+                           Tachy/Features/HotKeys/Service/KeyShortcut.swift \
+                           Tachy/Features/HotKeys/Service/HotKeyManager.swift \
+                           Tachy/Platform/ASCIIKeyboardLayout.swift \
                            Tests/HotKeyDispatchFixtures.swift
-run SettingsFileTests      Tinycast/Features/Settings/Model/*.swift \
-                           Tinycast/Features/Settings/Service/SettingsFileMonitor.swift \
-                           Tinycast/Features/Settings/Service/SettingsFileRepository.swift \
-                           Tinycast/Platform/AppPaths.swift
-run BackupArchiveTests     Tinycast/Platform/AppPaths.swift \
-                           Tinycast/Features/Backup/Model/BackupArchive.swift \
-                           Tinycast/Features/Backup/Model/BackupBundle.swift \
-                           Tinycast/Features/Backup/Model/BackupCategory.swift \
-                           Tinycast/DesignSystem/IconTint.swift \
-                           Tinycast/Features/Backup/Model/BackupClipboardItem.swift \
-                           Tinycast/Features/Backup/Model/BackupManifest.swift \
-                           Tinycast/Features/Backup/Service/BackupStaging.swift \
-                           Tinycast/Features/Backup/Model/SettingsBackup.swift \
-                           Tinycast/Features/CustomCommands/Model/CustomCommand.swift \
-                           Tinycast/Features/Quicklinks/Model/Quicklink.swift \
-                           Tinycast/Features/Quicklinks/Model/QuicklinkDestination.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowCommand.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowCycle.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowPlacementEngine.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutAnchor.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutDisplay.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayout.swift \
-                           Tinycast/Features/WindowManagement/Model/WindowLayoutGeometry.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomLayoutKind.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomLayoutEngine.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomGrid.swift \
-                           Tinycast/Features/WindowManagement/Model/RoomWindow.swift \
-                           Tinycast/Features/WindowManagement/Model/Room.swift \
-                           Tinycast/Features/WindowManagement/Model/CustomWindowSize.swift \
-                           Tinycast/Features/HotKeys/Model/HotKeyBinding.swift \
-                           Tinycast/Features/HotKeys/Model/ModifierKey.swift \
-                           Tinycast/Features/HotKeys/Model/HyperKey.swift \
-                           Tinycast/Features/HotKeys/Model/HIDKeyMapping.swift \
-                           Tinycast/Features/HotKeys/Model/DoubleTapModifier.swift \
-                           Tinycast/Features/HotKeys/Service/KeyShortcut.swift \
-                           Tinycast/Platform/ASCIIKeyboardLayout.swift \
-                           Tinycast/Platform/LocalizedResource.swift
-E=Tinycast/Features/Extensions
-run SymbolsTests           $E/Service/SymbolCatalog.swift
-run ExtensionCleanupTests  $E/Service/ExtensionCleanup.swift \
-                           $E/Service/ExtensionCatalog.swift \
-                           Tinycast/Platform/AppDisplayName.swift \
-                           $E/Model/ExtensionManifest.swift \
-                           $E/Model/ExtensionLaunchType.swift \
-                           $E/Model/ExtensionRefreshPolicy.swift \
-                           $E/Model/ExtensionRefreshState.swift
-run ExtensionRefreshTests  $E/Model/ExtensionManifest.swift \
-                           Tinycast/Platform/AppDisplayName.swift \
-                           $E/Model/ExtensionLaunchType.swift \
-                           $E/Model/ExtensionRefreshPolicy.swift \
-                           $E/Model/ExtensionRefreshState.swift
-run ExtensionMetadataTests $E/Model/ExtensionCommandMetadata.swift \
-                           $E/Model/ExtensionMenuBarSnapshot.swift \
-                           $E/Service/ExtensionCommandMetadataStore.swift
-run ExtensionVersionTests  $E/Model/ExtensionListing.swift \
-                           $E/Service/ExtensionVersionStore.swift
-run ExtensionStoreTests    $E/Model/ExtensionGitHubSource.swift \
-                           $E/Model/ExtensionListing.swift \
-                           $E/Model/ExtensionPackageManager.swift \
-                           $E/Model/ExtensionStoreResponse.swift
-run ExtensionFormTests     $E/Model/ExtensionFormMetrics.swift \
-                           $E/Model/ExtensionFormField.swift \
-                           $E/UI/ExtensionFormKey.swift \
-                           $E/Model/ExtensionDateExpression.swift \
-                           $E/UI/ExtensionListKey.swift \
-                           Tests/ExtensionListKeyTests.swift
-run ExtensionImageSizeTests $E/Model/ExtensionImageSize.swift
-run ExtensionSignInTests   $E/Service/ExtensionSignInSession.swift
-run ExtensionAccessoryTests $E/Model/RenderNode.swift \
-                           $E/Model/ExtensionPickerItem.swift \
-                           $E/Model/ExtensionSearchAccessory.swift \
-                           $E/Service/ExtensionStorage.swift
-run slow ExtensionTests    -parse-as-library \
-                           Tests/ExtensionTests+MenuBar.swift \
-                           Tests/ExtensionFetchTests.swift \
-                           $E/Model/ExtensionLaunchError.swift \
-                           $E/Model/ExtensionMenuBarSnapshot.swift \
-                           $E/Service/ExtensionStorage.swift \
-                           $E/Service/ExtensionMenuBarManager.swift \
-                           $E/Model/ExtensionCommandMetadata.swift \
-                           $E/Service/ExtensionCommandMetadataStore.swift \
-                           $E/UI/ExtensionMenuBarController.swift \
-                           $E/UI/ExtensionMenuBarImage.swift \
-                           Tinycast/Platform/Appearance.swift \
-                           Tinycast/Platform/AppDisplayName.swift \
-                           Tinycast/Platform/Images/IconCache.swift \
-                           Tinycast/Platform/Images/SystemIconTheme.swift \
-                           Tinycast/DesignSystem/Theme.swift \
-                           Tinycast/DesignSystem/InterfaceMetrics.swift \
-                           $E/Model/ExtensionBootConfig.swift \
-                           $E/Model/ExtensionDeepLink.swift \
-                           $E/Model/ExtensionLaunchType.swift \
-                           $E/Model/ExtensionFormField.swift \
-                           $E/Model/ExtensionGridLayout.swift \
-                           $E/Model/ExtensionSearchState.swift \
-                           $E/Model/ExtensionManifest.swift \
-                           $E/Model/ExtensionRefreshPolicy.swift \
-                           $E/Model/ExtensionRefreshState.swift \
-                           $E/Model/RenderNode.swift \
-                           $E/Model/ExtensionPickerItem.swift \
-                           $E/Model/ExtensionSearchAccessory.swift \
-                           $E/Service/ExtensionCatalog.swift \
-                           $E/Service/ExtensionFetcher.swift \
-                           Tinycast/Platform/ProcessExit.swift \
-                           $E/Service/ExtensionIconCache.swift \
-                           $E/Service/ExtensionNodeShims.swift \
-                           $E/Service/ExtensionRuntime.swift \
-                           $E/Service/ExtensionNameResolver.swift \
-                           $E/Service/ExtensionWebSocketBridge.swift \
-                           $E/UI/ExtensionAnimatedImage.swift \
-                           $E/UI/ExtensionImage.swift \
-                           $E/UI/ExtensionScreen.swift \
+run SettingsFileTests      Tachy/Features/Settings/Model/*.swift \
+                           Tachy/Features/Settings/Service/SettingsFileMonitor.swift \
+                           Tachy/Features/Settings/Service/SettingsFileRepository.swift \
+                           Tachy/Platform/AppPaths.swift
+run SettingsHistoryTests   Tachy/Features/Settings/SettingsTab.swift \
+                           Tachy/Features/Settings/SettingsHistory.swift \
+                           Tachy/Features/Settings/SettingsAnchor.swift \
+                           Tachy/Features/Settings/SettingsNavigationState.swift \
+                           Tachy/Features/Settings/SettingsSearchCatalog.swift \
                            $L/SearchRelevance.swift \
-                           Tinycast/Platform/Compression/Zlib.swift \
-                           Tinycast/Features/Clipboard/Model/ColorValue.swift \
-                           Tinycast/Features/Clipboard/Model/ColorSpaces.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run SettingsHistoryTests   Tinycast/Features/Settings/SettingsTab.swift \
-                           Tinycast/Features/Settings/SettingsHistory.swift \
-                           Tinycast/Features/Settings/SettingsAnchor.swift \
-                           Tinycast/Features/Settings/SettingsNavigationState.swift \
-                           Tinycast/Features/Settings/SettingsSearchCatalog.swift \
-                           $L/SearchRelevance.swift \
-                           Tinycast/Platform/LocalizedResource.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run UpdatesTests           Tinycast/Features/Updates/Model/*.swift \
-                           Tinycast/Features/Updates/Service/BundleSignature.swift \
-                           Tinycast/Features/Updates/Service/UpdateSignature.swift
-run UpdateCheckTests       Tinycast/Features/Updates/Model/*.swift \
-                           Tinycast/Features/Updates/Service/UpdateCheckStore.swift \
-                           Tinycast/Platform/AppPaths.swift
-run SupportTests           Tinycast/Features/Support/Model/*.swift
-run AIProviderTests        Tinycast/Features/Settings/AppSettingsKey.swift \
-                           Tinycast/Features/AI/Model/*.swift \
-                           Tinycast/Features/AI/Settings/AISettingsStore.swift \
-                           Tinycast/Features/AI/Service/CodexAppServerClient.swift \
-                           Tinycast/Features/AI/Service/InstalledAIProbe.swift \
-                           Tinycast/Platform/ExecutableLocator.swift Tinycast/Platform/ProcessExit.swift
-run PlanUsageTests         Tinycast/Features/Settings/AppSettingsKey.swift \
-                           Tinycast/Features/AI/Model/*.swift \
-                           Tinycast/Features/AI/Service/PlanUsageMonitor.swift \
-                           Tinycast/Platform/NotificationToken.swift
-run OpenCodeMCPTests       Tinycast/Features/AI/Model/*.swift \
-                           Tinycast/Platform/ExecutableLocator.swift Tinycast/Platform/ProcessExit.swift \
-                           Tinycast/Features/AI/Service/AIProvider.swift \
-                           Tinycast/Features/AI/Service/AIToolLoopProvider.swift \
-                           Tinycast/Features/AI/Service/InstalledCLIProvider.swift \
-                           Tinycast/Features/AI/Service/OpenCodeMCPBridge.swift
-run AIChatTests            Tinycast/Features/AI/Model/AIRequest.swift \
-                           Tinycast/Features/AI/Model/AIConnection.swift \
-                           Tinycast/Features/AI/Model/AIConversationOpenPolicy.swift \
-                           Tinycast/Features/AI/Model/AppleIntelligence.swift \
-                           Tinycast/Features/AI/Model/AIAttachmentPolicy.swift \
-                           Tinycast/Features/AI/Model/AIRetention.swift \
-                           Tinycast/Features/AI/Model/AITool.swift \
-                           Tinycast/Features/AI/Model/JSONValue.swift \
-                           Tinycast/Features/AI/Model/ChatMessage.swift \
-                           Tinycast/Features/AI/Model/ChatSession.swift \
-                           Tinycast/Features/AI/Model/ChatPreset.swift \
-                           Tinycast/Features/AI/Model/ChatChoices.swift \
-                           Tinycast/Features/AI/Model/ChatReferences.swift \
-                           Tinycast/Features/AI/Model/ChatTitle.swift \
-                           Tinycast/Features/AI/Model/ChatFind.swift \
-                           Tinycast/Features/AI/Model/ChatCitations.swift \
-                           Tinycast/Features/AI/Model/ChatToolScope.swift \
-                           Tinycast/Features/AI/Model/MarkdownBlock.swift \
-                           Tinycast/Features/AI/Model/MarkdownMath.swift \
-                           Tinycast/Features/AI/Model/MathFormula.swift \
-                           Tinycast/Features/AI/Model/MathNode.swift \
-                           Tinycast/Features/AI/Model/MathSymbolCatalog.swift \
-                           Tinycast/Features/AI/Service/AIProvider.swift \
-                           Tinycast/Features/AI/Service/ChatHistoryStore.swift \
-                           Tinycast/Features/AI/Model/ChatSyncPayload.swift \
-                           Tinycast/Features/AI/Service/AIToolLoopProvider.swift \
-                           Tinycast/Features/AI/UI/AIChatState.swift \
-                           Tinycast/Features/AI/UI/AIChatSurfacesState.swift \
-                           Tinycast/Features/AI/UI/ChatFindState.swift
-run AIResponsesTests       Tinycast/Features/AI/Model/AIConnection.swift \
-                           Tinycast/Features/AI/Model/AppleIntelligence.swift \
-                           Tinycast/Features/AI/Model/AIModelDiscovery.swift \
-                           Tinycast/Features/AI/Model/AIRequest.swift \
-                           Tinycast/Features/AI/Model/AIRequestBody.swift \
-                           Tinycast/Features/AI/Model/AIStreamDecoder.swift \
-                           Tinycast/Features/AI/Model/AIResponsesDecoder.swift \
-                           Tinycast/Features/AI/Model/ChatReferences.swift \
-                           Tinycast/Features/AI/Model/AIThinkTagDecoder.swift \
-                           Tinycast/Features/AI/Model/AIProviderFailure.swift \
-                           Tinycast/Features/AI/Model/AITool.swift \
-                           Tinycast/Features/AI/Model/JSONValue.swift \
-                           Tinycast/Features/AI/Service/AIProvider.swift \
-                           Tinycast/Features/AI/Service/AIToolLoopProvider.swift
-run ChatMarkdownTests      Tinycast/Platform/Appearance.swift \
-                           Tinycast/DesignSystem/Theme.swift \
-                           Tinycast/Platform/Images/SystemIconTheme.swift \
-                           Tinycast/DesignSystem/InterfaceMetrics.swift \
-                           Tinycast/Features/Settings/InterfaceSize.swift \
-                           Tinycast/Features/AI/Model/AIRequest.swift \
-                           Tinycast/Features/AI/Model/AITool.swift \
-                           Tinycast/Features/AI/Model/JSONValue.swift \
-                           Tinycast/Features/AI/Model/ChatMessage.swift \
-                           Tinycast/Features/AI/Model/ChatChoices.swift \
-                           Tinycast/Features/AI/Model/ChatReferences.swift \
-                           Tinycast/Features/AI/Model/ChatCitations.swift \
-                           Tinycast/Features/AI/Model/ChatFind.swift \
-                           Tinycast/Features/AI/Model/MarkdownBlock.swift \
-                           Tinycast/Features/AI/Model/MarkdownMath.swift \
-                           Tinycast/Features/AI/Model/MathFormula.swift \
-                           Tinycast/Features/AI/Model/MathNode.swift \
-                           Tinycast/Features/AI/Model/MathSymbolCatalog.swift \
-                           Tinycast/Features/AI/Model/SyntaxGrammar.swift \
-                           Tinycast/Features/AI/Model/SyntaxHighlighter.swift \
-                           Tinycast/Features/AI/Model/SyntaxStructuredLexers.swift \
-                           Tinycast/Features/AI/UI/ChatTextHighlight.swift \
-                           Tinycast/Features/AI/UI/ChatMarkdownRenderer.swift \
-                           Tinycast/Features/AI/UI/MathAttachmentCell.swift \
-                           Tinycast/Features/AI/UI/MathBox.swift \
-                           Tinycast/Features/AI/UI/MathFont.swift \
-                           Tinycast/Features/AI/UI/MathLayoutEngine.swift \
-                           Tinycast/DesignSystem/IconTint.swift
-run SyntaxHighlightTests   Tinycast/Features/AI/Model/SyntaxGrammar.swift \
-                           Tinycast/Features/AI/Model/SyntaxHighlighter.swift \
-                           Tinycast/Features/AI/Model/SyntaxStructuredLexers.swift
-run MCPTests               Tinycast/Features/Settings/AppSettingsKey.swift \
-                           Tinycast/Features/AI/Model/AIConnection.swift \
-                           Tinycast/Features/AI/Model/AppleIntelligence.swift \
-                           Tinycast/Features/AI/Model/AITool.swift \
-                           Tinycast/Features/AI/Model/AIToolServer.swift \
-                           Tinycast/Features/AI/Model/JSONValue.swift \
-                           Tinycast/Features/MCP/Model/*.swift \
-                           Tinycast/Features/MCP/Settings/MCPSettingsStore.swift
-run -O TextDiffTests       Tinycast/Features/QuickActions/Model/TextDiffEngine.swift
-run index TextDiffPerformanceTests Tinycast/Features/QuickActions/Model/TextDiffEngine.swift
-run QuickActionTests       Tinycast/Features/Settings/AppSettingsKey.swift \
-                           Tinycast/Features/AI/Model/AIConnection.swift \
-                           Tinycast/Features/AI/Model/AppleIntelligence.swift \
-                           Tinycast/Features/AI/Model/ChatGPTSubscription.swift \
-                           Tinycast/Features/AI/Model/InstalledAI.swift \
-                           Tinycast/Features/QuickActions/Model/BuiltInQuickAction.swift \
-                           Tinycast/Features/QuickActions/Model/CustomQuickAction.swift \
-                           Tinycast/Features/QuickActions/Model/CustomQuickActionStore.swift \
-                           Tinycast/Features/QuickActions/Model/QuickAction.swift \
-                           Tinycast/Features/QuickActions/Model/QuickActionFailure.swift \
-                           Tinycast/Features/QuickActions/Model/QuickActionPrompt.swift \
-                           Tinycast/Features/QuickActions/Model/QuickActionSettings.swift \
-                           Tinycast/Features/QuickActions/Settings/QuickActionSettingsStore.swift \
-                           Tinycast/Platform/LocalizedResource.swift
-run AppleIntelligenceTests Tinycast/Features/Settings/AppSettingsKey.swift \
-                           Tinycast/Features/AI/Model/*.swift \
-                           Tinycast/Features/AI/Service/AIProvider.swift \
-                           Tinycast/Features/AI/Service/AppleIntelligenceProvider.swift
-run MCPOAuthTests          Tinycast/Platform/ExecutableLocator.swift \
-                           Tinycast/Platform/ProcessExit.swift \
-                           Tinycast/Platform/KeychainSecretStore.swift \
-                           Tinycast/Features/Settings/AppSettingsKey.swift \
-                           Tinycast/Features/AI/Model/AIConnection.swift \
-                           Tinycast/Features/AI/Model/AppleIntelligence.swift \
-                           Tinycast/Features/AI/Model/AITool.swift \
-                           Tinycast/Features/AI/Model/AIToolServer.swift \
-                           Tinycast/Features/AI/Model/AIStreamDecoder.swift \
-                           Tinycast/Features/AI/Model/AIResponsesDecoder.swift \
-                           Tinycast/Features/AI/Model/ChatReferences.swift \
-                           Tinycast/Features/AI/Model/AIProviderFailure.swift \
-                           Tinycast/Features/AI/Model/AIThinkTagDecoder.swift \
-                           Tinycast/Features/AI/Model/AIRequest.swift \
-                           Tinycast/Features/AI/Model/JSONValue.swift \
-                           Tinycast/Features/MCP/Model/*.swift \
-                           Tinycast/Features/MCP/Service/*.swift $SYNC
-run slow MCPStdioTests     Tinycast/Platform/ExecutableLocator.swift \
-                           Tinycast/Platform/ProcessExit.swift \
-                           Tinycast/Platform/KeychainSecretStore.swift \
-                           Tinycast/Features/Settings/AppSettingsKey.swift \
-                           Tinycast/Features/AI/Model/AIConnection.swift \
-                           Tinycast/Features/AI/Model/AppleIntelligence.swift \
-                           Tinycast/Features/AI/Model/AITool.swift \
-                           Tinycast/Features/AI/Model/AIToolServer.swift \
-                           Tinycast/Features/AI/Model/AIStreamDecoder.swift \
-                           Tinycast/Features/AI/Model/AIResponsesDecoder.swift \
-                           Tinycast/Features/AI/Model/ChatReferences.swift \
-                           Tinycast/Features/AI/Model/AIProviderFailure.swift \
-                           Tinycast/Features/AI/Model/AIThinkTagDecoder.swift \
-                           Tinycast/Features/AI/Model/AIRequest.swift \
-                           Tinycast/Features/AI/Model/JSONValue.swift \
-                           Tinycast/Features/MCP/Model/*.swift \
-                           Tinycast/Features/MCP/Service/*.swift $SYNC
+                           Tachy/Platform/LocalizedResource.swift \
+                           Tachy/DesignSystem/IconTint.swift
+run AIProviderTests        Tachy/Features/Settings/AppSettingsKey.swift \
+                           Tachy/Features/AI/Model/*.swift \
+                           Tachy/Features/AI/Settings/AISettingsStore.swift
+run AIChatTests            Tachy/Features/AI/Model/AIRequest.swift \
+                           Tachy/Features/AI/Model/AIConnection.swift \
+                           Tachy/Features/AI/Model/AIEndpointPolicy.swift \
+                           Tachy/Features/AI/Model/AIConversationOpenPolicy.swift \
+                           Tachy/Features/AI/Model/AppleIntelligence.swift \
+                           Tachy/Features/AI/Model/AIAttachmentPolicy.swift \
+                           Tachy/Features/AI/Model/AIRetention.swift \
+                           Tachy/Features/AI/Model/ChatMessage.swift \
+                           Tachy/Features/AI/Model/ChatSession.swift \
+                           Tachy/Features/AI/Model/ChatPreset.swift \
+                           Tachy/Features/AI/Model/ChatChoices.swift \
+                           Tachy/Features/AI/Model/ChatReferences.swift \
+                           Tachy/Features/AI/Model/ChatTitle.swift \
+                           Tachy/Features/AI/Model/ChatFind.swift \
+                           Tachy/Features/AI/Model/ChatCitations.swift \
+                           Tachy/Features/AI/Model/MarkdownBlock.swift \
+                           Tachy/Features/AI/Model/MarkdownMath.swift \
+                           Tachy/Features/AI/Model/MathFormula.swift \
+                           Tachy/Features/AI/Model/MathNode.swift \
+                           Tachy/Features/AI/Model/MathSymbolCatalog.swift \
+                           Tachy/Features/AI/Service/AIProvider.swift \
+                           Tachy/Features/AI/Service/ChatHistoryStore.swift \
+                           Tachy/Features/AI/UI/AIChatState.swift \
+                           Tachy/Features/AI/UI/AIChatSurfacesState.swift \
+                           Tachy/Features/AI/UI/ChatFindState.swift
+run AIResponsesTests       Tachy/Features/AI/Model/AIConnection.swift \
+                           Tachy/Features/AI/Model/AIEndpointPolicy.swift \
+                           Tachy/Features/AI/Model/AppleIntelligence.swift \
+                           Tachy/Features/AI/Model/AIModelDiscovery.swift \
+                           Tachy/Features/AI/Model/AIRequest.swift \
+                           Tachy/Features/AI/Model/AIRequestBody.swift \
+                           Tachy/Features/AI/Model/AIStreamDecoder.swift \
+                           Tachy/Features/AI/Model/AIResponsesDecoder.swift \
+                           Tachy/Features/AI/Model/ChatReferences.swift \
+                           Tachy/Features/AI/Model/AIThinkTagDecoder.swift \
+                           Tachy/Features/AI/Model/AIProviderFailure.swift \
+                           Tachy/Features/AI/Service/AIProvider.swift
+run ChatMarkdownTests      Tachy/Platform/Appearance.swift \
+                           Tachy/DesignSystem/Theme.swift \
+                           Tachy/Platform/Images/SystemIconTheme.swift \
+                           Tachy/DesignSystem/InterfaceMetrics.swift \
+                           Tachy/Features/Settings/InterfaceSize.swift \
+                           Tachy/Features/AI/Model/AIRequest.swift \
+                           Tachy/Features/AI/Model/ChatMessage.swift \
+                           Tachy/Features/AI/Model/ChatChoices.swift \
+                           Tachy/Features/AI/Model/ChatReferences.swift \
+                           Tachy/Features/AI/Model/ChatCitations.swift \
+                           Tachy/Features/AI/Model/ChatFind.swift \
+                           Tachy/Features/AI/Model/MarkdownBlock.swift \
+                           Tachy/Features/AI/Model/MarkdownMath.swift \
+                           Tachy/Features/AI/Model/MathFormula.swift \
+                           Tachy/Features/AI/Model/MathNode.swift \
+                           Tachy/Features/AI/Model/MathSymbolCatalog.swift \
+                           Tachy/Features/AI/Model/SyntaxGrammar.swift \
+                           Tachy/Features/AI/Model/SyntaxHighlighter.swift \
+                           Tachy/Features/AI/Model/SyntaxStructuredLexers.swift \
+                           Tachy/Features/AI/UI/ChatTextHighlight.swift \
+                           Tachy/Features/AI/UI/ChatMarkdownRenderer.swift \
+                           Tachy/Features/AI/Model/ChatLinkPolicy.swift \
+                           Tachy/Features/AI/UI/MathAttachmentCell.swift \
+                           Tachy/Features/AI/UI/MathBox.swift \
+                           Tachy/Features/AI/UI/MathFont.swift \
+                           Tachy/Features/AI/UI/MathLayoutEngine.swift \
+                           Tachy/DesignSystem/IconTint.swift
+run SyntaxHighlightTests   Tachy/Features/AI/Model/SyntaxGrammar.swift \
+                           Tachy/Features/AI/Model/SyntaxHighlighter.swift \
+                           Tachy/Features/AI/Model/SyntaxStructuredLexers.swift
+run -O TextDiffTests       Tachy/Features/QuickActions/Model/TextDiffEngine.swift
+run index TextDiffPerformanceTests Tachy/Features/QuickActions/Model/TextDiffEngine.swift
+run QuickActionTests       Tachy/Features/Settings/AppSettingsKey.swift \
+                           Tachy/Features/AI/Model/AIConnection.swift \
+                           Tachy/Features/AI/Model/AIEndpointPolicy.swift \
+                           Tachy/Features/AI/Model/AppleIntelligence.swift \
+                           Tachy/Features/QuickActions/Model/BuiltInQuickAction.swift \
+                           Tachy/Features/QuickActions/Model/CustomQuickAction.swift \
+                           Tachy/Features/QuickActions/Model/CustomQuickActionStore.swift \
+                           Tachy/Features/QuickActions/Model/QuickAction.swift \
+                           Tachy/Features/QuickActions/Model/QuickActionFailure.swift \
+                           Tachy/Features/QuickActions/Model/QuickActionPrompt.swift \
+                           Tachy/Features/QuickActions/Model/QuickActionSettings.swift \
+                           Tachy/Features/QuickActions/Settings/QuickActionSettingsStore.swift \
+                           Tachy/Platform/LocalizedResource.swift
+run AppleIntelligenceTests Tachy/Features/Settings/AppSettingsKey.swift \
+                           Tachy/Features/AI/Model/*.swift \
+                           Tachy/Features/AI/Service/AIProvider.swift \
+                           Tachy/Features/AI/Service/AppleIntelligenceProvider.swift
 
 if [ "$emit_db" -eq 1 ]; then
     printf ']\n' >> "$DB"
@@ -1043,8 +529,8 @@ if [ "$ran" -eq 0 ]; then
 fi
 
 # `sort -s` is stable, so the slow harnesses lead and everything else keeps its declaration order.
-JOBS="${TINYCAST_TEST_JOBS:-4}"
-export TINYCAST_TEST_TIMEOUT="${TINYCAST_TEST_TIMEOUT:-300}"
+JOBS="${TACHY_TEST_JOBS:-4}"
+export TACHY_TEST_TIMEOUT="${TACHY_TEST_TIMEOUT:-300}"
 started=$SECONDS
 
 # Numbers each result, and names what is still running whenever the output goes quiet.

@@ -2,8 +2,8 @@
 
 ## Invariants
 
-- **`clipboardEnabled` ships on, the only feature switch that does.** Absence of the key therefore
-  has to outrank a stored `false` in `AppSettings.init`, and off means fully off: the poller stops,
+- **`clipboardEnabled` ships off, like every other feature switch.** A history of copies is a store
+  of secrets, so the user turns it on, in onboarding's shortcut page or in Settings. Off means fully off: the poller stops,
   the SQLite file closes, the launcher commands and their shortcuts go, and Tab skips the screen.
   `ClipboardCoordinator.applyEnabled()` is the single place that applies it.
 - **↵, ⌘↵ and ⌃⌘↵ trade places around one setting, and
@@ -17,8 +17,10 @@
 - **Paste as Plain Text writes `ClipboardItem.plainText` and nothing else**: the text itself, or a
   file entry's path without its `public.file-url`. An image has none, so it gets no plain row, a
   plain-text default pastes it as it is, and ⌃⌘↵ on it falls back to ⌘↵ as on every other screen.
-- **Clipboard writes stamp a private `internalType` marker** so the poller skips Tinycast's own writes.
-  If the writer and the poller ever disagree, the app re-captures its own pastes in a loop.
+- **Clipboard writes stamp a private `internalType` marker** so the poller skips Tachy's own writes.
+  If the writer and the poller ever disagree, the app re-captures its own pastes in a loop. A paste
+  (and the text injector's borrowed pasteboard) also stamps `org.nspasteboard.TransientType`, so
+  other clipboard managers skip it; Copy to Clipboard does not, since the user asked for a copy.
 - **Edit Entry rewrites a text entry in place and never adds one.** The id, pin and source app
   stay; saving then copies it as Copy to Clipboard does, marker included, so the poller does not
   record the edit a second time.
@@ -30,16 +32,8 @@
 - **An image capture keeps the generation from its pasteboard poll.** Clear History and store close
   retire it across conversion and file writing; a stale capture inserts nothing and leaves no blob.
 - A database that cannot be opened is deleted and recreated. That is sound because a history is
-  captured rather than authored, and there is no UI for an unavailable clipboard; `QuicklinkStore`
-  deliberately does the opposite. It is **not** a licence to treat the file as disposable: it lives in
-  Application Support precisely because nothing else can put it back. The rebuild sets `wasRebuilt`,
-  so iCloud Sync merges the empty history again instead of deleting it from every Mac.
-- **Rowid order is the history's recency, synced rows included.** `applySynced` writes another
-  Mac's entries on its own connection off the main actor, in one transaction, then moves every row
-  from the earliest arrival on to fresh rowids in time order. Re-indexing FTS is what that costs,
-  about 70 µs a row, which is why it never runs on the main actor; the main connection's busy
-  timeout outlasts it, so a capture waits rather than failing. Anything that fails rolls the batch
-  back and comes back as ids to retry, and a removed row's blob is deleted only after the commit.
+  captured rather than authored, and there is no UI for an unavailable clipboard. It is **not** a licence to treat the file as disposable: it lives in
+  Application Support precisely because nothing else can put it back.
 - **A link or an address is derived from the text, never persisted.** `ClipboardItem.Kind` holds
   only what capture can tell apart on the pasteboard (`text`, `image`, `file`), so improving the
   _classifier_ stays a code change rather than a database migration plus a backfill, while a new
@@ -48,7 +42,7 @@
 - **A `.file` entry references the file where it lies and never copies it.** Its absolute path is
   the `text` column, so the trigram index finds it by name or by folder for free, and `imagePath`
   stays nil, which is what keeps `prune`, `deleteBlob` and `owns` from ever reaching a file
-  Tinycast did not write. `kind` is a plain `TEXT` column, so the case cost no migration; an older
+  Tachy did not write. `kind` is a plain `TEXT` column, so the case cost no migration; an older
   build simply fails to decode the row.
 - **A colour is parsed from the text on demand, never stored.** `ColorValue` is the single parser
   behind the clipboard's swatches and the launcher's colour card, so the two can never disagree
@@ -61,7 +55,7 @@
   captured.
 - **No recognition ever runs in the app process.** `ClipboardTextWorker` spawns one bundled
   `ClipboardTextHelper` per item and reaps it, which is the whole reason Vision's and PDFKit's
-  allocations do not accumulate in Tinycast. The helper is handed a path and answers with text.
+  allocations do not accumulate in Tachy. The helper is handed a path and answers with text.
 
 ## Poll-based capture
 
@@ -72,22 +66,42 @@ sensitive-type guards, which stay unconditional: a secret must never be recorded
 arrives in. A bare screenshot carries no file URL and still falls through to the `.png`/`.tiff`
 branch untouched.
 
+**What is never recorded is one pure decision, `ClipboardCapturePolicy.shouldRecord`**, which
+`ClipboardPolicyTests` pins. It skips a copy carrying any of `org.nspasteboard.ConcealedType`,
+`TransientType`, `AutoGeneratedType` or `com.apple.is-sensitive`; any copy while secure event input
+is on (a password field has the keyboard); and any copy whose frontmost app is on the excluded list.
+That list ships with Keychain Access, Passwords and the common password managers by bundle ID
+(`defaultExcludedApps`), until the user first edits it. The frontmost app is only a guess at the
+source: a manager's menu-bar helper copying while another app is in front is caught by its markers,
+not by the list.
+
 **Rich text is the last resort.** A copy with no file URL, plain text or image, such as a web page's
-HTML-only Clipboard API write, is converted through `NSAttributedString`, RTF before HTML, and
-recorded as a plain text entry. It sits after the image branch because a browser's image copy
-carries an `<img>` fragment beside the pixels. The HTML importer runs WebKit on the main actor, so
-fragments over 256 KB are skipped to bound the stall.
+HTML-only Clipboard API write, is recorded as a plain text entry, RTF before HTML. It sits after the
+image branch because a browser's image copy carries an `<img>` fragment beside the pixels. RTF goes
+through `NSAttributedString(rtf:)`; HTML never goes near `NSAttributedString(html:)`, whose importer
+is WebKit and can fetch an `<img>` or stylesheet (a tracking pixel from a copy, with AI off).
+`HTMLPlainText` is a pure Foundation function instead: it drops tags, comments and the contents of
+`script`, `style`, `template` and `noscript`, decodes common entities, turns block tags into lines
+and collapses whitespace, so nothing can be fetched. Fragments over 256 KB are still skipped, and RTF
+over 2 MB is skipped too (`ClipboardPayloadPolicy.acceptsRichText`).
+
+**Images are sized before they are decoded.** Pasteboard pixels are parsed in this process, the one
+holding Accessibility, so `ClipboardManager.acceptsImage` refuses data over 25 MB or a header
+(read by ImageIO's properties, with no decode) over 40 megapixels, before `NSBitmapImageRep` sees
+it. The store then keeps its owned image blobs under 500 MB in total
+(`ClipboardPayloadPolicy.imageHistoryBudget`): after each image insert, `enforceImageBudget`
+removes the oldest unpinned images until the rest fit. A pin is never evicted.
 
 `ClipboardManager.fileURLs(on:volatileRoots:)` takes both the pasteboard and the roots as
 parameters, so `PasteboardTests` can drive an `NSPasteboard.withUniqueName()` and its own scratch
-tree: a harness that touched `NSPasteboard.general` would land in the reader's own running Tinycast
+tree: a harness that touched `NSPasteboard.general` would land in the reader's own running Tachy
 as a genuine copy. `PasteboardFiles` reads each item's own `public.file-url`, so a copied `http` URL stays a link;
 returns nil rather than an empty array, so the text branch runs; caps a batch at
 `maxCapturedFiles`, so a Finder select-all cannot insert ten thousand rows on one tick; and
 **rejects a file under a volatile root** (`/tmp`, `/var/folders`, `~/Library/Caches`), because an
 app that stages a temp export beside better inline content must keep the inline content. When the
 pasteboard also carries `.png` or `.tiff`, `volatileRoots(on:copiedFrom:)` adds the copying app's own
-`~/Library/Containers/<bundle ID>/`: macOS keeps another app's container closed to Tinycast, so a
+`~/Library/Containers/<bundle ID>/`: macOS keeps another app's container closed to Tachy, so a
 file staged there previews as an icon and goes stale, while its pixels record as an image. A
 container file without pixels, or one copied by another app such as Finder, stays a file. Paths come
 back reversed so the _first_ file copied ends up leading the history. Durability checks stop after
@@ -97,16 +111,16 @@ the cap. The uncapped `PasteboardFiles.urls(on:)` that attachments use is the sa
 limit and no test.
 
 `ClipboardManager` runs a 0.5s `Timer` watching `NSPasteboard.general.changeCount`. To avoid
-re-capturing Tinycast's own writes, every write stamps a private `internalType` marker on the
+re-capturing Tachy's own writes, every write stamps a private `internalType` marker on the
 pasteboard and the poller skips anything carrying it.
 
-A ⌘C Tinycast sends to read a selection can't carry that marker, since the other app writes it.
+A ⌘C Tachy sends to read a selection can't carry that marker, since the other app writes it.
 `pauseCapture()` and `resumeCapture()` bracket that borrow instead: the poller skips every tick in
 between, and the restore's baseline keeps the copy from being recorded once it resumes.
 `TextInjector` refuses a second borrow while one is in flight, so the pause is never nested.
 
 `stop()` is the off switch: it drops the timer and the fast-user-switching observers, and clears the
-`isCapturing` flag that `prepareForTinycastPasteboardMutation` reads, so a paste Tinycast performs
+`isCapturing` flag that `prepareForTachyPasteboardMutation` reads, so a paste Tachy performs
 itself no longer drains the pasteboard into history either.
 
 Existing clips survive being switched off, since a history is captured rather than authored and
@@ -120,9 +134,27 @@ again), so a reader who turns the feature off can still erase what it kept.
 blobs as loose PNG files, all under `~/Library/Application Support/<bundle-id>/`. The newest 1000 rows
 are mirrored in the observable `items` window; FTS search reaches older rows.
 
-**Application Support, not Caches.** `~/Library/Caches` is excluded from Time Machine and the system
-may reclaim it at any time without telling the app, so a history kept there survives neither a restore
-nor a full disk, while the retention setting offers **Forever** and a pin is an explicit act.
+**Application Support, not Caches.** The system may reclaim `~/Library/Caches` at any time without
+telling the app, so a history kept there would not survive a full disk, while the retention setting
+offers **Forever** and a pin is an explicit act.
+Retention defaults to a week (`ClipboardRetention.standard`); a stored choice is kept.
+
+**Owner-only on disk.** `open()` creates (or tightens) the store directory and `images/` to 0700,
+pre-creates `clipboard.sqlite3` as 0600, and SQLite gives the `-wal` and `-shm` files the database's
+mode. Image blobs are written and then chmodded 0600 inside that folder (`writePrivately`), and the
+helper's thumbnail copies are 0600 in a 0700 `.thumbnails/`.
+
+**Out of backups.** `clipboard.sqlite3`, its `-wal` and `-shm`, and `images/` are marked
+`isExcludedFromBackup` when the store opens, so Time Machine keeps no copy that retention or secure
+erase cannot reach. The parent folder is not excluded: it also holds the default snippets folder.
+
+**Deleting erases.** The connection runs `PRAGMA secure_delete=ON`, so a freed cell or page is zeroed,
+and both FTS5 tables have FTS5's own `secure-delete` option, so a deleted row's tokens leave the index
+at once rather than at the next merge. `remove` and a pruning pass that deleted anything checkpoint
+the WAL with `TRUNCATE`, since the WAL still holds the page as it was before the delete. Clear
+History then runs `VACUUM`, rebuilds both external-content FTS indexes (VACUUM may renumber rowids)
+and truncates the WAL again. `ClipboardTests` reads the raw files to check a cleared or removed
+string is gone from all three.
 
 A database that won't open is deleted and recreated (worst case the store degrades to session-only
 in-memory history).
@@ -142,21 +174,19 @@ Copies are made and deleted on one serial `ImageDerivative.queue`, so a copy's d
 copy in flight; the blob itself is still deleted at once. The helper's wait runs on that queue, off
 the cooperative pool, with a 10 s deadline and the caller's cancellation. `load` sweeps copies whose
 blob is gone, which a quit before the queue ran can leave. Copies are keyed by the blob's whole file
-name. An image outside `images/`, such as a Raycast import, never gets copies.
+name. An image outside `images/` never gets copies.
 
-**A backup reads the whole table, not `items`.** `forEachStoredItem(inDatabaseAt:)` is `nonisolated`
-and opens a second connection, because the resident window stops at 1000 rows while the table is
-capped only by age: an export that read `items` would silently drop the rest of someone's history,
-and walking an uncapped table is not main-actor work. That connection is `SQLITE_OPEN_READWRITE`,
-not read-only: a read-only connection to a WAL database still has to create its `-shm` file, and
-fails confusingly when it cannot. It reads in `rowid` order, oldest first, so a streaming
-import rebuilds the same order it exported.
+**An import's dedupe reads the whole table, not `items`.** `forEachStoredItem(inDatabaseAt:)` is
+`nonisolated` and opens a second connection, because the resident window stops at 1000 rows while the
+table is capped only by age, and walking an uncapped table is not main-actor work. That connection is
+`SQLITE_OPEN_READWRITE`, not read-only: a read-only connection to a WAL database still has to create
+its `-shm` file, and fails confusingly when it cannot. It reads in `rowid` order, oldest first.
 
-**A restore streams back the same way.** `importStoredItems(inDatabaseAt:adoptingImagesInto:_:)` is the
+**An import streams in the same way.** `importStoredItems(inDatabaseAt:adoptingImagesInto:_:)` is the
 one insert path a bulk import takes, `importEntries` included: it hashes the existing rows once into a
 dedupe set rather than scanning the table per candidate, holds one transaction, and moves a staged blob
 into `imagesDir` only once the row is known to be new. `adoptingImagesInto` is nil where the paths
-handed in are already the ones to keep, as the Raycast import's are.
+handed in are already the ones to keep.
 
 **The load query is deliberately two indexed branches**, not one `pinned_at IS NOT NULL OR rowid >= ?`.
 It fetches every pinned row plus the newest `memoryWindow` unpinned ones, keyed off the floor rowid
@@ -181,8 +211,7 @@ capture-time pruning from hitching.
 
 ## Image and PDF text search
 
-**Search text in images and PDFs is off by default.** The per-machine switch is excluded from
-settings backups. A cold disabled launch creates no OCR schema, indexer, search task or Vision request,
+**Search text in images and PDFs is off by default.** A cold disabled launch creates no OCR schema, indexer, search task or Vision request,
 and loads no extracted strings. Existing derived data stays on disk when disabled and is reused on
 reenabling; deletion and retention still remove it with its original item.
 
@@ -224,8 +253,7 @@ query or filter, palette dismissal, disabling, and any history mutation cancel w
 obsolete, and a request identity keeps a late answer from publishing. Publication follows the
 selected item by UUID; pinning and promoting keep the matches already on screen while it refreshes.
 Clearing or reloading rotates the extraction generation, and the insert selects its row rather than
-naming it, so it cannot recreate a deleted entry. Backups stream the original fields and never load
-OCR metadata.
+naming it, so it cannot recreate a deleted entry.
 
 Work is bounded: files up to 32 MB, the first 64 PDF pages, a 4,194,304-pixel bitmap budget with a
 4096-pixel maximum edge, and 32 KB of UTF-8 text per item. An empty, unsupported, oversized or
@@ -238,8 +266,7 @@ are recognized in full-width 2048-pixel strips overlapping by 256 pixels, with V
 minimum text-height cutoff disabled so it cannot discard small text on a tall screenshot or page.
 Strips never split a line across columns, and each keeps only the lines centred in its half of an
 overlap, so a line is read once and the text keeps its reading order. A referenced file is read once
-when it is indexed; editing it later does not refresh the historical search text. Backups carry the
-original content and references, and a restored entry is recognized again.
+when it is indexed; editing it later does not refresh the historical search text.
 
 ## Copy Text from an image
 
@@ -272,7 +299,7 @@ paste.
 
 ## Edit an entry
 
-**Edit Entry** (⌘E, or its ⌘K row) opens a `.text` entry in a Tinycast dialog over the dimmed
+**Edit Entry** (⌘E, or its ⌘K row) opens a `.text` entry in a Tachy dialog over the dimmed
 palette. A file entry never offers it, because its text is a path and rewriting it would repoint
 the row. `ClipboardEditField` is the dialog's accessory: a code-mode `FormTextArea`, since smart
 quotes or autocorrect would corrupt a token, at a fixed height that scrolls rather than grows the
@@ -340,8 +367,7 @@ with a card the way the calculator does.
 `ColorValue` (`Model/`, Foundation-only) is that parser. It takes the CSS spellings people copy
 (the four hex lengths, plus `rgb()`/`hsl()`/`oklch()` and their alpha forms in both the comma
 and CSS4 space-and-slash syntax) and stores **sRGB components**, so every notation derives from
-one source rather than a second parser that can drift from it. An extension's tints and grid
-swatches read the same parser, which is how a colour picker's `oklch()` swatch draws as its colour.
+one source rather than a second parser that can drift from it.
 
 **A colour is rejected rather than approximated**, because a wrong swatch filed under Colors Only
 is worse than none. An HSL channel must carry its `%`, or `hsl(120, 100, 50)` clamps to white.
@@ -439,12 +465,13 @@ at launch.
 
 ## Referenced files
 
-A file copied in Finder is recorded as a reference, never as a copy: Tinycast writes nothing to
+A file copied in Finder is recorded as a reference, never as a copy: Tachy writes nothing to
 disk for it, and the row's path points at the original wherever it lies. That is the whole reason
 `imagePath` stays nil for a `.file` row: `owns()` is the one ownership rule, and a path it never
 sees can never be deleted by `deleteBlob` or a retention cut. `ClipboardTests`'s
 `referencedFilesOutliveTheirRows` is the case that pins it, across `remove`, a retention cut and
-Clear History alike.
+Clear History alike. `owns()` compares standardized path components, not a string prefix, so a
+stored `images/../../x` climbs out and is never deleted (`onlyFilesInsideTheImagesFolderAreOwned`).
 
 **Pasting writes two flavours.** `public.file-url` so Finder, Mail and anything file-taking receive
 the _file_, and `.string` carrying the **path**, deliberately not Finder's own choice of the name,
@@ -480,29 +507,24 @@ of a 359 pt content area, and the overflow pushed the bottom bar out and the pan
 preview kind already shrinks (an image scales to fit, text scrolls), so the player does too, and only
 its maximum is a token.
 
-**A backup carries the path, never the bytes.** `BackupClipboardItem.file` exports `text` and no
-blob, a file already gone at export time is counted missing, and a restore drops a row whose path
-does not exist on this Mac, the same thing the Raycast import already does for an image path.
-Carrying file bytes would make a backup unbounded and defeat the point of referencing in place.
-
 ## Dragging out
 
 Every row is a drag source, so reaching another app costs one gesture instead of Reveal in Finder and
 a second drag. The press and the session are `onRowClick`'s `drag:` in
-`DesignSystem/Interaction/RowClick.swift`, shared with [File Search](file-search.md#dragging-out) and
+`DesignSystem/Interaction/RowClick.swift`, shared with
 the launcher's [application rows](launcher.md#dragging-an-application-out); `ClipDrag.swift` is only
 what a clip hands over. `ClipboardItem.dragPayload` says in what flavour: the file URL
 for an image or a referenced file, a URL and its text for a link, plain text for the rest. It is
 derived and never persisted, like `textForm` beside it, and `textForm` stays the one answer to
 whether an entry is a link, so the drag and the type filter cannot disagree.
-`QuicklinkDestination.detect` builds the URL rather than a second parser.
+`LinkDestination.detect` builds the URL rather than a second parser.
 
 **Copy, always. That is why the drag is AppKit and not `onDrag`.** `imagesDir` lives in Application
 Support, on the boot volume, which is the same volume as almost every drop target. A file-URL drag
 there defaults to a move, and a move carries the blob out of the history and strands its row. Only
 an `NSDraggingSource` can answer `sourceOperationMaskFor`, and `RowPressView` answers `.copy` for
 every context. SwiftUI's `onDrag` takes an `NSItemProvider` and nothing else. A `.file` row is
-copy-only for the reverse reason: the path is the user's own file, and Tinycast must not move it.
+copy-only for the reverse reason: the path is the user's own file, and Tachy must not move it.
 
 **It claims mouse-down, like `WindowDragHandle` does, because the hosting view eats the click
 first.** The overlay owns the whole press: select on the way down, activate on a double click, and
@@ -537,7 +559,7 @@ entry (text, image or file) into `PaletteCoordinator.targetApp` through `Paster.
 ⌘V goes to that app's pid, and nothing is activated or promoted. An image or file gone from disk
 writes nothing, so the same press moves on to the next entry.
 
-**A press drains the poller before it writes**, through `prepareForTinycastPasteboardMutation`. A
+**A press drains the poller before it writes**, through `prepareForTachyPasteboardMutation`. A
 copy made inside the 0.5s poll interval would otherwise be overwritten unrecorded, and the walk
 would start one entry too old.
 
@@ -545,7 +567,7 @@ would start one entry too old.
 user copied since, and a pause of `PasteSequence.idleTimeout` (60s) since the last paste does the
 same; either starts the walk over from the newest entry. Past the oldest entry a press shows
 **Nothing left to paste** rather than wrapping. The pasteboard keeps the last entry pasted, as after
-any other Tinycast paste.
+any other Tachy paste.
 
 **A press within `PasteSequence.settleInterval` (0.25s) of the last paste is dropped, not queued.**
 `pasteInPlace` writes the pasteboard at once and posts ⌘V 50ms later, and the target reads the

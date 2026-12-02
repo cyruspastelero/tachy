@@ -1,12 +1,11 @@
 #!/usr/bin/env node
-// Generate Tinycast/Features/Calculator/Model/CurrencyData.generated.swift.
+// Generate Tachy/Features/Calculator/Model/CurrencyData.generated.swift.
 //
-// Usage: node Scripts/gen-currencies.js [rates.json cldr-currencies.json cldr-currency-data.json]
-// Downloads the sources when paths aren't given. Run occasionally, commit the output.
+// Usage: node Scripts/gen-currencies.js rates.json [cldr-currencies.json cldr-currency-data.json]
+// rates.json is required: Tachy runs no rate server. CLDR files download when not given.
 //
 // Three sources, joined on the ISO code:
-//   - The fiat rate feed decides *which* currencies exist — the same feed CurrencyRateStore pulls
-//     rates from, so the table can never list a currency the app can't price.
+//   - The fiat rate feed decides *which* currencies exist, so the table lists only codes still quoted.
 //   - CLDR's supplemental currency data decides which of those are still *in use*. The feed carries
 //     no retirement dates and happily quotes codes their countries abandoned years ago.
 //   - CLDR's `en` numbers data decides what humans *call* them: display name, currency sign, and the
@@ -21,7 +20,6 @@
 const fs = require("fs");
 const path = require("path");
 
-const RATES = "https://tinycast.dev/api/v1/currencies";
 const CLDR = "https://raw.githubusercontent.com/unicode-org/cldr-json/main/cldr-json";
 const CLDR_NAMES = `${CLDR}/cldr-numbers-full/main/en/currencies.json`;
 const CLDR_CURRENCY_DATA = `${CLDR}/cldr-core/supplemental/currencyData.json`;
@@ -94,7 +92,8 @@ function inUse(currencyData) {
 }
 
 async function main() {
-  const feed = await load(RATES, process.argv[2]);
+  if (!process.argv[2]) throw new Error("pass a rates.json file: Tachy runs no rate server");
+  const feed = await load(null, process.argv[2]);
   const cldr = await load(CLDR_NAMES, process.argv[3]);
   const supplemental = await load(CLDR_CURRENCY_DATA, process.argv[4]);
   const base = feed?.source;
@@ -155,7 +154,7 @@ async function main() {
   for (const [sign, code] of unambiguous(narrowClaims)) if (!signs.has(sign)) signs.set(sign, code);
   const aliases = unambiguous(wordClaims);
 
-  const out = path.resolve(__dirname, "..", "Tinycast/Features/Calculator/Model/CurrencyData.generated.swift");
+  const out = path.resolve(__dirname, "..", "Tachy/Features/Calculator/Model/CurrencyData.generated.swift");
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(
     out,

@@ -1,6 +1,6 @@
 # Development
 
-The local loop: set up, build, run, regenerate. Shipping a build is [release.md](release.md);
+The local loop: set up, build, run, regenerate. Packaging a build is [release.md](release.md);
 verifying a change is [testing.md](testing.md).
 
 ## Requirements
@@ -14,12 +14,9 @@ verifying a change is [testing.md](testing.md).
 
 ## First-time setup
 
-Create the `Tinycast Self-Signed` code-signing identity once. Builds sign with it, which is what keeps
+Create the `Tachy Self-Signed` code-signing identity once. Builds sign with it, which is what keeps
 macOS from forgetting the Accessibility grant on every rebuild. Follow **[signing.md](signing.md) §1**,
 a few `openssl`/`security` commands.
-
-Working on iCloud Sync needs the team's Apple Development signing instead; see
-[signing.md](signing.md#icloud-sync). Without it everything else builds and runs as before.
 
 That is the whole required setup. Editor configuration is personal and the repo does not prescribe it;
 the section below is a note for anyone who wants it, not a step.
@@ -27,41 +24,35 @@ the section below is a note for anyone who wants it, not a step.
 ## Build & run
 
 ```sh
-open Tinycast.xcodeproj    # then ⌘R
+open Tachy.xcodeproj    # then ⌘R
 ```
 
 Or from the command line:
 
 ```sh
-xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug build
+xcodebuild -project Tachy.xcodeproj -scheme Tachy -configuration Debug build
 ```
 
 `xcodebuild` uses whatever `xcode-select` points at; if that's the Command Line Tools rather than
 Xcode, prefix with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` (the SwiftUI
 `@State`/`@FocusState` macros need Xcode's macOS platform).
 
-`Tinycast.xcodeproj` is committed and generated from `project.yml` via XcodeGen. After changing
+`Tachy.xcodeproj` is committed and generated from `project.yml` via XcodeGen. After changing
 project settings in `project.yml`, run `xcodegen generate` and commit the result. There is no
 `Package.swift`, and `Bundle.module` must never be used.
 
 The app target builds and embeds `ClipboardTextHelper` under `Contents/Helpers`, signing it on copy.
 Build the app scheme to include it; copying only the main executable omits OCR support. The helper's
-executable name stays fixed even when release builds override the app's product name for a channel.
-
-Dictation similarly embeds its Swift/Core ML helper, named `Tinycast Dev Dictation` in Debug and
-`Tinycast Dictation` in Release, in an accessory `.app` bundle without a bundled icon. Model weights
-download on demand; none are app resources.
+executable name is pinned, so it stays fixed if the app's product name is overridden.
 
 ### The dev channel
 
-Debug builds are a separate channel: **`Tinycast Dev.app`**, bundle id `com.abueammar.tinycast.dev`.
+Debug builds are a separate channel: **`Tachy Dev.app`**, bundle id `ph.pastelero.tachy.dev`.
 Every persisted thing is keyed by bundle id: `~/Library/Preferences/<id>.plist` (settings and hotkey
-bindings), `~/Library/Application Support/<id>/` (the onboarding marker, Notes, snippets, quicklinks,
-clipboard history, calculator history, launch ranking and frequent emoji; Notes and snippets unless
-a folder is chosen),
-`~/Library/Caches/<id>/` (exchange rates, the update check, staged downloads), the opt-in
-`~/.config/tinycast-dev/settings.json` (`tinycast` on stable), the `tinycast-dev://` link scheme
-(`tinycast://` on stable), the `SMAppService`
+bindings), `~/Library/Application Support/<id>/` (the onboarding marker, snippets,
+clipboard history, calculator history and launch ranking; snippets unless
+a folder is chosen), the opt-in
+`~/.config/tachy-dev/settings.json` (`tachy` on stable), the `SMAppService`
 login item, and the Accessibility / Input Monitoring (TCC) grants, so a local build can neither read
 nor clobber an installed app's state, and both run side by side.
 
@@ -73,7 +64,7 @@ Consequences worth knowing:
 
 - The dev build asks for Accessibility on its own the first time, and starts with **no** hotkeys bound
   and onboarding unseen. Grant and bind once; it persists across rebuilds, because the fixed build path
-  and the `Tinycast Self-Signed` identity keep the TCC grant alive.
+  and the `Tachy Self-Signed` identity keep the TCC grant alive.
 - Don't bind the same global hotkey in both; whichever registered first wins.
 - The Hyper Key's Caps Lock remap lives on the keyboards, which are **shared, not per-bundle**:
   enable Hyper in one build at a time so their keyboard owners do not compete. An identical mapping
@@ -83,7 +74,7 @@ Consequences worth knowing:
 
 Settings runs as a second instance of the app, started with `--role=settings` and linked to the main app
 over its stdin and stdout, so it cannot be launched on its own. Open Settings, then attach Xcode's
-debugger to that process (Debug › Attach to Process, the `Tinycast Dev` entry whose arguments name the
+debugger to that process (Debug › Attach to Process, the `Tachy Dev` entry whose arguments name the
 role). See [architecture.md](architecture.md#the-settings-process).
 
 ## Editor
@@ -97,14 +88,14 @@ and the flag database:
 
 ```sh
 brew install xcode-build-server
-xcodebuild -project Tinycast.xcodeproj -scheme Tinycast -configuration Debug \
-    -derivedDataPath build/DerivedData build 2>&1 | tee /tmp/tinycast-build.log
-./Scripts/sync-lsp.sh /tmp/tinycast-build.log
+xcodebuild -project Tachy.xcodeproj -scheme Tachy -configuration Debug \
+    -derivedDataPath build/DerivedData build 2>&1 | tee /tmp/tachy-build.log
+./Scripts/sync-lsp.sh /tmp/tachy-build.log
 ```
 
 Both files are git-ignored because they embed absolute paths, and `sourcekit-lsp` looks for
 `buildServer.json` at the workspace root by name, so it cannot live in a subfolder. After this the
-**Build Tinycast.app (debug)** task (⌘⇧B) and **F5** re-run the script on every build, so new and
+**Build Tachy.app (debug)** task (⌘⇧B) and **F5** re-run the script on every build, so new and
 renamed files keep resolving.
 
 **Do not run `xcode-build-server config`.** It writes `kind: xcode`, and in that mode the server ignores
@@ -171,7 +162,7 @@ To see a language without changing the setting, launch the Debug build with
 ## Formatting
 
 ```sh
-./Scripts/format.sh            # format Tinycast/ and Tests/ in place
+./Scripts/format.sh            # format Tachy/ and Tests/ in place
 ./Scripts/format.sh --check    # report what would change, write nothing (exit 1 if any)
 ```
 
@@ -180,7 +171,7 @@ and this script cannot disagree. `.swift-format` at the repo root tunes it to th
 stock config defaults to 2-space indent and rewrites all 200 files.
 
 Every `*.generated.swift` file is excluded: formatting one is hand-editing it, and the next
-`node Scripts/gen-emoji.js` would revert it. swift-format also refuses any file that does not parse, so
+`node Scripts/gen-currencies.js` would revert it. swift-format also refuses any file that does not parse, so
 a failure from either command is a syntax error rather than a tooling problem, and it is why ⌘S looks
 like it does nothing while a file is mid-edit with unbalanced braces.
 The two protected scrolling primitives, `EdgeDissolve.swift` and `ThinScrollbar.swift`, are also excluded.
@@ -193,35 +184,29 @@ formatter**, on measured evidence. Formatting is
 Xcode's re-indent (⌃I), as it always has been. Two consequences worth knowing:
 
 - `empty_count` is **disabled**, and `isEmpty`-style rewrites are unsafe here generally:
-  `LauncherRankingRecord` and `PaletteRowIndex` have a `count` that is a hit count, not a collection
-  count. A rule that rewrites `count > 0` to `!isEmpty` on them does not compile.
+  `PaletteRowIndex` has a `count` that is a row total, not a collection count. A rule that rewrites
+  `count > 0` to `!isEmpty` on it does not compile.
 - `force_try` is an error; `force_cast` only warns, because the AX and AppKit bridges have four
   legitimate ones.
 
-Errors block, warnings do not. No CI runs this script, so run it locally before you open a
+Errors block, warnings do not. CI does not run this script, so run it locally before you open a
 PR.
 
 ## Generated data
 
-Three Swift files are emitted by scripts and must never be hand-edited. Each downloads its source, so
-run them online, then commit the result:
+Two Swift files are emitted by scripts and must never be hand-edited. Each downloads its CLDR or IANA
+source unless given a local copy, then commit the result. `gen-currencies.js` also needs a rates feed
+file as its first argument, since Tachy runs no rate server:
 
 ```sh
-node Scripts/gen-emoji.js            # -> Tinycast/Features/Emoji/Model/EmojiData.generated.swift
-                                     #    + Tinycast/Resources/EmojiKeywords/<language>.txt
-node Scripts/gen-currencies.js       # -> Tinycast/Features/Calculator/Model/CurrencyData.generated.swift
-node Scripts/gen-countries.js        # -> Tinycast/Features/Calculator/Model/CountryZoneData.generated.swift
+node Scripts/gen-currencies.js rates.json   # -> Tachy/Features/Calculator/Model/CurrencyData.generated.swift
+node Scripts/gen-countries.js              # -> Tachy/Features/Calculator/Model/CountryZoneData.generated.swift
 ```
-
-`gen-emoji.js` also writes one CLDR keyword pack per language in its `KEYWORD_LOCALES`; adding a
-language is one line there. Pass a directory to keep the downloads between runs:
-`node Scripts/gen-emoji.js /tmp/emoji-sources`.
 
 `gen-countries.js` joins IANA's `zone.tab` with CLDR's `en` territory names on the ISO 3166 code. Re-run
 it when IANA adds or moves a country's zone; see [calculator.md](features/calculator.md#time-zones).
 
-`gen-currencies.js` joins three sources on the ISO code: the **fiat rate feed**'s own quote list (the
-same feed `CurrencyRateStore` fetches rates from, so the table and the rate source cannot drift apart),
+`gen-currencies.js` joins three sources on the ISO code: the **fiat rate feed** file's own quote list,
 **Unicode CLDR**'s `en` currency data, which supplies display names, signs and the singular/plural
 noun, and **CLDR's supplemental currency data**, which says which codes are still spent anywhere. That
 last one is not optional: the feed carries no retirement metadata and quotes codes their countries
@@ -230,6 +215,6 @@ host's `Intl`, whose output shifts with the local ICU version and would make the
 
 Only unambiguous data is emitted. Anything two currencies claim (`dollars`, `pounds`, `krona`) is
 left out and decided by hand in `CalcCurrency.contested`. The crypto tickers aren't generated at all:
-they have no external source of truth, so `CalcCurrency.crypto` is hand-written, and that same list is
-the set of symbols the fetch asks for. Re-run the script when a currency is added or retired; nothing
-breaks in the meantime, since an unquoted code just reports "no exchange rate".
+they have no external source of truth, so `CalcCurrency.crypto` is hand-written. The table only names
+currencies: the calculator fetches no rates and converts nothing. Re-run the script when a currency is
+added or retired; nothing breaks in the meantime, since an unknown code is just not recognized.

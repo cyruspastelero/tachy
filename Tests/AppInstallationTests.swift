@@ -24,16 +24,16 @@ struct AppInstallationTests {
 
     private static func runTests() async throws {
         let root = FileManager.default.temporaryDirectory
-            .appendingPathComponent("tinycast-installations-\(UUID())").resolvingSymlinksInPath()
+            .appendingPathComponent("tachy-installations-\(UUID())").resolvingSymlinksInPath()
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         if let argument = CommandLine.arguments.firstIndex(of: "--localized-index") {
             try await testLocalizedIndex(root, language: CommandLine.arguments[argument + 1])
         } else {
             try await testIndex(root)
-            testFileFavorites(root)
+            testFavorites(root)
             try await testLanguageOverride(root)
-            if ProcessInfo.processInfo.environment["TINYCAST_TEST_APP_LAUNCH"] == "1"
+            if ProcessInfo.processInfo.environment["TACHY_TEST_APP_LAUNCH"] == "1"
                 || CommandLine.arguments.contains("--launch")
             {
                 try await testLaunch(root)
@@ -72,7 +72,7 @@ struct AppInstallationTests {
         try makeApp(utility, id: "com.example.utility", version: "1.0")
         let alias = root.appendingPathComponent("Linked.app")
         try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: stable)
-        let domain = "tinycast.installation-test.\(UUID())"
+        let domain = "tachy.installation-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let aliases = AliasStore(defaults: defaults)
@@ -161,57 +161,29 @@ struct AppInstallationTests {
         await ranking.flush()
     }
 
-    private static func testFileFavorites(_ root: URL) {
-        let domain = "tinycast.file-favorites-test.\(UUID())"
+    private static func testFavorites(_ root: URL) {
+        let domain = "tachy.favorites-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let store = FavoritesStore(defaults: defaults)
         let app = AppEntry(
             id: root.appending(path: "Fixture.app").path, name: "Fixture",
             url: root.appending(path: "Fixture.app"), bundleID: "com.example.fixture", kind: .application)
-        let folder = FileSearchResult(
-            url: root.appending(path: "Projects"), isDirectory: true, homeDirectory: root)
-        let file = FileSearchResult(
-            url: root.appending(path: "Résumé #1? 100%.txt"), isDirectory: false, homeDirectory: root)
-        store.toggle(folder)
         store.toggle(app)
-        store.toggle(file)
-        check("files and folders become favorites", store.isFavorite(folder) && store.isFavorite(file))
-        check("app favorites retain bundle identity", store.keys[1] == app.bundleID)
+        check("app favorites retain bundle identity", store.keys.first == app.bundleID)
+        store.replace(keys: ["unavailable-app", app.preferenceKey])
+        store.exchange("unavailable-app", with: app.preferenceKey)
         check(
-            "mixed favorites retain insertion order",
-            store.orderedItems(entries: [app], files: [file, folder]).map(\.key)
-                == [folder.favoriteKey, app.preferenceKey, file.favoriteKey])
+            "reordering favorites preserves hidden slots",
+            store.keys == [app.preferenceKey, "unavailable-app"])
         check(
-            "file rows cannot collide with an application's path identity",
-            FavoritesStore.Item.file(folder).id != folder.id)
+            "hidden apps leave no visible favorite rows",
+            store.orderedItems(entries: []).isEmpty && store.keys.count == 2)
         check(
-            "relaunch restores file paths and directory hints without requiring the index",
-            FavoritesStore(defaults: defaults).files(homeDirectory: root).map(\.favoriteKey)
-                == [folder.favoriteKey, file.favoriteKey])
-        store.replace(keys: [folder.favoriteKey, "unavailable-app", app.preferenceKey, file.favoriteKey])
-        store.exchange(folder.favoriteKey, with: app.preferenceKey)
-        check(
-            "reordering mixed favorites preserves hidden slots",
-            store.keys == [app.preferenceKey, "unavailable-app", folder.favoriteKey, file.favoriteKey])
-        check(
-            "hidden apps and disabled file search leave no visible favorite rows",
-            store.orderedItems(entries: [], files: []).isEmpty && store.keys.count == 4)
-        let restored = FavoritesStore(defaults: defaults)
-        restored.replace(keys: store.keys)
-        check(
-            "the existing backup key list restores the mixed order",
-            restored.orderedItems(entries: [app], files: restored.files(homeDirectory: root)).map(\.key)
-                == [app.preferenceKey, folder.favoriteKey, file.favoriteKey])
-        check(
-            "app-only ordering excludes file favorites",
-            restored.ordered([app]).favorites == [app] && restored.ordered([app]).rest.isEmpty)
-        restored.toggle(folder)
-        check(
-            "removing a folder leaves other favorites intact",
-            !restored.isFavorite(folder) && restored.isFavorite(file) && restored.isFavorite(app))
-        restored.remove(keys: [file.favoriteKey])
-        check("file favorites support removal by key", !restored.isFavorite(file))
+            "visible favorites keep their stored order",
+            store.orderedItems(entries: [app]).map(\.key) == [app.preferenceKey])
+        store.remove(keys: [app.preferenceKey])
+        check("favorites support removal by key", !store.isFavorite(app))
     }
 
     private static func testLanguageOverride(_ root: URL) async throws {
@@ -223,7 +195,7 @@ struct AppInstallationTests {
             let executable = Bundle.main.executableURL
         else { throw CocoaError(.fileReadCorruptFile) }
         let app = root.appendingPathComponent("LanguageProbe.app", isDirectory: true)
-        try makeApp(app, id: "com.tinycast.language-probe.\(UUID())", version: "1.0")
+        try makeApp(app, id: "com.tachy.language-probe.\(UUID())", version: "1.0")
         let infoURL = app.appendingPathComponent("Contents/Info.plist")
         guard
             var info = try PropertyListSerialization.propertyList(
@@ -247,7 +219,7 @@ struct AppInstallationTests {
         check(
             "the probe runs in its requested language", Bundle.main.preferredLocalizations.first == language)
         let app = root.appendingPathComponent("Localized.app", isDirectory: true)
-        let id = "com.tinycast.localized-fixture.\(UUID())"
+        let id = "com.tachy.localized-fixture.\(UUID())"
         try makeApp(app, id: id, version: "1.0")
         let infoURL = app.appendingPathComponent("Contents/Info.plist")
         guard
@@ -269,7 +241,7 @@ struct AppInstallationTests {
         check(
             "the fixture exposes an interface-localized declaration",
             Bundle(url: app)?.installedAppName == "InterfaceOnlyFixture")
-        let domain = "tinycast.language-index-test.\(UUID())"
+        let domain = "tachy.language-index-test.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let aliases = AliasStore(defaults: defaults)
@@ -303,7 +275,7 @@ struct AppInstallationTests {
     }
 
     private static func testLaunch(_ root: URL) async throws {
-        let id = "com.tinycast.installation-fixture.\(UUID().uuidString.lowercased())"
+        let id = "com.tachy.installation-fixture.\(UUID().uuidString.lowercased())"
         let first = root.appendingPathComponent("First.app", isDirectory: true)
         let second = root.appendingPathComponent("Second.app", isDirectory: true)
         let source = root.appendingPathComponent("Fixture.swift")
@@ -530,10 +502,9 @@ struct AppInstallationTests {
 
 // Empty feature catalogs keep this harness focused on the shipped launcher.
 enum SettingsTab: Sendable {
-    case ai, quickActions, windowManagement, quicklinks, snippets, commands, calendar
+    case ai, quickActions, snippets, commands
     var tint: IconTint { .gray }
 }
-enum ExtensionRefreshState: Hashable, Sendable { case idle }
 enum EntryIcon: Hashable, Sendable {
     case file(stamp: Int), symbol(String), tile(symbol: String, tint: IconTint)
 }
@@ -556,11 +527,10 @@ enum CommandCatalog {
     static func command(for entry: AppEntry) -> CommandID? { nil }
 }
 enum HotKeyAction: Hashable, Sendable {
-    case togglePalette, dictation, command(CommandID)
+    case togglePalette, command(CommandID)
     case app(bundleID: String), settingsPane(bundleID: String), quickAction(id: UUID)
-    case customCommand(id: UUID), systemAction(id: SystemAction.ID), windowCommand(id: WindowCommand.ID)
-    case customWindowSize(id: UUID), windowLayout(id: UUID), windowRoom(id: UUID), quicklink(id: UUID)
-    case appleShortcut(id: UUID), snippet(id: UUID), extensionCommand(entryID: String)
+    case systemAction(id: SystemAction.ID)
+    case snippet(id: UUID)
     init?(entryID: String) { nil }
 }
 struct OtherEntry<Tag: Sendable>: Sendable {
@@ -575,20 +545,8 @@ struct OtherEntry<Tag: Sendable>: Sendable {
     static func id(fromEntryID id: String) -> UUID? { nil }
     static func precedes(_ lhs: Self, _ rhs: Self) -> Bool { lhs.name < rhs.name }
 }
-enum LayoutTag: Sendable {}
-enum RoomTag: Sendable {}
-enum SizeTag: Sendable {}
 enum QuickActionTag: Sendable {}
-enum CommandTag: Sendable {}
-enum QuicklinkTag: Sendable {}
-enum ShortcutTag: Sendable {}
-typealias WindowLayout = OtherEntry<LayoutTag>
-typealias Room = OtherEntry<RoomTag>
-typealias CustomWindowSize = OtherEntry<SizeTag>
 typealias CustomQuickAction = OtherEntry<QuickActionTag>
-typealias CustomCommand = OtherEntry<CommandTag>
-typealias Quicklink = OtherEntry<QuicklinkTag>
-typealias AppleShortcut = OtherEntry<ShortcutTag>
 struct SystemAction: Sendable {
     enum ID: String, Sendable { case fixture }
     var id = ID.fixture
@@ -601,22 +559,6 @@ struct SystemAction: Sendable {
 enum SystemActionCatalog {
     static let all: [SystemAction] = []
     static func action(forEntryID id: String) -> SystemAction? { nil }
-}
-struct WindowCommand: Sendable {
-    enum ID: String, Sendable { case fixture }
-    var id = ID.fixture
-    var entryID = ""
-    var name = ""
-    var englishName = ""
-    var sfSymbol = ""
-}
-enum WindowCommandCatalog {
-    static let all: [WindowCommand] = []
-    static func command(forEntryID id: String) -> WindowCommand? { nil }
-}
-enum QuicklinkDestination {
-    static func detect(_ link: String) -> Self? { nil }
-    var defaultSymbol: String { "" }
 }
 struct StoredSnippet {
     struct Snippet { var isEnabled = true; var name = ""; var keyword: String? }

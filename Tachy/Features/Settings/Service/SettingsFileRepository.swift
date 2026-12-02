@@ -1,0 +1,169 @@
+import Foundation
+import Observation
+
+/// Mirrors the stores bound to it into settings.json, and applies the file's edits back to them.
+@MainActor
+final class SettingsFileRepository {
+    var onIssues: (([SettingsFileIssue]) -> Void)?
+
+    private let fileURL: URL
+    private let bindings: [SettingsFileBinding]
+    /// Runs once every binding has written, for a change that spans keys.
+    private let commit: () -> [SettingsFileIssue]
+    private let monitor: SettingsFileMonitor
+    /// The bytes last read or written, so the monitor's echo of a save is not taken for an edit.
+    private var lastSeen: Data?
+    /// The render the stores and the file last agreed on; a save writes only past it.
+    private var baseline: Data?
+    private var saveTask: Task<Void, Never>?
+
+    private static let saveDelay = Duration.milliseconds(300)
+    /// Far above any real file, so only a planted or runaway one is refused.
+    static let maxFileBytes = 1024 * 1024
+
+    init(
+        fileURL: URL, bindings: [SettingsFileBinding],
+        commit: @escaping () -> [SettingsFileIssue] = { [] }
+    ) {
+        self.fileURL = fileURL
+        self.bindings = bindings
+        self.commit = commit
+        monitor = SettingsFileMonitor(fileURL: fileURL)
+    }
+
+    isolated deinit {
+        saveTask?.cancel()
+    }
+
+    /// Follows both sides from here on; `importing` applies the file first, else it is replaced.
+    func start(importing: Bool) {
+        if importing, FileManager.default.fileExists(atPath: fileURL.path) {
+            let issues: [SettingsFileIssue]
+            switch read() {
+            case .success(let data):
+                lastSeen = data
+                issues = apply(data)
+            case .failure(let issue):
+                issues = [issue]
+            }
+            baseline = renderObserved()
+            report(issues)
+        } else {
+            save()
+        }
+        monitor.onChange = { [weak self] in self?.reload() }
+        monitor.start()
+    }
+
+    /// Writes a pending save now, for a quit or a stop that cannot wait out the delay.
+    func flush() {
+        guard let saveTask else { return }
+        saveTask.cancel()
+        save()
+    }
+
+    // MARK: - Reading
+
+    private func reload() {
+        let issues: [SettingsFileIssue]
+        switch read() {
+        case .success(let data):
+            guard data != lastSeen else { return }
+            lastSeen = data
+            issues = apply(data)
+        // Missing mid-save is normal: the rename that completes it fires an event of its own.
+        case .failure(.unreadable):
+            return
+        case .failure(let issue):
+            issues = [issue]
+        }
+        baseline = render()
+        report(issues)
+    }
+
+    /// Sized before it is read, so a huge file is never loaded at all.
+    private func read() -> Result<Data, SettingsFileIssue> {
+        let size = (try? FileManager.default.attributesOfItem(atPath: fileURL.path))?[.size]
+        guard let bytes = (size as? NSNumber)?.intValue else { return .failure(.unreadable) }
+        guard bytes <= Self.maxFileBytes else { return .failure(.tooLarge) }
+        guard let data = try? Data(contentsOf: fileURL) else { return .failure(.unreadable) }
+        return data.count <= Self.maxFileBytes ? .success(data) : .failure(.tooLarge)
+    }
+
+    private func apply(_ data: Data) -> [SettingsFileIssue] {
+        do {
+            let parsed = try SettingsFileFormat.parse(data)
+            return parsed.issues + apply(parsed.values)
+        } catch {
+            return [error]
+        }
+    }
+
+    /// A key the file leaves out, or spells wrong, keeps its current value.
+    private func apply(_ values: [SettingsFileKey: SettingsFileJSON]) -> [SettingsFileIssue] {
+        bindings.flatMap { binding in
+            values[binding.key].map(binding.write) ?? []
+        } + commit()
+    }
+
+    // MARK: - Writing
+
+    private func render() -> Data {
+        SettingsFileFormat.render(
+            Dictionary(uniqueKeysWithValues: bindings.map { ($0.key, $0.read()) }))
+    }
+
+    /// Renders with every bound value tracked, so the next change anywhere schedules a save.
+    private func renderObserved() -> Data {
+        withObservationTracking {
+            render()
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.scheduleSave() }
+        }
+    }
+
+    private func scheduleSave() {
+        guard saveTask == nil else { return }
+        saveTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: Self.saveDelay)
+            } catch {
+                return
+            }
+            self?.save()
+        }
+    }
+
+    private func save() {
+        saveTask = nil
+        let data = renderObserved()
+        guard data != baseline else { return }
+        if !write(data) { report([.unwritable]) }
+    }
+
+    /// Atomic, and into a symlink's target, so a link into a dotfiles repository stays a link.
+    private func write(_ data: Data) -> Bool {
+        let target = fileURL.resolvingSymlinksInPath()
+        let folder = target.deletingLastPathComponent()
+        let fileManager = FileManager.default
+        do {
+            if !fileManager.fileExists(atPath: folder.path) {
+                try fileManager.createDirectory(
+                    at: folder, withIntermediateDirectories: true,
+                    attributes: [.posixPermissions: 0o700])
+            }
+            try data.write(to: target, options: .atomic)
+            try fileManager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: target.path)
+        } catch {
+            return false
+        }
+        lastSeen = data
+        baseline = data
+        return true
+    }
+
+    private func report(_ issues: [SettingsFileIssue]) {
+        guard !issues.isEmpty else { return }
+        onIssues?(issues)
+    }
+}

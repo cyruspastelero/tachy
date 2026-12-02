@@ -1,0 +1,131 @@
+import AppKit
+
+/// Owns summoning the palette and nothing else; where and how big stays with the controller.
+@MainActor
+final class PaletteCoordinator {
+    private let palette: PaletteState
+    private let settings: AppSettings
+    private let appIndex: AppIndex
+    private let windowController: PaletteWindowController
+
+    init(
+        palette: PaletteState,
+        settings: AppSettings,
+        appIndex: AppIndex,
+        windowController: PaletteWindowController
+    ) {
+        self.palette = palette
+        self.settings = settings
+        self.appIndex = appIndex
+        self.windowController = windowController
+    }
+
+    // MARK: - Palette control
+
+    var isVisible: Bool { windowController.isVisible }
+
+    /// The palette's own view, for AppKit UI anchored to it — a sharing picker, say.
+    var anchorView: NSView? { windowController.anchorView }
+
+    /// The app an action acts on: the one displaced, else what a hotkey found frontmost.
+    var targetApp: NSRunningApplication? {
+        windowController.isVisible ? windowController.previousApp : FrontmostApp.current
+    }
+
+    /// The own window the palette covered, for anything acting on it after the palette hides.
+    var previousOwnWindow: NSWindow? { windowController.previousOwnWindow }
+
+    func isShowing(_ mode: PaletteMode) -> Bool {
+        windowController.isVisible && palette.mode == mode
+    }
+
+    func togglePalette() {
+        if isShowing(.launcher) {
+            hidePalette()
+        } else {
+            showPalette(mode: .launcher, restoreAnyMode: true)
+        }
+    }
+
+    /// A carried query always opens: it is new input, not the second press that would close.
+    func togglePalette(mode: PaletteMode, seeding query: String? = nil) {
+        if isShowing(mode), query == nil {
+            hidePalette()
+        } else {
+            showPalette(mode: mode, seeding: query)
+        }
+    }
+
+    /// The screen under becomes the back step; the launcher is the root and never has one.
+    func navigate(to mode: PaletteMode) {
+        if windowController.isVisible, palette.mode != mode, mode != .launcher {
+            palette.push(mode: mode)
+        } else {
+            palette.prepare(mode: mode)
+        }
+    }
+
+    /// Shows the palette, honoring Pop to Root Search. See docs/features/palette.md#state-flow.
+    func showPalette(
+        mode: PaletteMode, restoreAnyMode: Bool = false, seeding query: String? = nil
+    ) {
+        let preserved = windowController.consumePreservedState()
+        let restoring = preserved && (restoreAnyMode || palette.mode == mode)
+        // Resetting a screen the pop to root already reset would only re-render the whole palette.
+        let alreadyFresh = windowController.isPoppedToRoot && palette.mode == mode
+        // A carried query always opens the screen fresh: restoring the previous one would drop it.
+        if query != nil || !(restoring || alreadyFresh) {
+            navigate(to: mode)
+        }
+        if let query { palette.query = query }
+        // A restored empty field has nothing to keep open, so compact mode summons the bar again.
+        if !windowController.isVisible, queryIsBlank { palette.forceExpanded = false }
+        windowController.show()
+        // Re-scan on open so an app uninstalled since the last scan drops out of the launcher.
+        if palette.mode == .launcher {
+            Task { await appIndex.refresh() }
+        }
+    }
+
+    func hidePalette(restoreFocus: Bool = true) {
+        windowController.hide(restoreFocus: restoreFocus)
+    }
+
+    /// A row dragged out and landed is a finished errand, so the palette leaves as after a paste.
+    func dragLanded() {
+        hidePalette(restoreFocus: false)
+    }
+
+    func popToRootNow() {
+        windowController.popToRootNow()
+    }
+
+    var paletteIsCollapsed: Bool {
+        settings.compactMode
+            && !palette.forceExpanded
+            && palette.mode == .launcher
+            && queryIsBlank
+    }
+
+    private var queryIsBlank: Bool {
+        palette.query.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    func expandFromCompact() {
+        palette.forceExpanded = true
+    }
+
+    func syncPaletteSize() {
+        windowController.applyCollapsed(paletteIsCollapsed)
+    }
+
+    // MARK: - Dragging
+
+    func beginPaletteDrag() {
+        windowController.beginDrag()
+    }
+
+    func endPaletteDrag() {
+        windowController.endDrag()
+    }
+}
