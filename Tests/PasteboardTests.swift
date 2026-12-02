@@ -21,6 +21,8 @@ struct PasteboardTests {
         rejectedFilesDoNotCountTowardTheCap()
         theBoundedReaderStopsAtItsLimit()
         richTextWithoutPlainTextReadsAsText()
+        oversizedRichTextIsNotParsed()
+        imageSizeIsReadFromTheHeader()
         fileEntriesWriteBackAsFiles()
         aVanishedFileWritesNothing()
         imageEntriesWriteBackWithTheirFile()
@@ -301,6 +303,27 @@ struct PasteboardTests {
         expect(ClipboardManager.plainText(fromRichTextOn: huge) == nil, "oversized HTML is skipped")
 
         expect(ClipboardManager.plainText(fromRichTextOn: board()) == nil, "an empty board is nil")
+    }
+
+    static func oversizedRichTextIsNotParsed() {
+        let rtf = board()
+        rtf.declareTypes([.rtf], owner: nil)
+        let body = String(repeating: "x", count: ClipboardPayloadPolicy.maxRichTextBytes)
+        rtf.setData(Data("{\\rtf1 \(body)}".utf8), forType: .rtf)
+        expect(ClipboardManager.plainText(fromRichTextOn: rtf) == nil, "RTF over 2 MB is ignored")
+    }
+
+    static func imageSizeIsReadFromTheHeader() {
+        let bitmap = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 3, pixelsHigh: 2, bitsPerSample: 8,
+            samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+            bytesPerRow: 0, bitsPerPixel: 0)
+        let png = bitmap?.representation(using: .png, properties: [:]) ?? Data()
+        let size = ClipboardManager.pixelSize(ofImage: png)
+        expect(size?.width == 3 && size?.height == 2, "an image's size comes from its header")
+        expect(ClipboardManager.pixelSize(ofImage: Data("not an image".utf8)) == nil, "junk has none")
+        expect(ClipboardManager.acceptsImage(png), "a small image is accepted")
+        expect(!ClipboardManager.acceptsImage(Data("not an image".utf8)), "junk is refused")
     }
 
     // MARK: - Writing

@@ -13,6 +13,9 @@ struct ClipboardPolicyTests {
         excludedAppsAreNeverRecorded()
         passwordManagersShipExcluded()
         ordinaryCopiesAreRecorded()
+        oversizedImagesAreRefused()
+        oversizedRichTextIsRefused()
+        imageHistoryEvictsOldestUnpinnedFirst()
 
         print("\(passes)/\(passes + failures) passed")
         if failures > 0 { exit(1) }
@@ -67,6 +70,58 @@ struct ClipboardPolicyTests {
     static func ordinaryCopiesAreRecorded() {
         expect(record(types: ["public.utf8-plain-text"]), "a plain copy is recorded")
         expect(record(types: [], source: nil), "a copy with no known source is recorded")
+    }
+
+    // MARK: - Payload limits
+
+    static func oversizedImagesAreRefused() {
+        let limit = ClipboardPayloadPolicy.self
+        expect(limit.maxImageBytes == 25 * 1024 * 1024, "images are capped at 25 MB")
+        expect(limit.maxImagePixels == 40_000_000, "and at 40 megapixels")
+        expect(
+            limit.acceptsImage(byteCount: 1_000, pixelWidth: 1920, pixelHeight: 1080),
+            "a screenshot is accepted")
+        expect(
+            !limit.acceptsImage(byteCount: limit.maxImageBytes + 1, pixelWidth: 10, pixelHeight: 10),
+            "an image over the byte cap is refused before decoding")
+        expect(
+            !limit.acceptsImage(byteCount: 1_000, pixelWidth: 8_000, pixelHeight: 5_001),
+            "an image over the pixel cap is refused before decoding")
+        expect(
+            !limit.acceptsImage(byteCount: 1_000, pixelWidth: nil, pixelHeight: nil),
+            "an image whose header gives no size is refused")
+        expect(
+            !limit.acceptsImage(byteCount: 1_000, pixelWidth: Int.max, pixelHeight: Int.max),
+            "a size that overflows is refused rather than trapping")
+    }
+
+    static func oversizedRichTextIsRefused() {
+        let limit = ClipboardPayloadPolicy.self
+        expect(limit.acceptsRichText(byteCount: 2 * 1024 * 1024), "2 MB of RTF or HTML is parsed")
+        expect(!limit.acceptsRichText(byteCount: 2 * 1024 * 1024 + 1), "anything larger is ignored")
+    }
+
+    static func imageHistoryEvictsOldestUnpinnedFirst() {
+        typealias Stored = ClipboardPayloadPolicy.StoredImage
+        let ids = (0..<4).map { _ in UUID() }
+        let newestFirst = [
+            Stored(id: ids[0], byteCount: 40, isPinned: false),
+            Stored(id: ids[1], byteCount: 40, isPinned: false),
+            Stored(id: ids[2], byteCount: 40, isPinned: true),
+            Stored(id: ids[3], byteCount: 40, isPinned: false)
+        ]
+        expect(
+            ClipboardPayloadPolicy.evictions(newestFirst: newestFirst, budget: 160).isEmpty,
+            "a history within budget keeps everything")
+        expect(
+            ClipboardPayloadPolicy.evictions(newestFirst: newestFirst, budget: 100) == [ids[3], ids[1]],
+            "over budget, the oldest unpinned images go first and a pin is passed over")
+        expect(
+            ClipboardPayloadPolicy.evictions(newestFirst: newestFirst, budget: 0) == [ids[3], ids[1], ids[0]],
+            "pins are never evicted, even when they alone exceed the budget")
+        expect(
+            ClipboardPayloadPolicy.imageHistoryBudget == 500 * 1024 * 1024,
+            "image history is capped at 500 MB")
     }
 
     // MARK: - Harness

@@ -48,6 +48,7 @@ struct ClipboardTests {
         try await capturedImagesArePrivateToTheUser()
         clearedTextLeavesNoTraceOnDisk()
         removedTextLeavesNoTraceOnDisk()
+        try await imageHistoryStaysWithinItsBudget()
 
         print("\(passes)/\(passes + failures) passed")
         if failures > 0 { exit(1) }
@@ -1042,6 +1043,30 @@ struct ClipboardTests {
             store.remove(item(store, secret))
             expect(!diskHolds(secret, store), "deleting one entry erases its text from every file")
         }
+    }
+
+    static func imageHistoryStaysWithinItsBudget() async throws {
+        let dir = scratchDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = ClipboardStore(directory: dir)
+        store.imageHistoryBudget = 15
+        for index in 0..<3 {
+            let previous = store.items.first?.id
+            store.addImage(
+                Data("image-\(index)-".utf8), sourceBundleID: nil, capture: store.captureGeneration)
+            let deadline = ContinuousClock.now.advanced(by: .seconds(3))
+            while store.items.first?.id == previous, ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(10))
+            }
+        }
+        try await Task.sleep(for: .milliseconds(200))
+        expect(store.items.count == 1, "images past the budget are evicted, oldest first")
+        let blobs = (try? FileManager.default.contentsOfDirectory(atPath: store.imagesDir.path))?
+            .filter { $0.hasSuffix(".png") } ?? []
+        expect(blobs.count == 1, "and their blobs leave with them")
+        let reopened = ClipboardStore(directory: dir)
+        reopened.load()
+        expect(reopened.items.count == 1, "the eviction reached the database")
     }
 
     static func permissions(of url: URL) -> Int? {
