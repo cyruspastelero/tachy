@@ -373,6 +373,7 @@
 		CA84346B2777FE56F65D2CA0 /* PipeFraming.swift in Sources */ = {isa = PBXBuildFile; fileRef = 172FE625E58D4A611B1ADF97 /* PipeFraming.swift */; };
 		CADA1CA5D9ECE60201EAAC5F /* CalcUnits.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC6B0D93008C15F7361D0E65 /* CalcUnits.swift */; };
 		CB059C359836E8DCD8F88F93 /* AIModelSelectionRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E2170C6295BDA37B9351543 /* AIModelSelectionRows.swift */; };
+		CB5510856EBA26A6D77FB7B5 /* ClipOpenPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB792FF867F70C09A9C977BD /* ClipOpenPolicy.swift */; };
 		CB7EA58B2AFA487A532488CB /* SettingsCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CC4092BD0B517EFBF31A6EA /* SettingsCoordinator.swift */; };
 		CBF8C0A00D0B132AA561E905 /* AppleIntelligence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EB313DEE8A021AD078C98DE /* AppleIntelligence.swift */; };
 		CBFA3DBC6B89932DBA9D4404 /* SystemActionCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEB679FC46F99483835F7D78 /* SystemActionCoordinator.swift */; };
@@ -934,6 +935,7 @@
 		EA8D295743C824A0910DED17 /* SearchRelevance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchRelevance.swift; sourceTree = "<group>"; };
 		EAAAE84999875B8CC7592015 /* SnippetEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnippetEditorView.swift; sourceTree = "<group>"; };
 		EB19D86081F7EF99FECDA4B8 /* CalcQuestion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalcQuestion.swift; sourceTree = "<group>"; };
+		EB792FF867F70C09A9C977BD /* ClipOpenPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipOpenPolicy.swift; sourceTree = "<group>"; };
 		EBB1690A2D4DEC6E7DFE2330 /* SnippetKeywordPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnippetKeywordPolicy.swift; sourceTree = "<group>"; };
 		EBD3595C3F6DFC04EC70F3CB /* ColorPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorPreview.swift; sourceTree = "<group>"; };
 		EC8A55D30CAE4C3BC718F335 /* QuickAICoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickAICoordinator.swift; sourceTree = "<group>"; };
@@ -1095,6 +1097,7 @@
 				EE479674BBA364B087357E6C /* ClipboardPayloadPolicy.swift */,
 				943BCF7883D95A1C08EECB49 /* ClipboardStore.swift */,
 				7F3A10F5BFBAF3DE0B84FB44 /* ClipDragPayload.swift */,
+				EB792FF867F70C09A9C977BD /* ClipOpenPolicy.swift */,
 				D7384BF60268A54E5B9939E2 /* ColorFormat.swift */,
 				4345984C057982E87B3EEA02 /* ColorSpaces.swift */,
 				5E0A475496CDED163E923CCE /* ColorValue.swift */,
@@ -2198,6 +2201,7 @@
 				6737048CEFB80A5B9D4689BA /* ChatTranscriptView.swift in Sources */,
 				F6280694707CCB28D876EF4D /* ClipDrag.swift in Sources */,
 				08BA719F4A67241AEE83FE23 /* ClipDragPayload.swift in Sources */,
+				CB5510856EBA26A6D77FB7B5 /* ClipOpenPolicy.swift in Sources */,
 				4872DD66FEA92231D4871BAF /* ClipboardCapturePolicy.swift in Sources */,
 				0FC1D7079C1A1CB25E066339 /* ClipboardCoordinator.swift in Sources */,
 				F1936B1AF608C5D2AD6F7E15 /* ClipboardEditField.swift in Sources */,
