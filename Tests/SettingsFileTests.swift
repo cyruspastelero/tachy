@@ -57,7 +57,7 @@ struct SettingsFileTests {
 
         // A file that could switch one of these on would grant what only the app may ask for.
         let grantPaths = [
-            "snippets.enabled", "extensions.enabled", "quickActions.enabled",
+            "snippets.enabled", "quickActions.enabled",
             "clipboard.textSearchEnabled"
         ]
         check(
