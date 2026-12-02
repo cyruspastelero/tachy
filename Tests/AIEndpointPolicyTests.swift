@@ -113,6 +113,22 @@ struct AIEndpointPolicyTests {
             "a downgrade to http on the same host is not followed",
             !redirect("https://api.example.com/v1", "http://api.example.com/v1"))
 
+        func opens(_ string: String) -> Bool { ChatLinkPolicy.opens(URL(string: string)!) }
+        check("a model's https link may open", opens("https://example.com/page"))
+        check("so may http and mailto", opens("http://example.com") && opens("mailto:a@example.com"))
+        check(
+            "file, app and script schemes never open",
+            !opens("file:///etc/passwd") && !opens("x-apple.systempreferences:x")
+                && !opens("javascript:alert(1)") && !opens("ssh://host"))
+        check(
+            "a link shows where it really goes, whatever its text says",
+            ChatLinkPolicy.destination(of: URL(string: "https://evil.example/login?x=1")!)
+                == "https://evil.example/login?x=1")
+        check(
+            "a mailto shows the address, not a prefilled body",
+            ChatLinkPolicy.destination(of: URL(string: "mailto:a@example.com?body=secret")!)
+                == "mailto:a@example.com")
+
         print(failures == 0 ? "All AIEndpointPolicy tests passed" : "\(failures) failure(s)")
         if failures > 0 { exit(1) }
     }

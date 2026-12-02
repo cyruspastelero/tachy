@@ -15,6 +15,7 @@ struct SnippetsTests {
         testEditorSession()
         try testMarkdownCodec()
         try testRepositoryStorage()
+        try testOversizedSnippetFilesAreNotRead()
         try await testRepositoryConcurrency()
         try await testDeliveryQueueAndPasteboard()
         await testCopySelectionFallback()
@@ -44,6 +45,32 @@ struct SnippetsTests {
             "an ordinary text field is read",
             !AccessibilityText.isSecure(subrole: "AXTextField", secureInputEnabled: false)
                 && !AccessibilityText.isSecure(subrole: nil, secureInputEnabled: false))
+    }
+
+    private static func testOversizedSnippetFilesAreNotRead() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(
+            "tachy-snippets-size-\(UUID().uuidString)", isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+        let repository = SnippetRepository(
+            bundleIdentifier: "com.example.size", applicationSupportRoot: root)
+        try fm.createDirectory(at: repository.snippetsDirectory, withIntermediateDirectories: true)
+        let validURL = repository.snippetsDirectory.appendingPathComponent("valid.md")
+        try SnippetMarkdownSerializer.serialize(Snippet(name: "Valid", text: "Body"))
+            .write(to: validURL, atomically: true, encoding: .utf8)
+        let hugeURL = repository.snippetsDirectory.appendingPathComponent("huge.md")
+        let huge = SnippetMarkdownSerializer.serialize(
+            Snippet(name: "Huge", text: String(repeating: "x", count: SnippetRepository.maxFileBytes)))
+        try huge.write(to: hugeURL, atomically: true, encoding: .utf8)
+        let loaded = try repository.load()
+        check(
+            "a snippet file over the size cap is not loaded",
+            loaded.records.map(\.snippet.name) == ["Valid"])
+        check(
+            "and it is reported as too large",
+            loaded.issues.count == 1
+                && loaded.issues[0].message
+                    == SnippetRepository.RepositoryError.tooLarge(hugeURL).localizedDescription)
     }
 
     private static func testIdentityAndRevision() {

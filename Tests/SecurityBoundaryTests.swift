@@ -1,4 +1,4 @@
-// Fails when a process, AppleScript or network API appears in Tachy/ outside its allow-list.
+// Fails when a process, AppleScript, network, loader, HTML or URL-opening API leaves its allow-list.
 // Each entry names why that file needs the API; adding one is a security review, not a formality.
 import Foundation
 
@@ -41,7 +41,43 @@ struct SecurityBoundaryTests {
                 "Features/AI/Service/":
                     "the user-configured AI provider, on a private ephemeral session"
             ]),
-        Boundary(api: "NWConnection", pattern: #"NWConnection"#, allowed: [:])
+        Boundary(api: "NWConnection", pattern: #"NWConnection"#, allowed: [:]),
+        Boundary(
+            api: "dlopen", pattern: #"\bdlopen\("#,
+            allowed: [
+                "Features/SystemActions/Service/SystemActionRunner.swift":
+                    "private system frameworks by constant absolute /System paths",
+                "Features/HotKeys/Service/SpotlightShortcut.swift":
+                    "SkyLight by its constant /System path, to read the Spotlight hotkey",
+                "Features/HotKeys/Service/SecureInputMonitor.swift":
+                    "SkyLight by its constant /System path, for secure input notifications",
+                "Platform/HIDEventSystem.swift": "IOKit by its constant /System path",
+                "Platform/ProcessDisplayName.swift": "LaunchServices by its constant /System path"
+            ]),
+        Boundary(
+            api: "NSAttributedString(html:", pattern: #"NSAttributedString\(\s*html"#,
+            allowed: [:]),
+        Boundary(api: "WKWebView", pattern: #"WKWebView"#, allowed: [:]),
+        Boundary(
+            api: "NSWorkspace.shared.open(", pattern: #"NSWorkspace\.shared\.open\("#,
+            allowed: [
+                "Platform/Permissions.swift": "constant System Settings privacy pane URLs",
+                "Features/SystemActions/UI/SystemActionCoordinator.swift":
+                    "constant System Settings privacy pane URLs",
+                "Features/SystemActions/Service/SystemActionRunner.swift": "the user's own Trash",
+                "Features/Snippets/UI/SnippetCoordinator.swift": "the snippets folder, in Finder",
+                "Features/Launcher/Service/AppLauncher.swift":
+                    "an app or pane the user picked in the launcher",
+                "Features/AI/Settings/AISettingsView.swift":
+                    "the constant Apple Intelligence settings URL",
+                "Features/AI/Settings/AIProvidersPanel.swift":
+                    "the constant Apple Intelligence settings URL",
+                "Features/AI/UI/ChatTranscriptView.swift":
+                    "a cited source chip, only http(s) or mailto via ChatLinkPolicy, URL shown on hover",
+                "Features/AI/UI/ChatMarkdownText.swift":
+                    "a clicked reply link, only http(s) or mailto via ChatLinkPolicy, URL shown on hover",
+                "Windows/About/AboutView.swift": "the About window's constant links"
+            ])
     ]
 
     static func main() throws {

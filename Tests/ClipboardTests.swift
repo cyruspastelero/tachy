@@ -49,6 +49,7 @@ struct ClipboardTests {
         clearedTextLeavesNoTraceOnDisk()
         removedTextLeavesNoTraceOnDisk()
         historyIsExcludedFromBackups()
+        onlyFilesInsideTheImagesFolderAreOwned()
         try await imageHistoryStaysWithinItsBudget()
 
         print("\(passes)/\(passes + failures) passed")
@@ -1047,6 +1048,21 @@ struct ClipboardTests {
                 expect(excluded == true, "\(url.lastPathComponent) is excluded from backups")
             }
         }
+    }
+
+    static func onlyFilesInsideTheImagesFolderAreOwned() {
+        let images = URL(fileURLWithPath: "/tmp/tachy-owns/images", isDirectory: true)
+        expect(ClipboardStore.owns("/tmp/tachy-owns/images/a.png", in: images), "a blob in images/ is ours")
+        expect(
+            ClipboardStore.owns("/tmp/tachy-owns/images/x/../a.png", in: images),
+            "a path that stays inside images/ after `..` is still ours")
+        expect(
+            !ClipboardStore.owns("/tmp/tachy-owns/images/../../etc/passwd", in: images),
+            "a `..` path that climbs out of images/ is not ours to delete")
+        expect(
+            !ClipboardStore.owns("/tmp/tachy-owns/images-other/a.png", in: images),
+            "a sibling folder sharing the prefix is not ours")
+        expect(!ClipboardStore.owns("/tmp/tachy-owns/images", in: images), "nor is the folder itself")
     }
 
     static func removedTextLeavesNoTraceOnDisk() {
