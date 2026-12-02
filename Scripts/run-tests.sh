@@ -416,6 +416,17 @@ run SettingsFileTests      Tachy/Features/Settings/Model/*.swift \
                            Tachy/Features/Settings/Service/SettingsFileMonitor.swift \
                            Tachy/Features/Settings/Service/SettingsFileRepository.swift \
                            Tachy/Platform/AppPaths.swift
+run PrivacySettingsSealTests Tachy/Features/Settings/PrivacySettingsSeal.swift \
+                           Tachy/Features/Settings/AppSettingsKey.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardCapturePolicy.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardStore.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift \
+                           Tachy/Platform/Images/ImageDerivative.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardFilter.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardFileKind.swift \
+                           Tachy/Features/Clipboard/Model/ColorValue.swift \
+                           Tachy/Features/Clipboard/Model/ColorFormat.swift \
+                           Tachy/Features/Clipboard/Model/ColorSpaces.swift
 run SettingsHistoryTests   Tachy/Features/Settings/SettingsTab.swift \
                            Tachy/Features/Settings/SettingsHistory.swift \
                            Tachy/Features/Settings/SettingsAnchor.swift \
