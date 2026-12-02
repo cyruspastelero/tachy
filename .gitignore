@@ -27,38 +27,20 @@ buildServer.json
 build/
 dist/
 
-# Fastlane
-fastlane/report.xml
-fastlane/Preview.html
-fastlane/screenshots/
-fastlane/test_output/
-
 # Code coverage
 *.profdata
 *.xccovarchive
 *.xccovreport
 
-# CocoaPods (if ever added)
-Pods/
-
-# Carthage (if ever added)
-Carthage/Build/
-
-# Mint (if ever added)
-.mint/
-
-# Tuist (if ever added)
-Tuist/.build/
-
-# Extension runtime toolchain (Scripts/raycast-runtime)
-node_modules/
-
 # Temporary files
 *.swp
 *.tmp
 *.orig
-# Real Raycast exports carry the author's clipboard history; the harness builds its own fixtures.
-*.rayconfig
+
+# Private agent notes and stray local files.
+personal_docs/
+.cut-types.txt
+.touch.txt
 
 # A signer's own build settings: identity, team.
 Config/Local.xcconfig

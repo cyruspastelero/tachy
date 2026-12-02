@@ -83,7 +83,7 @@ targets:
       Debug: Config/Tachy.xcconfig
     settings:
       base:
-        # Pinned, or release.yml's PRODUCT_NAME renames the binary `ClipboardTextWorker` looks for.
+        # Pinned, or a channel build's PRODUCT_NAME renames the binary `ClipboardTextWorker` looks for.
         EXECUTABLE_NAME: ClipboardTextHelper
         PRODUCT_MODULE_NAME: ClipboardTextHelper
         SKIP_INSTALL: YES
