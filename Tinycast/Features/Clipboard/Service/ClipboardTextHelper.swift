@@ -43,10 +43,14 @@ nonisolated enum ClipboardTextHelper {
         CGImageDestinationAddImage(destination, decoded, nil)
         guard CGImageDestinationFinalize(destination) else { return false }
         var folder = copy.deletingLastPathComponent()
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(
+            at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? folder.setResourceValues(values)
-        return (try? (data as Data).write(to: copy, options: .atomic)) != nil
+        guard (try? (data as Data).write(to: copy, options: .atomic)) != nil else { return false }
+        // A copy of a clipboard image is as private as the image it was made from.
+        return (try? FileManager.default.setAttributes(
+            [.posixPermissions: 0o600], ofItemAtPath: copy.path)) != nil
     }
 }

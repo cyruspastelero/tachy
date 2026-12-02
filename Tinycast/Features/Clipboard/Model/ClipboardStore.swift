@@ -92,6 +92,9 @@ enum ClipboardRetention: Int, CaseIterable, Identifiable, Sendable {
     case year = 365
     case forever = -1
 
+    /// Short on purpose: every day kept is a day of copied secrets on disk.
+    static let standard = ClipboardRetention.week
+
     var id: Int { rawValue }
 
     var title: String {
@@ -199,7 +202,7 @@ final class ClipboardStore {
     @ObservationIgnored private var textSearchRequest: UUID?
     @ObservationIgnored private var textSearchMatches: [ClipboardItem] = []
 
-    var maxAge: TimeInterval = ClipboardRetention.threeMonths.maxAge
+    var maxAge: TimeInterval = ClipboardRetention.standard.maxAge
 
     /// One-entry memo so repeated renders reuse the FTS result; cleared when `items` changes.
     @ObservationIgnored private var searchCache:
@@ -300,7 +303,8 @@ final class ClipboardStore {
     /// Idempotent, so the coordinator can re-open the file when the feature is switched back on.
     func open() {
         guard db == nil else { return }
-        try? FileManager.default.createDirectory(at: imagesDir, withIntermediateDirectories: true)
+        Self.makePrivateDirectory(imagesDir.deletingLastPathComponent())
+        Self.makePrivateDirectory(imagesDir)
         if openDatabase() { return }
         // Captured, not authored: discard a corrupt or outdated database and start over.
         closeDatabase()
@@ -391,7 +395,7 @@ final class ClipboardStore {
         let item = ClipboardItem(imagePath: url.path, sourceBundleID: sourceBundleID)
         // The blob write is multi-MB I/O; only the row insert returns to the main actor.
         Task.detached(priority: .utility) { [weak self] in
-            guard (try? data.write(to: url, options: .atomic)) != nil else { return }
+            guard Self.writePrivately(data, to: url) else { return }
             await self?.insertCapture(item, from: capture)
         }
     }
@@ -460,6 +464,7 @@ final class ClipboardStore {
         }
         items.removeAll { $0.id == item.id }
         deleteBlob(item)
+        truncateLog()
     }
 
     /// A pin is a deliberate keep, so it outlives the bulk clear; `remove` is the way to drop one.
@@ -481,6 +486,7 @@ final class ClipboardStore {
                     for path in orphaned { Self.removeBlob(atPath: path) }
                 }
             }
+            eraseFreedContent()
         }
         // Every pinned row is resident however old, so the window stays whole without a reload.
         items = items.filter(\.isPinned)
@@ -493,6 +499,7 @@ final class ClipboardStore {
             guard let db, sqlite3_exec(db, Self.extractionSchema, nil, nil, nil) == SQLITE_OK else {
                 return false
             }
+            sqlite3_exec(db, Self.secureFTSDelete("item_text_fts"), nil, nil, nil)
             sqlite3_exec(db, "DELETE FROM item_text_failures", nil, nil, nil)
             sqlite3_exec(db, "DELETE FROM item_text WHERE text = ''", nil, nil, nil)
         }
@@ -932,6 +939,7 @@ final class ClipboardStore {
             if sqlite3_changes(db) > 0 {
                 invalidateSearch(preservingMatches: true)
                 searchRevision += 1
+                truncateLog()
             }
             sqlite3_reset(deleteStmt)
             sqlite3_clear_bindings(deleteStmt)
@@ -960,13 +968,21 @@ final class ClipboardStore {
     }
 
     private func openDatabase() -> Bool {
+        // SQLite gives the -wal and -shm files the database's own mode, so this covers all three.
+        Self.makePrivateFile(dbURL)
         guard
             sqlite3_open_v2(dbURL.path, &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nil)
                 == SQLITE_OK,
-            sqlite3_exec(db, "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;", nil, nil, nil)
-                == SQLITE_OK,
+            sqlite3_exec(
+                db, "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA secure_delete=ON;",
+                nil, nil, nil) == SQLITE_OK,
             sqlite3_exec(db, Self.schema, nil, nil, nil) == SQLITE_OK
         else { return false }
+        for suffix in ["-wal", "-shm"] {
+            Self.makePrivateFile(URL(fileURLWithPath: dbURL.path + suffix), creating: false)
+        }
+        // Without it FTS5 keeps a deleted row's tokens in older segments until a merge.
+        sqlite3_exec(db, Self.secureFTSDelete("items_fts"), nil, nil, nil)
         sqlite3_busy_timeout(db, Self.busyTimeout)
         insertStmt = prepare(Self.insertSQL)
         // Two indexed branches, deliberately not one OR. See docs/features/clipboard.md#store.
@@ -1004,6 +1020,54 @@ final class ClipboardStore {
 
     private func prepare(_ sql: String) -> OpaquePointer? {
         Self.prepare(sql, in: db)
+    }
+
+    nonisolated private static func secureFTSDelete(_ table: String) -> String {
+        "INSERT INTO \(table)(\(table), rank) VALUES('secure-delete', 1)"
+    }
+
+    /// A deleted row survives in the WAL until a checkpoint copies the zeroed page over it.
+    private func truncateLog() {
+        guard let db else { return }
+        sqlite3_exec(db, "PRAGMA wal_checkpoint(TRUNCATE)", nil, nil, nil)
+    }
+
+    /// VACUUM may renumber rowids, so both external-content indexes are rebuilt after it.
+    private func eraseFreedContent() {
+        guard let db else { return }
+        sqlite3_exec(db, "VACUUM", nil, nil, nil)
+        sqlite3_exec(db, "INSERT INTO items_fts(items_fts) VALUES('rebuild')", nil, nil, nil)
+        // Fails harmlessly when text search was never switched on and the table doesn't exist.
+        sqlite3_exec(db, "INSERT INTO item_text_fts(item_text_fts) VALUES('rebuild')", nil, nil, nil)
+        truncateLog()
+    }
+
+    nonisolated static func makePrivateDirectory(_ url: URL) {
+        let private700: [FileAttributeKey: Any] = [.posixPermissions: 0o700]
+        try? FileManager.default.createDirectory(
+            at: url, withIntermediateDirectories: true, attributes: private700)
+        try? FileManager.default.setAttributes(private700, ofItemAtPath: url.path)
+    }
+
+    nonisolated static func makePrivateFile(_ url: URL, creating: Bool = true) {
+        let private600: [FileAttributeKey: Any] = [.posixPermissions: 0o600]
+        if creating, !FileManager.default.fileExists(atPath: url.path) {
+            FileManager.default.createFile(atPath: url.path, contents: nil, attributes: private600)
+        }
+        try? FileManager.default.setAttributes(private600, ofItemAtPath: url.path)
+    }
+
+    /// The folder is already owner-only, so the moment before the chmod exposes nothing.
+    nonisolated static func writePrivately(_ data: Data, to url: URL) -> Bool {
+        do {
+            try data.write(to: url, options: .atomic)
+            try FileManager.default.setAttributes(
+                [.posixPermissions: 0o600], ofItemAtPath: url.path)
+            return true
+        } catch {
+            try? FileManager.default.removeItem(at: url)
+            return false
+        }
     }
 
     nonisolated private static func prepare(_ sql: String, in db: OpaquePointer?) -> OpaquePointer? {
@@ -1094,8 +1158,11 @@ final class ClipboardStore {
         guard let source, let destination else { return false }
         let from = URL(fileURLWithPath: source)
         let to = URL(fileURLWithPath: destination)
-        return (try? FileManager.default.moveItem(at: from, to: to)) != nil
+        guard (try? FileManager.default.moveItem(at: from, to: to)) != nil
             || (try? FileManager.default.copyItem(at: from, to: to)) != nil
+        else { return false }
+        makePrivateFile(to, creating: false)
+        return true
     }
 
     /// Every row, off-main; false if the read stopped early. `READWRITE`: a WAL reader writes `-shm`.

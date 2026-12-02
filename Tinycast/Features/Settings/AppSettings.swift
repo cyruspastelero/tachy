@@ -43,7 +43,7 @@ final class AppSettings {
         }
     }
 
-    /// Ships on, unlike every other feature switch: a launcher is expected to keep history.
+    /// Ships off, like every other feature switch; onboarding and Settings offer it.
     var clipboardEnabled: Bool {
         didSet { defaults.set(clipboardEnabled, forKey: Key.clipboardEnabled.rawValue) }
     }
@@ -323,15 +323,13 @@ final class AppSettings {
     }
 
     init() {
-        // The only feature switch that defaults on, so absence has to outrank a stored `false`.
-        clipboardEnabled =
-            defaults.object(forKey: Key.clipboardEnabled.rawValue) == nil
-            || defaults.bool(forKey: Key.clipboardEnabled.rawValue)
+        // Opt-in: a history of copies is a store of secrets the user has to ask for.
+        clipboardEnabled = defaults.bool(forKey: Key.clipboardEnabled.rawValue)
         // `integer(forKey:)` returns 0 when unset, which no case matches.
         clipboardTextSearchEnabled = defaults.bool(forKey: Key.clipboardTextSearchEnabled.rawValue)
         clipboardRetention =
             ClipboardRetention(rawValue: defaults.integer(forKey: Key.clipboardRetention.rawValue))
-            ?? .threeMonths
+            ?? .standard
         // Password managers ship excluded, until the user first edits the list.
         clipboardDisabledApps =
             defaults.stringArray(forKey: Key.clipboardDisabledApps.rawValue)

@@ -548,7 +548,8 @@ tccutil reset Accessibility com.abueammar.tinycast.dev 2>/dev/null || true
   Started does, and onboarding does not return on relaunch. Quit Tinycast partway, during the intro
   or on any step: the next launch shows onboarding again from the intro. Settings › General ›
   Welcome guide › Show Again replays it from the intro, in front of the Settings window.
-- On the last step, check Launch at login reflects the current setting.
+- On the last step, check Launch at login reflects the current setting, and Keep clipboard history
+  is off on a fresh install; turning it on starts recording copies.
   Without clicking anything, hold modifiers: the keys follow them. Type a shortcut: it is saved at
   once and survives Back and Next. Type one Tinycast already uses: the card names its owner. A lone
   modifier tap records nothing; a double tap does. Press the saved shortcut and verify the keys

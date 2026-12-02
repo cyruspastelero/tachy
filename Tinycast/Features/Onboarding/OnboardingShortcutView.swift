@@ -31,10 +31,13 @@ struct OnboardingShortcutView: View {
                 }
             }
             .frame(minHeight: Theme.Onboarding.Notice.reservedHeight)
-            Toggle("Launch at login", isOn: $settings.launchAtLogin)
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .disabled(session.isConfirmed)
+            VStack(spacing: Theme.Spacing.md) {
+                Toggle("Launch at login", isOn: $settings.launchAtLogin)
+                Toggle("Keep clipboard history", isOn: $settings.clipboardEnabled)
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .disabled(session.isConfirmed)
         }
         .multilineTextAlignment(.center)
         // The listener ends whenever the window resigns key, so it starts again each time it returns.
