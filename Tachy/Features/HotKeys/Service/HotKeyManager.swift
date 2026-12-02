@@ -357,7 +357,9 @@ final class HotKeyManager {
 
     /// Hands a combo to Carbon; a modifier-only binding has no per-action registration.
     private func register(_ action: HotKeyAction) {
-        guard isActive, let shortcut = binding(for: action)?.shortcut else { return }
+        guard isActive, let shortcut = binding(for: action)?.shortcut,
+            !shortcut.isPlainCommandCharacter
+        else { return }
         guard allowsAction?(action) ?? true else {
             suppressedActions.insert(action)
             return
