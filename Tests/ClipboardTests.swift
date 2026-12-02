@@ -43,6 +43,11 @@ struct ClipboardTests {
         defaultActionChords()
         plainTextSkipsTheFile()
         offersTextExtraction()
+        historyDefaultsToAWeek()
+        historyFilesArePrivateToTheUser()
+        try await capturedImagesArePrivateToTheUser()
+        clearedTextLeavesNoTraceOnDisk()
+        removedTextLeavesNoTraceOnDisk()
 
         print("\(passes)/\(passes + failures) passed")
         if failures > 0 { exit(1) }
@@ -968,6 +973,87 @@ struct ClipboardTests {
             !ClipboardItem(filePath: "/Users/me/report.pdf", sourceBundleID: nil)
                 .offersTextExtraction,
             "a PDF stays a background-indexing capability")
+    }
+
+    // MARK: - Privacy at rest
+
+    static func historyDefaultsToAWeek() {
+        expect(ClipboardRetention.standard == .week, "a new install keeps history for a week")
+        let unopened = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = ClipboardStore(directory: unopened, opensDatabase: false)
+        expect(store.maxAge == ClipboardRetention.week.maxAge, "and the store starts at that age")
+    }
+
+    static func historyFilesArePrivateToTheUser() {
+        withStore { store, dir in
+            store.addText("written so the WAL exists", sourceBundleID: nil)
+            expect(permissions(of: dir) == 0o700, "the store directory is owner-only")
+            expect(permissions(of: store.imagesDir) == 0o700, "the images directory is owner-only")
+            expect(permissions(of: store.dbURL) == 0o600, "the database is owner-only")
+            let wal = URL(fileURLWithPath: store.dbURL.path + "-wal")
+            expect(
+                !FileManager.default.fileExists(atPath: wal.path) || permissions(of: wal) == 0o600,
+                "the WAL is owner-only")
+        }
+        let loose = scratchDirectory()
+        defer { try? FileManager.default.removeItem(at: loose) }
+        try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: loose.path)
+        let store = ClipboardStore(directory: loose)
+        expect(permissions(of: loose) == 0o700, "an existing world-readable directory is tightened")
+        expect(permissions(of: store.dbURL) == 0o600, "and so is a database created inside it")
+    }
+
+    static func capturedImagesArePrivateToTheUser() async throws {
+        let dir = scratchDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = ClipboardStore(directory: dir)
+        store.addImage(Data("pixels".utf8), sourceBundleID: nil, capture: store.captureGeneration)
+        let deadline = ContinuousClock.now.advanced(by: .seconds(3))
+        while store.items.isEmpty, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        guard let path = store.items.first?.imagePath else {
+            return fail("the image capture never landed")
+        }
+        expect(
+            permissions(of: URL(fileURLWithPath: path)) == 0o600, "a captured image is owner-only")
+    }
+
+    /// Free pages, the WAL and the FTS segments all keep deleted text unless the store erases it.
+    static func clearedTextLeavesNoTraceOnDisk() {
+        withStore { store, _ in
+            let secret = "cleared-secret-\(UUID().uuidString)"
+            store.addText(secret, sourceBundleID: nil)
+            store.addText("kept pin", sourceBundleID: nil)
+            store.togglePinned(item(store, "kept pin"))
+            store.clearAll()
+            expect(!diskHolds(secret, store), "Clear History erases the text from every file")
+            expect(
+                store.search("kept", filter: .all).map(\.text) == ["kept pin"],
+                "and the pin it spared is still searchable")
+        }
+    }
+
+    static func removedTextLeavesNoTraceOnDisk() {
+        withStore { store, _ in
+            let secret = "removed-secret-\(UUID().uuidString)"
+            store.addText(secret, sourceBundleID: nil)
+            store.addText("neighbour", sourceBundleID: nil)
+            store.remove(item(store, secret))
+            expect(!diskHolds(secret, store), "deleting one entry erases its text from every file")
+        }
+    }
+
+    static func permissions(of url: URL) -> Int? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.posixPermissions] as? Int
+    }
+
+    static func diskHolds(_ text: String, _ store: ClipboardStore) -> Bool {
+        ["", "-wal", "-shm"].contains { suffix in
+            guard let data = FileManager.default.contents(atPath: store.dbURL.path + suffix)
+            else { return false }
+            return data.range(of: Data(text.utf8)) != nil
+        }
     }
 
     // MARK: - Harness
