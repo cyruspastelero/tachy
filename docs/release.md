@@ -1,119 +1,57 @@
 # Release
 
-How a build reaches a user. The local development loop is in [development.md](development.md);
-the signing identity itself is in [signing.md](signing.md).
+How a build leaves this repo. The local development loop is in [development.md](development.md);
+the signing identity is in [signing.md](signing.md).
+
+**Releases are not set up yet.** There is no release workflow, no tag or GitHub Release, no
+Developer ID signing, no notarization, no Homebrew cask and no update channel. A build reaches a Mac
+only by being built on it.
 
 ## Packaging a DMG locally
 
 ```sh
 ./Scripts/build-dmg.sh            # -> build/Tachy-<version>.dmg (version from project.yml)
-./Scripts/build-dmg.sh 0.5.7      # -> build/Tachy-0.5.7.dmg
+./Scripts/build-dmg.sh 0.1.1      # -> build/Tachy-0.1.1.dmg
 ```
 
-It builds a Release `Tachy.app` signed with `Tachy Self-Signed` and packs it with
-`Scripts/make-dmg.sh`, which CI uses too. Official per-channel releases are built by CI, below.
+It builds a Release `Tachy.app` (bundle id `ph.pastelero.tachy`) signed with `Tachy Self-Signed`
+and packs it with `Scripts/make-dmg.sh`. The script stops if that identity is missing; create it
+first ([signing.md](signing.md#1-create-the-tachy-self-signed-identity-once)).
 
 The DMG opens as a styled install window: the Applications folder on the left, the app on the right
 and an arrow between them. `make-dmg.sh` mounts a writable image, and `Scripts/dmg-layout.swift`
 draws the background and writes the volume's `.DS_Store` directly, so packaging never scripts
-Finder and runs the same on a headless runner. Finder picks the label colour from the pixels behind
+Finder and runs the same on a headless machine. Finder picks the label colour from the pixels behind
 each name, so the light pills under the labels make it draw dark text. The `.DS_Store` bookmark to
 the background names the image's own volume, so the layout must happen on the mounted image, not
 on the staging folder.
 
-## Signing & Gatekeeper
+A self-signed DMG is never notarized, so Gatekeeper warns on any other Mac. It is for testing on the
+Mac that built it, not for sharing.
 
-CI releases are signed with the team's Developer ID, notarized and stapled, so a downloaded DMG
-opens without a Gatekeeper warning. Local builds, `build-dmg.sh` included, keep signing with
-`Tachy Self-Signed` and are never notarized. Full details in [signing.md](signing.md).
+## CI
 
-## Pull request review
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests from this repo, on the
+`xcode-27` runner. It builds Debug with `CODE_SIGNING_ALLOWED=NO`, runs `./Scripts/run-tests.sh`
+with `TACHY_TEST_SKIP="ClipboardTextTests FormInputTests"` (the hosted VM has no Vision OCR or window
+server), runs the pure-layer grep, and uploads the build log. Changes that touch only Markdown,
+`docs/` or `LICENSE` do not trigger it. It publishes nothing. The rest of the bar in
+[testing.md](testing.md#definition-of-done), `lint.sh` included, runs locally.
 
-There is no CI workflow and no automated reviewer, so the whole bar in
-[testing.md](testing.md#definition-of-done) is run locally before a PR is opened.
+## Scripts kept for a future pipeline
 
-## Releasing
+These came with the fork and are not wired to anything. Each assumes a Developer ID identity and
+notary credentials this repo does not have:
 
-`.github/workflows/release.yml` builds and publishes a DMG from GitHub Actions, no local machine
-needed. Run it from the **Actions** tab (`Release` → **Run workflow**) and pick:
+- `Scripts/import-signing-identity.sh`: imports a `.p12` into a throwaway CI keychain.
+- `Scripts/verify-signature.sh <app>`: asserts the hardened runtime and a timestamped Developer ID
+  signature on the app and `ClipboardTextHelper`, no `get-task-allow`, and an entitlement for every
+  usage string `Info.plist` declares. A self-signed build fails the Developer ID check by design.
+- `Scripts/package-release.sh <app> <dmg>`: packs, signs, notarizes and staples a DMG.
+- `Scripts/release-notes.sh`: composes a release body from GitHub's generated notes; it still
+  writes a Discord variant and assumes beta and stable tags.
 
-- **channel**: `beta` or `stable`. Each builds a distinct app (`Tachy Beta.app` / `Tachy.app`)
-  with its own bundle id, alongside the local `Tachy Dev.app`. Beta gets an auto-incrementing
-  `-beta.N` suffix (`N` = the Actions run number) so re-running never collides; stable ships the
-  version as-is.
-- **version**: base semver, e.g. `0.2.0`.
-
-Its first step is `Scripts/check-migrations.sh`: a migration that a stable release already shipped
-stops the run until it is deleted ([migrations.md](migrations.md)). The check reads tags and history,
-so the checkout fetches every commit without blobs.
-
-It builds on an `xcode-27` runner with the newest released Xcode 27 and publishes a GitHub Release
-tagged `v<full-version>` with a versioned DMG asset, marked prerelease for beta. On success
-it also announces the release on Discord. A stable run also dispatches the Website workflow, because
-the site reads the latest version and the [changelog](https://tachy.dev/changelog/) from GitHub at
-build time.
-
-A stable run then fans out to a second job, `universal`, which rebuilds the same commit with
-`ARCHS="arm64 x86_64"` and attaches `Tachy-Universal-<version>.dmg` to the release the
-first job created, then bumps `tachy-universal`. macOS 26 is the last release that boots on Intel,
-and those Macs need both slices. Both jobs pin `ARCHS` explicitly and assert the slices on _every_
-shipping binary (the app and `ClipboardTextHelper`):
-trusting `ARCHS_STANDARD` is what shipped a thin arm64 build to Intel users once already, and it
-also keeps the Apple silicon download from silently gaining a slice it never needs. A thin helper
-inside a universal app is the quiet form of the same bug: the app boots on Intel and only clipboard
-OCR stops working.
-
-Both jobs run in the `release` environment, which holds the signing and notary secrets and deploys
-from `main` only ([signing.md](signing.md#2-the-release-secrets)). After `verify-signature.sh`,
-`Scripts/package-release.sh` packs and signs the DMG, submits it once with `notarytool --wait`, and
-staples the ticket to the DMG.
-Any status but `Accepted` prints Apple's log and stops the run before anything is published.
-
-Channel builds override `TACHY_BUNDLE_IDENTIFIER`, not the target-wide `PRODUCT_BUNDLE_IDENTIFIER`.
-
-### Release notes
-
-`Scripts/release-notes.sh` composes the release body, and CI runs it just before `gh release create`.
-It is safe to run by hand against any tag; it only reads:
-
-```sh
-CHANNEL=beta TAG=v0.9.13-beta.61 ./Scripts/release-notes.sh /tmp/body.md /tmp/discord.md
-```
-
-The changelog itself comes from GitHub's own release-notes API, which lists every merged PR with its
-author and number, so contributors are credited without anyone maintaining a `CHANGELOG.md`, and
-without Conventional Commits. **Nothing is ever committed to this repo**: the tag is created
-server-side by `gh release create`, and no release, bot or version-bump commit exists.
-
-Two details the script exists for:
-
-- **The previous tag is picked per channel.** Beta and stable tags interleave on `main` (the same
-  commit can carry both), so "the previous release" is only ever right within one channel. A stable
-  release therefore spans every beta since the last stable.
-- **The body is split by `<!-- tachy:install -->`.** Everything above it is the changelog;
-  everything below is the install text, which only a download page needs. The website's changelog
-  cuts at that marker in `website/src/lib/changelog.ts`. Full PR URLs are shortened to `#304`, which
-  still autolinks on the web.
-
-The Discord announcement carries the same changelog, truncated to fit Discord's component limit, and
-pings `@everyone`.
-
-### Homebrew casks
-
-`tachy` and `tachy@beta` are in [homebrew/cask](https://github.com/Homebrew/homebrew-cask),
-where Homebrew's autobump bot bumps each one after a release.
-
-`tachy-universal` is the only cask left in the
-[`homebrew-tachy`](https://github.com/cyruspastelero/tachy) tap, and the `universal` job
-is the only job that touches it: its last step rewrites the cask's `version` + `sha256` and pushes.
-The tap's `tap_migrations.json` hands anyone who installed `tachy` or `tachy@beta` from the tap
-to homebrew/cask on `brew update`.
-
-The step needs a `HOMEBREW_TAP_TOKEN` repo secret: a fine-grained PAT with **Contents: read/write**
-on the tap repo. Without the secret the step logs a warning and skips; the release still publishes.
-The `sed` is anchored to `^  version` / `^  sha256`, so a cask's two-space indent on those lines is
-load-bearing.
-
-Both stable casks install `Tachy.app` under `ph.pastelero.tachy`, so `tachy-universal`
-declares `conflicts_with cask: "tachy"`. `tachy` requires `arch: :arm64`; `tachy-universal`
-installs on any Mac.
+Setting up releases means adding a workflow and updating this page and [signing.md](signing.md) in
+the same change. A channel build overrides `TACHY_BUNDLE_IDENTIFIER`, not the target-wide
+`PRODUCT_BUNDLE_IDENTIFIER`, and `ClipboardTextHelper`'s `EXECUTABLE_NAME` is pinned so a renamed
+product still finds its helper.

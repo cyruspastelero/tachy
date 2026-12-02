@@ -1,13 +1,12 @@
 # Signing
 
-Tachy has two signing identities:
+Every build signs with a **stable self-signed identity** called `Tachy Self-Signed`. Keeping the
+_same_ identity on every build is what makes macOS remember the Accessibility permission across
+rebuilds; ad-hoc signing changes every build and macOS forgets the grant. Each contributor creates
+their own, once (§1). CI builds with `CODE_SIGNING_ALLOWED=NO` and needs none.
 
-- **Local builds** sign with a **stable self-signed identity** called `Tachy Self-Signed`.
-  Keeping the _same_ identity on every build is what makes macOS remember the Accessibility
-  permission across rebuilds; ad-hoc signing changes every build and macOS forgets the grant. Each
-  contributor creates their own, once (§1).
-- **Releases** sign with the team's **Developer ID** and are notarized. That identity exists only in
-  the release workflow's secrets (§2), so a contributor never needs it.
+There is no Developer ID identity, no notarization and no signing secret in this repo. See
+[release.md](release.md).
 
 ## 1. Create the `Tachy Self-Signed` identity (once)
 
@@ -42,43 +41,16 @@ security find-identity -p codesigning | grep "Tachy Self-Signed"
 
 Now local builds (Xcode, VS Code F5, `xcodebuild`) sign with it, and you grant Accessibility once.
 
-## 2. The release secrets
+## 2. Using a different identity for Debug
 
-Releases read six secrets from the repo's `release` environment (**Settings → Environments**). The
-environment deploys from `main` only, so a workflow pushed to any other branch can never read them.
-
-| Secret                              | Holds                                                                                           |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `DEVELOPER_ID_P12_BASE64`           | the Developer ID Application certificate and its private key, base64 `.p12`                     |
-| `DEVELOPER_ID_P12_PASSWORD`         | the password the `.p12` was exported with                                                       |
-| `NOTARY_KEY_P8_BASE64`              | an App Store Connect API team key (`.p8`) with Developer access, base64                         |
-| `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID` | that key's ID and its issuer ID                                                                 |
-
-Export the Developer ID identity alone: `security export -t identities` bundles every identity in
-the keychain. In Keychain Access, open **My Certificates**, select
-`Developer ID Application: … (J656U8XZ93)`, choose **File → Export Items…** and save a `.p12` with a
-password. Then:
-
-```sh
-base64 -i DeveloperID.p12 | gh secret set DEVELOPER_ID_P12_BASE64 --env release --repo cyruspastelero/tachy
-gh secret set DEVELOPER_ID_P12_PASSWORD --env release --repo cyruspastelero/tachy
-base64 -i AuthKey_<key-id>.p8 | gh secret set NOTARY_KEY_P8_BASE64 --env release --repo cyruspastelero/tachy
-gh secret set NOTARY_KEY_ID --env release --repo cyruspastelero/tachy --body "<key-id>"
-gh secret set NOTARY_ISSUER_ID --env release --repo cyruspastelero/tachy --body "<issuer-id>"
-```
-
-The password goes in at `gh`'s prompt, never through `--body`, which would leave
-it in your shell history.
-
-**Renew the certificate yearly.** Apple issues a Developer ID certificate for about 13 months.
-Before it expires, the account holder creates a new one on developer.apple.com (**Developer ID
-Application**, **G2 Sub-CA**) and replaces the two `DEVELOPER_ID_P12_*` secrets. Nothing else
-changes: a shipped build stays valid because its signature carries Apple's timestamp, and macOS
-matches the team rather than the certificate. The API key does not expire.
+`project.yml` names `Tachy Self-Signed` with manual signing. Debug builds of both targets also read
+`Config/Tachy.xcconfig`, which includes an optional, git-ignored `Config/Local.xcconfig`: set
+`CODE_SIGN_IDENTITY` (and a `DEVELOPMENT_TEAM`, if the identity has one) there to sign your local
+builds with your own certificate without touching the project. Release builds ignore it.
 
 ## Hardened runtime
 
-**Release only**, on both targets: `ENABLE_HARDENED_RUNTIME: YES`, which notarization requires. Debug
+**Release only**, on both targets: `ENABLE_HARDENED_RUNTIME: YES` (notarization would require it). Debug
 must stay without it: hardened runtime turns on library validation, and Xcode's
 `Tachy Dev.debug.dylib` is refused at launch because a self-signed identity carries no Team ID for
 the loader to match. The flag is not part of the designated requirement, so turning it on costs no
@@ -96,31 +68,19 @@ installs. Adding a protected resource therefore means adding its usage string _a
 
 `RESOURCE_ENTITLEMENTS` in `Scripts/verify-signature.sh` maps every protected resource's usage string
 to its entitlement, including resources Tachy does not use. That grants nothing; only
-`Tachy.entitlements` does, and a row whose usage string `Info.plist` doesn't declare is skipped. It
-is there so a future feature that adds the usage string but forgets the entitlement fails the release
-instead of shipping a prompt that can never appear.
+`Tachy.entitlements` does, and a row whose usage string `Info.plist` doesn't declare is skipped.
 
-Nothing else is needed: the only `dlopen` is Apple's own IOBluetooth, so library validation is left
-on, and `node`, `ray` and shell commands are separate processes it never reaches. Bluetooth has no
+Nothing else is needed: every `dlopen` loads an Apple system framework (IOKit, SkyLight,
+IOBluetooth and the like), which library validation accepts, so it is left on. Bluetooth has no
 hardened-runtime entitlement.
 
-`./Scripts/verify-signature.sh <path-to-.app>` asserts all of this: the runtime flag and a
-timestamped Developer ID signature on the app _and_ every helper, an intact nested seal, no
-`get-task-allow`, and an entitlement for every usage string `Info.plist` declares. Both release jobs
-run it before submitting: a nested binary missing the runtime flag is the most common notarization
-rejection, and a usage string missing its entitlement ships a permission that can never be granted.
-
-## Developer ID stays in CI
-
-**The Developer ID identity stays a CI-only fact.** It is named in the release workflow's
-`SIGNING_IDENTITY` and nowhere else: `project.yml` keeps signing with `Tachy Self-Signed`, so a
-contributor builds with the one they created in §1: same name, their own key, never shared.
-
-macOS keys a TCC grant to the app's designated requirement, so a certificate renewal keeps
-Accessibility and every other grant, while a new team asks for each one again.
+`./Scripts/verify-signature.sh <path-to-.app>` checks the runtime flag on the app _and_
+`ClipboardTextHelper`, an intact nested seal, no `get-task-allow`, and an entitlement for every
+usage string `Info.plist` declares. It also demands a timestamped Developer ID signature, so on a
+self-signed build that one check fails by design; nothing runs the script today
+([release.md](release.md#scripts-kept-for-a-future-pipeline)).
 
 ## Quarantine
 
-A release is notarized and its DMG stapled, so Gatekeeper opens a downloaded copy without a warning.
-A local `build-dmg.sh` DMG is self-signed and never notarized, so it is for testing on the Mac that
-built it, not for sharing.
+Nothing Tachy builds is notarized. A `build-dmg.sh` DMG or an app copied to another Mac opens only
+after the user overrides Gatekeeper, so share source, not builds, until releases exist.
