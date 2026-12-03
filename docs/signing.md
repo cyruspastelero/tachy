@@ -66,19 +66,11 @@ spot: no dialog, no error, status still `.notDetermined`. A grant saved before t
 arrived keeps working, since `tccd` does not re-check it, which is why this surfaces only on fresh
 installs. Adding a protected resource therefore means adding its usage string _and_ its entitlement.
 
-`RESOURCE_ENTITLEMENTS` in `Scripts/verify-signature.sh` maps every protected resource's usage string
-to its entitlement, including resources Tachy does not use. That grants nothing; only
-`Tachy.entitlements` does, and a row whose usage string `Info.plist` doesn't declare is skipped.
-
 Nothing else is needed: every `dlopen` loads an Apple system framework (IOKit, SkyLight,
 IOBluetooth and the like), which library validation accepts, so it is left on. Bluetooth has no
 hardened-runtime entitlement.
 
-`./Scripts/verify-signature.sh <path-to-.app>` checks the runtime flag on the app _and_
-`ClipboardTextHelper`, an intact nested seal, no `get-task-allow`, and an entitlement for every
-usage string `Info.plist` declares. It also demands a timestamped Developer ID signature, so on a
-self-signed build that one check fails by design; nothing runs the script today
-([release.md](release.md#scripts-kept-for-a-future-pipeline)).
+Nothing verifies a signed build today: releases are not set up yet ([release.md](release.md)).
 
 ## Quarantine
 
