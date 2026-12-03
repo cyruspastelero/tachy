@@ -20,6 +20,7 @@ struct ClipboardPolicyTests {
         htmlScriptsStylesAndCommentsAreDropped()
         htmlEntitiesAreDecoded()
         htmlSubresourcesAreNeverFetched()
+        runnableFilesAreRevealedNotOpened()
 
         print("\(passes)/\(passes + failures) passed")
         if failures > 0 { exit(1) }
@@ -189,6 +190,30 @@ struct ClipboardPolicyTests {
         ClipboardCapturePolicy.shouldRecord(
             types: types, sourceBundleID: source, excludedApps: excluded,
             secureInputEnabled: secureInput)
+    }
+
+    // MARK: - Open
+
+    static func runnableFilesAreRevealedNotOpened() {
+        for path in [
+            "/Applications/Tool.app", "/tmp/run.command", "/tmp/x.sh", "/tmp/a.tool", "/tmp/i.pkg",
+            "/tmp/t.terminal", "/tmp/w.workflow", "/tmp/s.SCPT"
+        ] {
+            expect(
+                ClipOpenPolicy.revealsInstead(path: path, isExecutableFile: false, isPackage: false),
+                "\(path) is revealed, not run")
+        }
+        expect(
+            ClipOpenPolicy.revealsInstead(path: "/tmp/binary", isExecutableFile: true, isPackage: false),
+            "an executable file is revealed")
+        expect(
+            ClipOpenPolicy.revealsInstead(path: "/tmp/Thing.bundle", isExecutableFile: false, isPackage: true),
+            "a package is revealed")
+        for path in ["/tmp/report.pdf", "/tmp/photo.png", "/Users/me/Documents"] {
+            expect(
+                !ClipOpenPolicy.revealsInstead(path: path, isExecutableFile: false, isPackage: false),
+                "\(path) still opens")
+        }
     }
 
     static func expect(_ condition: Bool, _ label: String) {

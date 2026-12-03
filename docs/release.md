@@ -38,20 +38,10 @@ server), runs the pure-layer grep, and uploads the build log. Changes that touch
 `docs/` or `LICENSE` do not trigger it. It publishes nothing. The rest of the bar in
 [testing.md](testing.md#definition-of-done), `lint.sh` included, runs locally.
 
-## Scripts kept for a future pipeline
+## Setting up releases
 
-These came with the fork and are not wired to anything. Each assumes a Developer ID identity and
-notary credentials this repo does not have:
-
-- `Scripts/import-signing-identity.sh`: imports a `.p12` into a throwaway CI keychain.
-- `Scripts/verify-signature.sh <app>`: asserts the hardened runtime and a timestamped Developer ID
-  signature on the app and `ClipboardTextHelper`, no `get-task-allow`, and an entitlement for every
-  usage string `Info.plist` declares. A self-signed build fails the Developer ID check by design.
-- `Scripts/package-release.sh <app> <dmg>`: packs, signs, notarizes and staples a DMG.
-- `Scripts/release-notes.sh`: composes a release body from GitHub's generated notes; it still
-  writes a Discord variant and assumes beta and stable tags.
-
-Setting up releases means adding a workflow and updating this page and [signing.md](signing.md) in
+There are no notarization or publishing scripts; the ones inherited from the fork were deleted.
+`Scripts/verify-signature.sh` stays: it checks a Developer ID build's runtime flags and entitlements. Setting up releases means adding a workflow and updating this page and [signing.md](signing.md) in
 the same change. A channel build overrides `TACHY_BUNDLE_IDENTIFIER`, not the target-wide
 `PRODUCT_BUNDLE_IDENTIFIER`, and `ClipboardTextHelper`'s `EXECUTABLE_NAME` is pinned so a renamed
 product still finds its helper.

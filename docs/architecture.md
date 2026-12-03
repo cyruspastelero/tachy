@@ -18,7 +18,6 @@ Independently of the folder tree, every mature subsystem has converged on the sa
 │ LauncherOrder · LauncherSuggestions · LauncherRankingStore · SearchScopes · │
 │ Calculator/* · SystemAction ·                                              │
 │ VolumeLevel ·                                                              │
-│ PaletteRowIndex ·                                                          │
 │ LinkDestination ·                                                          │
 │ Snippets/Model/* ·                                                         │
 │ DoubleTap{Modifier,Detector} · ClipboardStore ·                            │
@@ -67,9 +66,8 @@ rather than reading the clock, which is what keeps it Foundation-only and testab
 Confirmation gates live in the coordinator, never in the runner, which is why
 `SystemActionRunner` stays harness-compilable while the "are you sure?" step still cannot be bypassed.
 
-Two things sit deliberately outside a feature folder: `Features/PaletteRowIndex.swift`, because the
-palette rather than any one feature owns the flat selection index, and `DesignSystem/` + `Platform/`,
-the shared primitives and system shims every feature draws on. Neither may depend on a feature.
+`DesignSystem/` and `Platform/` sit deliberately outside a feature folder: they hold the shared
+primitives and system shims every feature draws on, and neither may depend on a feature.
 
 ## Single-owner core
 
@@ -292,11 +290,10 @@ Tachy/
   Palette/          the palette shell: PalettePanel, PaletteWindowController, RootPaletteView,
                     the PaletteScreen protocol, PaletteCoordinator, PaletteState, PaletteMode
   Windows/          the non-palette AppKit surfaces: AppWindowController, Dialog/, HUD/, About/
-  Assets.xcassets/  the app icon and the bundled image sets some catalog symbols resolve to
+  Assets.xcassets/  the bundled image sets some catalog symbols resolve to (the app icon is tachy.icon)
   Migrations/       one-shot repairs, each deleted after one stable release (migrations.md); absent
                     while none is live
   Features/
-    PaletteRowIndex.swift   the flat selection index, palette-owned, so it sits at the top
     Launcher/ Clipboard/ Calculator/
     Snippets/ SystemActions/ HotKeys/ QuickActions/
     TextInjection/ Onboarding/ AI/ Settings/

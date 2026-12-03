@@ -756,7 +756,10 @@ amount on its own (`$20`) asks nothing and gets no card; a trailing operator kee
 expression is still being written (`$10 +`), and a lone code with no amount is still an app search.
 
 The table is **generated except for the judgement calls**. `node Scripts/gen-currencies.js` joins three
-sources on the ISO code and emits `CurrencyData.generated.swift`:
+sources on the ISO code and emits `CurrencyData.generated.swift`. Tachy no longer has the rates feed
+the script needs as its first argument, so the committed table cannot be regenerated as things stand:
+re-running it needs a rates JSON from somewhere else, or a change that lets CLDR alone pick the codes.
+
 
 - **The fiat rate feed** decides which currencies exist, so the table lists only codes still quoted.
 - **CLDR's supplemental currency data** decides which of those are still spent. The feed carries no

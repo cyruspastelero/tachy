@@ -89,8 +89,9 @@ final class CalculatorHistoryStore {
 
     private func persist() {
         revision &+= 1
-        if let data = try? JSONEncoder().encode(entries) {
-            try? data.write(to: fileURL, options: .atomic)
-        }
+        guard let data = try? JSONEncoder().encode(entries),
+            (try? data.write(to: fileURL, options: .atomic)) != nil
+        else { return }
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
     }
 }

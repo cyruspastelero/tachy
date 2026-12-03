@@ -187,9 +187,8 @@ The config sticks to rules that catch defects and stays quiet about style, becau
 formatter**, on measured evidence. Formatting is
 Xcode's re-indent (⌃I), as it always has been. Two consequences worth knowing:
 
-- `empty_count` is **disabled**, and `isEmpty`-style rewrites are unsafe here generally:
-  `PaletteRowIndex` has a `count` that is a row total, not a collection count. A rule that rewrites
-  `count > 0` to `!isEmpty` on it does not compile.
+- `empty_count` is **disabled**, and `isEmpty`-style rewrites are unsafe here generally: a type
+  whose `count` is a total rather than a collection count has no `isEmpty`, so the rewrite does not compile.
 - `force_try` is an error; `force_cast` only warns, because the AX and AppKit bridges have four
   legitimate ones.
 
@@ -200,7 +199,8 @@ PR.
 
 Two Swift files are emitted by scripts and must never be hand-edited. Each downloads its CLDR or IANA
 source unless given a local copy, then commit the result. `gen-currencies.js` also needs a rates feed
-file as its first argument, since Tachy runs no rate server:
+file as its first argument, and Tachy no longer has one, so the currency table cannot be regenerated
+as things stand ([calculator.md](features/calculator.md#currency)):
 
 ```sh
 node Scripts/gen-currencies.js rates.json   # -> Tachy/Features/Calculator/Model/CurrencyData.generated.swift

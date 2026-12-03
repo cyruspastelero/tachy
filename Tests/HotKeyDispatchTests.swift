@@ -17,6 +17,7 @@ struct HotKeyDispatchTests {
         allowance()
         crossProcess()
         externalConflicts()
+        plainCommandCharactersNeverRegister()
         print("\(checks) dispatch checks; \(failures) failures")
         if failures > 0 { exit(1) }
     }
@@ -167,7 +168,8 @@ struct HotKeyDispatchTests {
         check("refused actions unregister", !actions.contains(where: registered))
         let late = HotKeyAction.quickAction(id: UUID())
         refused.insert(late)
-        manager.setBinding(.combo(KeyShortcut(carbonKeyCode: kVK_ANSI_Q, carbonModifiers: cmdKey)), for: late)
+        manager.setBinding(
+            .combo(KeyShortcut(carbonKeyCode: kVK_ANSI_Q, carbonModifiers: cmdKey | optionKey)), for: late)
         check("binding a refused action leaves it unregistered", !registered(late))
         refused = []
         manager.applyAllowance()
@@ -200,6 +202,24 @@ struct HotKeyDispatchTests {
         relaunched.applyAllowance()
         check("snippet registers once loaded", relaunchedCenter.entries[snippet.defaultsKey] != nil)
     }
+    /// ⌘C, ⌘V and ⌘Q belong to every app; a global hotkey there takes them from all.
+    static func plainCommandCharactersNeverRegister() {
+        let domain = "tachy.hotkey-plain-command-test.\(UUID())"
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let manager = HotKeyManager(defaults: defaults)
+        let center = HotKeyCenter.current!
+        manager.activate()
+        let copy = HotKeyAction.command(.sample)
+        manager.setBinding(.combo(KeyShortcut(carbonKeyCode: kVK_ANSI_C, carbonModifiers: cmdKey)), for: copy)
+        check("a stored ⌘C never reaches Carbon", center.entries[copy.defaultsKey] == nil)
+        manager.setBinding(
+            .combo(KeyShortcut(carbonKeyCode: kVK_ANSI_C, carbonModifiers: cmdKey | optionKey)), for: copy)
+        check("⌘⌥C still registers", center.entries[copy.defaultsKey] != nil)
+        check("the recorder refuses ⌘V", KeyShortcut(keyCode: kVK_ANSI_V, modifierFlags: .command) == nil)
+        check("the recorder still takes ⌘F5", KeyShortcut(keyCode: kVK_F5, modifierFlags: .command) != nil)
+    }
+
     /// Settings edits bindings in another process; the main app adopts them and pauses for it.
     static func crossProcess() {
         let domain = "tachy.hotkey-cross-process-test.\(UUID())"

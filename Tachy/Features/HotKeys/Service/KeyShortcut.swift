@@ -18,6 +18,13 @@ struct KeyShortcut: Hashable, Sendable {
         let hasCommandingModifier = !flags.isDisjoint(with: [.command, .option, .control, .function])
         guard hasCommandingModifier || Self.isFunctionKey(keyCode) else { return nil }
         self.init(carbonKeyCode: keyCode, carbonModifiers: Self.carbonModifiers(from: flags))
+        if isPlainCommandCharacter { return nil }
+    }
+
+    /// ⌘C, ⌘V, ⌘Q…: a global hotkey there would take the key from every app.
+    var isPlainCommandCharacter: Bool {
+        carbonModifiers == cmdKey && Self.specialKeyGlyphs[carbonKeyCode] == nil
+            && !Self.isFunctionKey(carbonKeyCode)
     }
 
     /// The chord ✦ stands for, nil without a Hyper key; a closure, so a toggle re-renders keycaps.

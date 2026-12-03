@@ -44,6 +44,8 @@
   stays nil, which is what keeps `prune`, `deleteBlob` and `owns` from ever reaching a file
   Tachy did not write. `kind` is a plain `TEXT` column, so the case cost no migration; an older
   build simply fails to decode the row.
+- **Open never runs a copied file.** An app, script, installer, workflow or any executable file is
+  revealed in Finder instead (`ClipOpenPolicy`), so pressing Open on a copy cannot launch code.
 - **A colour is parsed from the text on demand, never stored.** `ColorValue` is the single parser
   behind the clipboard's swatches and the launcher's colour card, so the two can never disagree
   about what counts as a colour or what it converts to.

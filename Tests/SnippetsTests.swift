@@ -16,6 +16,7 @@ struct SnippetsTests {
         try testMarkdownCodec()
         try testRepositoryStorage()
         try testOversizedSnippetFilesAreNotRead()
+        try testSnippetFilesAreOwnerOnly()
         try await testRepositoryConcurrency()
         try await testDeliveryQueueAndPasteboard()
         await testCopySelectionFallback()
@@ -45,6 +46,25 @@ struct SnippetsTests {
             "an ordinary text field is read",
             !AccessibilityText.isSecure(subrole: "AXTextField", secureInputEnabled: false)
                 && !AccessibilityText.isSecure(subrole: nil, secureInputEnabled: false))
+    }
+
+    private static func testSnippetFilesAreOwnerOnly() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(
+            "tachy-snippets-mode-\(UUID().uuidString)", isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+        let repository = SnippetRepository(
+            bundleIdentifier: "com.example.mode", applicationSupportRoot: root)
+        let created = try repository.create(Snippet(name: "Private", text: "Body"))
+        func mode(_ url: URL) -> Int? {
+            (try? fm.attributesOfItem(atPath: url.path)[.posixPermissions]) as? Int
+        }
+        check("a new snippets folder is 0700", mode(repository.snippetsDirectory) == 0o700)
+        check("a new snippet file is 0600", mode(created.fileURL) == 0o600)
+        let saved = try repository.save(
+            Snippet(name: "Private", text: "Edited"), fileURL: created.fileURL,
+            expectedRevision: created.sourceRevision)
+        check("a saved snippet file stays 0600", mode(saved.fileURL) == 0o600)
     }
 
     private static func testOversizedSnippetFilesAreNotRead() throws {

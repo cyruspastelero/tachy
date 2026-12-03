@@ -33,6 +33,9 @@ uses Spotlight's shortcut.
 - **Hotkeys persist as JSON strings under `hotkey.<action>` UserDefaults keys**, and
   `HotKeyAction.defaultsKey` is the one place that computes a key; it is also the `HotKeyCenter`
   registration id, so the two cannot drift.
+- **A bare ⌘ on a character key is never a global hotkey.** `KeyShortcut.isPlainCommandCharacter`
+  makes the recorder refuse ⌘C, ⌘V, ⌘Q and the like, and `HotKeyManager.register` skips one that
+  reached the defaults some other way, since Carbon would take that key from every app.
 - **A command's shortcut and its launcher row run the same funnel.** `HotKeyAction.command(CommandID)`
   is parameterised over the whole catalog and dispatches through `LauncherCoordinator.runCommand`, so a
   new built-in command arrives bindable with no hotkey plumbing of its own, and there is one behaviour

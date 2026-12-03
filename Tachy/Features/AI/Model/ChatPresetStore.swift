@@ -85,10 +85,12 @@ final class ChatPresetStore {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try? FileManager.default.createDirectory(
-            at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700])
         guard let data = try? encoder.encode(ordered),
             (try? data.write(to: fileURL, options: .atomic)) != nil
         else { throw .storageUnavailable }
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
         presets = ordered
     }
 }

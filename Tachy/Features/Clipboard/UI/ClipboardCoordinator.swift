@@ -200,7 +200,13 @@ final class ClipboardCoordinator {
     func openClip(_ item: ClipboardItem) {
         guard let url = clipURL(for: item) else { return }
         paletteCoordinator.hidePalette(restoreFocus: false)
-        AppLauncher.open(url)
+        var isDirectory: ObjCBool = false
+        FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
+        let runs = ClipOpenPolicy.revealsInstead(
+            path: url.path,
+            isExecutableFile: !isDirectory.boolValue && FileManager.default.isExecutableFile(atPath: url.path),
+            isPackage: NSWorkspace.shared.isFilePackage(atPath: url.path))
+        if runs { AppLauncher.showInFinder(url) } else { AppLauncher.open(url) }
     }
 
     /// Unmarked, so the path enters history like any other copy the reader meant to make.

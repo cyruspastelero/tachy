@@ -4,7 +4,13 @@ import AppKit
 @MainActor
 @Observable
 final class AppCore {
-    static let shared = AppCore()
+    /// The seal is checked before any store reads the defaults it covers.
+    static let shared: AppCore = {
+        let privacySettingsWereReset = PrivacySettingsGate.enforceAtLaunch()
+        let core = AppCore()
+        core.privacySettingsWereReset = privacySettingsWereReset
+        return core
+    }()
 
     let launcherRanking: LauncherRankingStore
     let appIndex: AppIndex
@@ -108,6 +114,7 @@ final class AppCore {
     /// Resolved once by AppKit, so it is what this process shows until it relaunches.
     private let launchLocalization = Bundle.main.preferredLocalizations.first
     private var relaunchRequested = false
+    @ObservationIgnored private var privacySettingsWereReset = false
 
     private init() {
         let launcherRanking = LauncherRankingStore()
@@ -187,6 +194,10 @@ final class AppCore {
 
             observeFeatureSwitches()
 
+            if privacySettingsWereReset {
+                showMessage(
+                    String(localized: "Privacy settings changed outside Tachy were reset."), tone: .danger)
+            }
             if !OnboardingState.hasOnboarded {
                 onboardingCoordinator.showOnboarding()
             } else if launchedByUser {
@@ -220,6 +231,8 @@ final class AppCore {
     private func load() {
         // Shorten AppKit's ~2–3s tooltip delay; registration domain, so a user default wins.
         UserDefaults.standard.register(defaults: ["NSInitialToolTipDelay": 250])
+        aiSettings.sealedWrite = PrivacySettingsGate.write
+        hotKeys.sealedWrite = PrivacySettingsGate.write
         applyAppearance()
         applyMotion()
         applyIconStyle()

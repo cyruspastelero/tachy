@@ -12,6 +12,7 @@ struct KeychainSecretStore: Sendable {
     /// Every scope the app stores under, named here so the whole keychain surface is one list.
     static let aiAPIKeys = KeychainSecretStore(scope: "ai-api-keys")
     static let aiRequestHeaders = KeychainSecretStore(scope: "ai-request-headers")
+    static let settingsSeal = KeychainSecretStore(scope: "settings-seal")
 
     init(scope: String, bundleIdentifier: String? = Bundle.main.bundleIdentifier) {
         service = "\(bundleIdentifier ?? "ph.pastelero.tachy").\(scope)"
@@ -28,6 +29,11 @@ struct KeychainSecretStore: Sendable {
         }
         try store(sealed, for: account)
     }
+
+    /// Unbound: for a secret Tachy makes for itself, which no endpoint ever sees.
+    func ownSecret(for account: UUID) throws -> String? { try storedSecret(for: account) }
+
+    func setOwnSecret(_ secret: String, for account: UUID) throws { try store(secret, for: account) }
 
     func removeSecret(for account: UUID) throws {
         let status = SecItemDelete(query(for: account, returningData: false) as CFDictionary)

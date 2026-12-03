@@ -247,12 +247,12 @@ final class HyperKeyManager: HealthCheckable {
             observe(workspace, NSWorkspace.sessionDidBecomeActiveNotification) {
                 $0.resume(.sessionInactive)
             },
-            // Caps Lock has to be Caps Lock again for a password typed at the lock screen.
+            // Caps Lock again at the lock screen; anyone can post these, so the session decides.
             observe(distributed, Notification.Name("com.apple.screenIsLocked")) {
-                $0.pause(.screenLocked)
+                if Self.isScreenLocked { $0.pause(.screenLocked) }
             },
             observe(distributed, Notification.Name("com.apple.screenIsUnlocked")) {
-                $0.resume(.screenLocked)
+                if !Self.isScreenLocked { $0.resume(.screenLocked) }
             }
         ]
         darwinObservers = [
@@ -264,6 +264,11 @@ final class HyperKeyManager: HealthCheckable {
             }
         ]
         observeBlockingApps()
+    }
+
+    private static var isScreenLocked: Bool {
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        return session?["CGSSessionScreenIsLocked"] as? Bool ?? false
     }
 
     private func pause(_ reason: PauseReason) {

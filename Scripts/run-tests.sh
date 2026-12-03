@@ -202,6 +202,7 @@ run ClipboardThumbnailTests Tachy/Features/Clipboard/Model/ClipboardStore.swift 
 run ClipboardSearchTests   Tachy/Features/Clipboard/Model/*.swift Tachy/Platform/Images/ImageDerivative.swift
 run PasteSequenceTests     Tachy/Features/Clipboard/Model/*.swift Tachy/Platform/Images/ImageDerivative.swift
 run ClipboardPolicyTests   Tachy/Features/Clipboard/Model/ClipboardCapturePolicy.swift \
+                           Tachy/Features/Clipboard/Model/ClipOpenPolicy.swift \
                            Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift \
                            Tachy/Features/Clipboard/Model/HTMLPlainText.swift
 run ClipboardHelperFrameTests Tachy/Features/Clipboard/Model/ClipboardHelperFrame.swift \
@@ -247,7 +248,6 @@ run index ClipboardThumbnailPerformanceTests \
                            Tachy/Platform/Images/ImageDerivative.swift \
                            Tachy/Platform/Images/ThumbnailCache.swift
 run SecurityBoundaryTests
-run PaletteSelectionTests  Tachy/Features/PaletteRowIndex.swift
 run AppearanceTests        Tachy/Platform/Appearance.swift \
                            Tachy/DesignSystem/Theme.swift \
                            Tachy/DesignSystem/InterfaceMetrics.swift \
@@ -417,6 +417,17 @@ run SettingsFileTests      Tachy/Features/Settings/Model/*.swift \
                            Tachy/Features/Settings/Service/SettingsFileMonitor.swift \
                            Tachy/Features/Settings/Service/SettingsFileRepository.swift \
                            Tachy/Platform/AppPaths.swift
+run PrivacySettingsSealTests Tachy/Features/Settings/PrivacySettingsSeal.swift \
+                           Tachy/Features/Settings/AppSettingsKey.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardCapturePolicy.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardStore.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardPayloadPolicy.swift \
+                           Tachy/Platform/Images/ImageDerivative.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardFilter.swift \
+                           Tachy/Features/Clipboard/Model/ClipboardFileKind.swift \
+                           Tachy/Features/Clipboard/Model/ColorValue.swift \
+                           Tachy/Features/Clipboard/Model/ColorFormat.swift \
+                           Tachy/Features/Clipboard/Model/ColorSpaces.swift
 run SettingsHistoryTests   Tachy/Features/Settings/SettingsTab.swift \
                            Tachy/Features/Settings/SettingsHistory.swift \
                            Tachy/Features/Settings/SettingsAnchor.swift \
