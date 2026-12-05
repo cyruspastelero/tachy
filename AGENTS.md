@@ -1,6 +1,6 @@
 # Tachy
 
-A lite, security-first macOS menu-bar launcher, forked from Tinycast (AGPL-3.0) and cut down: fuzzy
+A lite, security-first macOS menu-bar launcher (AGPL-3.0): fuzzy
 app launcher, global and per-app hotkeys with a Hyper Key, an opt-in text/image clipboard history, an
 inline calculator, snippets, system actions, quick actions, and AI chat (Apple Intelligence on device,
 or an HTTP endpoint the user configures: OpenAI-compatible such as LiteLLM or Ollama first, https or
